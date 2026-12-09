@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ngram": 5,
+  "tau_dup": 0.50,
+  "tau_family": 0.40,
+  "tau_exclude": 0.40,
+  "ncsu_hop": true,
+  "ncsu_anchor_tau": 0.50,
+  "train_sources": ["smishx", "uci", "mendeley", "munoz_islam", "smishtank", "imc25", "hard_ham"],
+  "extended_sources": ["munoz_islam", "imc25"],
+  "disabled_sources": {
+    "nus_ham": "off by default; the transfer set's 100 legitimate messages are NUS ham",
+    "ncsu": "unlabelled and 215 test messages appear in it; used for leakage matching only",
+    "bengali": "excluded"
+  },
+  "threshold_rationale": {
+    "tau_dup": "Antimode of the nearest-neighbour similarity histogram over all distinct templates (bins 0.40-0.50 are the floor between the unique-message mode near 0.15 and the near-duplicate mode near 0.90). At or above it two messages are treated as the same message and one is kept.",
+    "tau_family": "Left edge of the valley floor, where the unique-message mode has decayed. Messages linked at or above it (single linkage) share a template family and are never split across CV folds.",
+    "tau_exclude": "Equal to tau_family and deliberately stricter than tau_dup: a training message is dropped if it is in the same template family as any test or transfer message, not only if it is the same message."
+  }
+}

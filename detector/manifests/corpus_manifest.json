@@ -1,0 +1,508 @@
+{
+ "artifacts": {
+  "dropped_duplicates": {
+   "bytes": 848188,
+   "file": "artifacts/corpus/dropped_duplicates.jsonl",
+   "sha256": "60b33b2ca5fdf401446fad97a99196eab3f33a75529488e94a0023e5aa27c4fb"
+  },
+  "excluded_leakage": {
+   "bytes": 799095,
+   "file": "artifacts/corpus/excluded_leakage.jsonl",
+   "sha256": "0886b545b41eafc6a378f999b64e3ac95d9edc95f78f92e55901f1232c1032ab"
+  },
+  "held_out_conflicts": {
+   "bytes": 58808,
+   "file": "artifacts/corpus/held_out_conflicts.jsonl",
+   "sha256": "652203d75b93e99e078fbb22d945b9be0c5e8bbc7612bf4df7758d54e9a57592"
+  },
+  "held_out_in_ncsu": {
+   "bytes": 9160,
+   "file": "artifacts/corpus/held_out_in_ncsu.json",
+   "sha256": "b05f35244a37055bd24889513b1faad14d8b3eefb308da63d8d9f6b3aea42823"
+  },
+  "pool": {
+   "bytes": 7692822,
+   "file": "artifacts/corpus/pool.jsonl",
+   "sha256": "786883ea2b0d55295f29e7becdb44faaef9180deb6c9d624dcd688db3e2eda10"
+  }
+ },
+ "built_utc": "2026-12-09T21:19:18+00:00",
+ "config": {
+  "disabled_sources": {
+   "bengali": "excluded",
+   "ncsu": "unlabelled and 215 test messages appear in it; used for leakage matching only",
+   "nus_ham": "off by default; the transfer set's 100 legitimate messages are NUS ham"
+  },
+  "extended_sources": [
+   "munoz_islam",
+   "imc25"
+  ],
+  "ncsu_anchor_tau": 0.5,
+  "ncsu_hop": true,
+  "ngram": 5,
+  "tau_dup": 0.5,
+  "tau_exclude": 0.4,
+  "tau_family": 0.4,
+  "threshold_rationale": {
+   "tau_dup": "Antimode of the nearest-neighbour similarity histogram over all distinct templates (bins 0.40-0.50 are the floor between the unique-message mode near 0.15 and the near-duplicate mode near 0.90). At or above it two messages are treated as the same message and one is kept.",
+   "tau_exclude": "Equal to tau_family and deliberately stricter than tau_dup: a training message is dropped if it is in the same template family as any test or transfer message, not only if it is the same message.",
+   "tau_family": "Left edge of the valley floor, where the unique-message mode has decayed. Messages linked at or above it (single linkage) share a template family and are never split across CV folds."
+  },
+  "train_sources": [
+   "smishx",
+   "uci",
+   "mendeley",
+   "munoz_islam",
+   "smishtank",
+   "imc25",
+   "hard_ham"
+  ],
+  "version": 1
+ },
+ "config_sha256": "1f76d53b35d9e0cc5b188696400a2df570524f658e46fbe0af7ec563c78aae45",
+ "counts": {
+  "families": {
+   "count": 13169,
+   "largest": [
+    113,
+    93,
+    56,
+    19,
+    12,
+    11,
+    11,
+    10,
+    9,
+    9
+   ],
+   "share_of_pool_in_largest": 0.0077,
+   "singletons": 12315
+  },
+  "held_out_conflicts": {
+   "exact": 82,
+   "exact_if_uci_spam_were_not_coarse": 357,
+   "template": 146
+  },
+  "pool_all": {
+   "by_label": {
+    "ham": 4756,
+    "smishing": 8664,
+    "spam": 1272
+   },
+   "by_representative_source": {
+    "hard_ham": {
+     "ham": 144
+    },
+    "imc25": {
+     "smishing": 7646,
+     "spam": 868
+    },
+    "mendeley": {
+     "ham": 4024,
+     "smishing": 205,
+     "spam": 316
+    },
+    "munoz_islam": {
+     "smishing": 93,
+     "spam": 47
+    },
+    "smishtank": {
+     "smishing": 682
+    },
+    "smishx": {
+     "ham": 556,
+     "smishing": 38,
+     "spam": 28
+    },
+    "uci": {
+     "ham": 32,
+     "spam": 13
+    }
+   },
+   "total": 14692
+  },
+  "pool_core_ablation_without_munoz_islam_and_imc25": {
+   "by_label": {
+    "ham": 4756,
+    "smishing": 925,
+    "spam": 357
+   },
+   "by_representative_source": {
+    "hard_ham": {
+     "ham": 144
+    },
+    "mendeley": {
+     "ham": 4024,
+     "smishing": 205,
+     "spam": 316
+    },
+    "smishtank": {
+     "smishing": 682
+    },
+    "smishx": {
+     "ham": 556,
+     "smishing": 38,
+     "spam": 28
+    },
+    "uci": {
+     "ham": 32,
+     "spam": 13
+    }
+   },
+   "total": 6038
+  },
+  "pool_without_imc25": {
+   "by_label": {
+    "ham": 4756,
+    "smishing": 1018,
+    "spam": 404
+   },
+   "by_representative_source": {
+    "hard_ham": {
+     "ham": 144
+    },
+    "mendeley": {
+     "ham": 4024,
+     "smishing": 205,
+     "spam": 316
+    },
+    "munoz_islam": {
+     "smishing": 93,
+     "spam": 47
+    },
+    "smishtank": {
+     "smishing": 682
+    },
+    "smishx": {
+     "ham": 556,
+     "smishing": 38,
+     "spam": 28
+    },
+    "uci": {
+     "ham": 32,
+     "spam": 13
+    }
+   },
+   "total": 6178
+  },
+  "unit_status": {
+   "conflict_exact": 82,
+   "conflict_template": 146,
+   "dup_near": 7528,
+   "dup_template": 1255,
+   "kept": 14692,
+   "leak_ncsu_neighbours": 20,
+   "leak_test_283": 829,
+   "leak_transfer_209": 2005
+  },
+  "unit_status_by_representative_source": {
+   "hard_ham": {
+    "dup_near": 1,
+    "kept": 144
+   },
+   "imc25": {
+    "conflict_exact": 24,
+    "conflict_template": 98,
+    "dup_near": 3791,
+    "dup_template": 857,
+    "kept": 8514,
+    "leak_ncsu_neighbours": 18,
+    "leak_test_283": 155,
+    "leak_transfer_209": 1997
+   },
+   "mendeley": {
+    "conflict_exact": 29,
+    "conflict_template": 6,
+    "dup_near": 516,
+    "dup_template": 155,
+    "kept": 4545,
+    "leak_test_283": 16
+   },
+   "munoz_islam": {
+    "conflict_exact": 16,
+    "dup_near": 2957,
+    "dup_template": 76,
+    "kept": 140,
+    "leak_test_283": 113
+   },
+   "smishtank": {
+    "conflict_template": 36,
+    "dup_near": 124,
+    "dup_template": 67,
+    "kept": 682,
+    "leak_ncsu_neighbours": 1,
+    "leak_test_283": 95,
+    "leak_transfer_209": 6
+   },
+   "smishx": {
+    "conflict_exact": 13,
+    "conflict_template": 4,
+    "dup_near": 14,
+    "dup_template": 3,
+    "kept": 622,
+    "leak_ncsu_neighbours": 1,
+    "leak_test_283": 449,
+    "leak_transfer_209": 1
+   },
+   "uci": {
+    "conflict_template": 2,
+    "dup_near": 125,
+    "dup_template": 97,
+    "kept": 45,
+    "leak_test_283": 1,
+    "leak_transfer_209": 1
+   }
+  }
+ },
+ "funnel": {
+  "after_near_duplicate_dedupe": 14692,
+  "after_template_dedupe": 22220,
+  "candidate_pairs_at_family_threshold": 83661,
+  "candidates_after_conflicts_and_leakage": 23475,
+  "conflict_exact_units": 106,
+  "conflict_template_units": 175,
+  "exact_units": 26557,
+  "excluded_leakage_units": 2854,
+  "rows_empty_or_unlabelled": 1,
+  "rows_loaded": 46221,
+  "rows_skipped_not_a_single_message": 78
+ },
+ "held_out_inputs": {
+  "test_283_cases": {
+   "path": "SS:research_extension/data/cases.jsonl",
+   "sha256": "fecaab8a64375b0e12c4d24e860d73941e61b13fcd893ab68b65635a881f41d6"
+  },
+  "transfer_209_cases": {
+   "path": "SS:research_extension/data/transfer/cases.jsonl",
+   "sha256": "1b20a5e3483009ef39f5fba57a56ff643305b4ab3ea65c38326bbb9718f8d1fb"
+  }
+ },
+ "nearest_neighbour_similarity_histogram": [
+  {
+   "count": 51,
+   "from": 0.0,
+   "to": 0.05
+  },
+  {
+   "count": 1355,
+   "from": 0.05,
+   "to": 0.1
+  },
+  {
+   "count": 2637,
+   "from": 0.1,
+   "to": 0.15
+  },
+  {
+   "count": 2264,
+   "from": 0.15,
+   "to": 0.2
+  },
+  {
+   "count": 1643,
+   "from": 0.2,
+   "to": 0.25
+  },
+  {
+   "count": 1207,
+   "from": 0.25,
+   "to": 0.3
+  },
+  {
+   "count": 816,
+   "from": 0.3,
+   "to": 0.35
+  },
+  {
+   "count": 554,
+   "from": 0.35,
+   "to": 0.4
+  },
+  {
+   "count": 557,
+   "from": 0.4,
+   "to": 0.45
+  },
+  {
+   "count": 396,
+   "from": 0.45,
+   "to": 0.5
+  },
+  {
+   "count": 558,
+   "from": 0.5,
+   "to": 0.55
+  },
+  {
+   "count": 609,
+   "from": 0.55,
+   "to": 0.6
+  },
+  {
+   "count": 650,
+   "from": 0.6,
+   "to": 0.65
+  },
+  {
+   "count": 749,
+   "from": 0.65,
+   "to": 0.7
+  },
+  {
+   "count": 914,
+   "from": 0.7,
+   "to": 0.75
+  },
+  {
+   "count": 1247,
+   "from": 0.75,
+   "to": 0.8
+  },
+  {
+   "count": 1795,
+   "from": 0.8,
+   "to": 0.85
+  },
+  {
+   "count": 2678,
+   "from": 0.85,
+   "to": 0.9
+  },
+  {
+   "count": 3069,
+   "from": 0.9,
+   "to": 0.95
+  },
+  {
+   "count": 1056,
+   "from": 0.95,
+   "to": 1.0
+  }
+ ],
+ "schema": "detector.corpus_manifest/1",
+ "sources": {
+  "hard_ham": {
+   "bytes": 24847,
+   "empty": 0,
+   "group": "core",
+   "labels": {
+    "ham": 145
+   },
+   "note": "145 hand-written legitimate messages",
+   "path": "SS:smishsentinel/ml_models/hard_ham_training_v1.json",
+   "role": "train",
+   "rows": 145,
+   "sha256": "7f0f00115666d6b1538c90585cea61c9d082caf7ce78fc9797e80961fc342a87",
+   "skipped": {},
+   "unlabelled": 0
+  },
+  "imc25": {
+   "bytes": 9462365,
+   "empty": 0,
+   "group": "extended",
+   "labels": {
+    "smishing": 20619,
+    "spam": 1380
+   },
+   "note": "English rows only; <URL> placeholders; no legitimate messages",
+   "path": "ARCH:sources/feasibility_audit/imc25_smishing_ccby4.csv",
+   "role": "train",
+   "rows": 22078,
+   "sha256": "1bbd1e9e82c3ea023112207b80da268a5c4a07d2353c2b0898360ab037fa9a64",
+   "skipped": {
+    "multi_message_list": 78
+   },
+   "unlabelled": 1
+  },
+  "mendeley": {
+   "bytes": 595987,
+   "empty": 0,
+   "group": "core",
+   "labels": {
+    "ham": 4844,
+    "smishing": 638,
+    "spam": 489
+   },
+   "note": "Mishra & Soni",
+   "path": "ARCH:sources/feasibility_audit/mendeley_sms_phishing_mirror_v1/Dataset_5971.csv",
+   "role": "train",
+   "rows": 5971,
+   "sha256": "649844f1c62a6b27e145eaf17a65f7010c56c390e11a794ea8329993a05ba71e",
+   "skipped": {},
+   "unlabelled": 0
+  },
+  "munoz_islam": {
+   "bytes": 1370873,
+   "empty": 0,
+   "group": "extended",
+   "labels": {
+    "ham": 3397,
+    "smishing": 3397,
+    "spam": 3397
+   },
+   "note": "partly LLM-generated",
+   "path": "SS:scratch_dataset_balanced/A Balanced Dataset for Spam and Smishing Detection/Dataset_10191.csv",
+   "role": "train",
+   "rows": 10191,
+   "sha256": "68f464b4276d6c7e6967fccadb48e443cf3330dd529bd750ff237db98c33d08e",
+   "skipped": {},
+   "unlabelled": 0
+  },
+  "ncsu": {
+   "bytes": 12921480,
+   "group": "none",
+   "note": "unlabelled; never trained on",
+   "path": "ARCH:sources/wspr-ncsu-sms-phishing/phishing_messages.csv",
+   "role": "leakage_only",
+   "sha256": "099723d386d6a7ba7355354bc9fea5a6e5ad9345bdf7b40dff1efb71044f31fb"
+  },
+  "smishtank": {
+   "bytes": 731902,
+   "empty": 0,
+   "group": "core",
+   "labels": {
+    "smishing": 1062
+   },
+   "note": "all smishing",
+   "path": "ARCH:sources/dhard4_smishtank_dataset.csv",
+   "role": "train",
+   "rows": 1062,
+   "sha256": "55dd9a19d48b51a86acd35b97cfa50f77453488434498521ce1f6ba5d52bef15",
+   "skipped": {},
+   "unlabelled": 0
+  },
+  "smishx": {
+   "bytes": 163840,
+   "empty": 0,
+   "group": "core",
+   "labels": {
+    "ham": 622,
+    "smishing": 259,
+    "spam": 319
+   },
+   "note": "1,200 rows; the 283 test messages are a subset and are removed by text matching",
+   "path": "ARCH:external_references/SmishX/data/dataset.csv",
+   "role": "train",
+   "rows": 1200,
+   "sha256": "8d65e373b17477c34e8f1c619e6f59d249e8fca21276cabdd03a55d11a469285",
+   "skipped": {},
+   "unlabelled": 0
+  },
+  "uci": {
+   "bytes": 477907,
+   "empty": 0,
+   "group": "core",
+   "labels": {
+    "ham": 4827,
+    "spam": 747
+   },
+   "note": "two-class; spam is a coarse label",
+   "path": "ARCH:sources/uci-sms-spam-collection/SMSSpamCollection",
+   "role": "train",
+   "rows": 5574,
+   "sha256": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+   "skipped": {},
+   "unlabelled": 0
+  }
+ }
+}

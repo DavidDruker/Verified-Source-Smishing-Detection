@@ -1,0 +1,83 @@
+{
+ "against": {
+  "ncsu_neighbours": {
+   "anchor_messages": 866,
+   "exact_matches": 0,
+   "excluded_units_by_level": {
+    "exact": 278,
+    "near": 96,
+    "template": 106
+   },
+   "max_similarity_core_only_pool": 0.3581,
+   "max_similarity_to_any_anchor": 0.3972,
+   "near_duplicate_matches_at_tau_exclude": 0,
+   "template_matches": 0
+  },
+  "test_283": {
+   "anchor_messages": 283,
+   "exact_matches": 0,
+   "excluded_units_by_level": {
+    "exact": 283,
+    "near": 453,
+    "template": 93
+   },
+   "max_similarity_core_only_pool": 0.3983,
+   "max_similarity_to_any_anchor": 0.3983,
+   "near_duplicate_matches_at_tau_exclude": 0,
+   "template_matches": 0
+  },
+  "transfer_209": {
+   "anchor_messages": 209,
+   "exact_matches": 0,
+   "excluded_units_by_level": {
+    "exact": 109,
+    "near": 1885,
+    "template": 14
+   },
+   "max_similarity_core_only_pool": 0.3871,
+   "max_similarity_to_any_anchor": 0.3983,
+   "near_duplicate_matches_at_tau_exclude": 0,
+   "template_matches": 0
+  }
+ },
+ "held_out_messages_found_in_ncsu": {
+  "test_283": {
+   "exact": 170,
+   "near": 2,
+   "template": 48
+  },
+  "transfer_209": {
+   "near": 5
+  }
+ },
+ "ncsu": {
+  "distinct_messages": 28749,
+  "neighbour_anchors": 866
+ },
+ "old_inventory_cross_check": {
+  "inventory_messages": 8963,
+  "inventory_messages_in_final_pool": 5292,
+  "inventory_messages_that_are_held_out_and_in_pool": 0,
+  "inventory_sha256": "28128c3d7c55337bafdd673168c87f587352fda7dcab9eeb7f5a71e2a0cdde02",
+  "note": "The inventory lists every text the earlier project ever used for development, not only test items. Inventory texts that are not in the 283 or the 209 are legitimate training data here.",
+  "test_283_in_inventory": 283,
+  "transfer_209_in_inventory": 209
+ },
+ "test_283_exact_copies_outside_smishx": {
+  "any": 214,
+  "by_source": {
+   "mendeley": 16,
+   "munoz_islam": 14,
+   "ncsu": 170,
+   "smishtank": 27,
+   "uci": 13
+  }
+ },
+ "test_283_with_a_copy_or_near_duplicate_elsewhere": 267,
+ "thresholds": {
+  "tau_dup": 0.5,
+  "tau_exclude": 0.4,
+  "tau_family": 0.4
+ },
+ "zero_overlap": true
+}

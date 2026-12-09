@@ -1,0 +1,5 @@
+{
+  "_comment": "Copy to paths.local.json (gitignored) and point at the two read-only source trees. DETECTOR_ARCH / DETECTOR_SS environment variables override this file.",
+  "ARCH": "C:/path/to/AI Research Archive 20260821",
+  "SS": "C:/path/to/smishsentinel"
+}

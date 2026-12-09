@@ -1,0 +1,8 @@
+# Data, message text, model weights and every derived artefact stay out of git.
+detector/artifacts/
+detector/config/paths.local.json
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/

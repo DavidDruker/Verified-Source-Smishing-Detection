@@ -31,6 +31,43 @@ The reason is the training pool. Its legitimate class is personal conversation, 
 
 **11. NCSU sensitivity.** Dropping the 13 legitimate messages that also appear in the NCSU release, or relabelling them malicious, does not change the picture: detector specificity 0.333 (7 of 21), adopted P0 0.810, plain prompt 1.000.
 
+### Strengths and weaknesses of the triage
+
+"The triage" is what the detector hands to a person: a label (legitimate, spam or smishing), a staff verdict from the rules, and an explanation. Counts below are from the one evaluation run; splits not in the results tables are *post hoc* counts over its saved predictions.
+
+**Strengths**
+
+| # | Strength | Evidence |
+| --- | --- | --- |
+| S1 | It lets nothing malicious through. | 0 of 249 malicious messages in the 283 and 0 of 109 in the transfer set were called legitimate. The model alone let through 13 (with evidence) and 11 (plain prompt) on the 283, and 3 on the transfer set. |
+| S2 | Its "legitimate" label can be trusted. | All 105 messages it called legitimate were legitimate (9 of 9 and 96 of 96). |
+| S3 | It keeps spam apart from smishing better than the model alone, and never calls spam legitimate. | On the 283 it labels 103 of 116 spam messages spam (model alone: 97 and 98) and calls none legitimate (model alone: 11 and 10). |
+| S4 | The rules do not misfire. | 10 firings on 8 messages in the 283, all smishing; 26 firings on 17 training messages, all smishing; none on any legitimate or spam message. |
+| S5 | The staff verdict is never wrong when it commits and never says "safe". | 8 of 8 "contradicts official policy" verdicts are on smishing. |
+| S6 | Explanations contain nothing that cannot be re-checked. | 2,016 of 2,016 factual statements re-checked in code; 3 of 1,659 model quotes dropped as non-literal. |
+| S7 | It works on messages that look like its training sources. | Transfer set: three-way accuracy 0.962, balanced accuracy 0.980, 96 of 100 legitimate messages kept with no malicious message missed. |
+| S8 | It is dependable and cheap to run. | 6,772 model calls, none failed or retried; about $0.008 and 4.7 s per message (2.6 s if the two calls run side by side). |
+
+**Weaknesses**
+
+| # | Weakness | Evidence |
+| --- | --- | --- |
+| W1 | It cannot recognise a legitimate institutional message that carries a link. | 25 of 34 legitimate messages in the 283 flagged; specificity 0.265 against 0.794 for adopted P0 and 0.971 for the model's judgement alone. |
+| W2 | Those errors carry the most severe label and high confidence, so no threshold fixes them. | 24 of the 25 are called smishing, 21 with a smishing probability of 0.9 or more. The 0.98 operating point still flags 24 of 34. |
+| W3 | It is worse when the link does not work. | Legitimate messages kept: 8 of 17 where links conform, 1 of 17 where they are unreachable. |
+| W4 | The combiner overrules the model's judgement and is usually wrong when it does. | The 283: they disagree on 55 messages; the judgement is right on 32, the detector on 16. Transfer set: 10 disagreements, 7 against 2. |
+| W5 | S1 is bought with W1. | On the 283 the overrides rescued 13 malicious messages the judgement had called legitimate and wrongly flagged 24 legitimate messages the judgement had right. With 274 of 283 messages flagged, the triage removes almost no work there. |
+| W6 | A "smishing" label is wrong about three times in ten on the 283. | 92 of 129 messages labelled smishing are smishing; 24 are legitimate and 13 are spam. |
+| W7 | It misses the set's line between smishing and spam. | 41 of 133 smishing messages are labelled spam (threat-view recall 0.692). 36 of the 41 are the same messages the judgement labels spam, so this is a consistent disagreement with the set's labels, not noise. |
+| W8 | The staff verdict almost never speaks. | 35 of 283 messages name one of the 18 registry organisations; it commits on 8 of them. The policy rule was blocked by an unresolved fact on 29 of the 35. Abstention is 97.2% on the 283 and 100% on the transfer set. |
+| W9 | The verdict cannot help where the triage fails. | No legitimate message in the 283 names a registry organisation, so "matches official channels" never appeared and that rule is untested on real legitimate messages. |
+| W10 | Three of its parts add nothing measurable. | Removing the rules changes 0 classifications; removing the transformer changes 1; the evidence packet and the plain prompt are not distinguishable. |
+| W11 | Its operating points do not transfer. | The 0.95 training-specificity target gave 0.265 on the 283 and 0.960 on the transfer set. |
+| W12 | A grounded explanation is not a correct one. | The 24 legitimate messages labelled smishing each came with a fully re-checkable explanation. |
+| W13 | It costs about five times the plain prompt for a result that is worse on the 283 and equal on the transfer set. | $0.0079 against $0.0016 per message; two model calls against one. |
+
+In one line: the triage is a safe filter and an honest explainer, but a poor sorter. It never passes a malicious message and never asserts what it cannot support, yet on the 283 it does so by flagging nearly everything, and the one component that could tell legitimate from malicious there, the model's judgement, is outvoted by classifiers trained on the wrong kind of legitimate message.
+
 ### What follows for the design
 
 - **Held:** facts with literal quotes (grounding), the four rules (no false firing), and the judgement over a packet with a collection-status block.

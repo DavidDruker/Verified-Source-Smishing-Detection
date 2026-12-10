@@ -1,0 +1,496 @@
+{
+ "feature_names": [
+  "tfidf_logp_ham",
+  "tfidf_logp_spam",
+  "tfidf_logp_smishing",
+  "transformer_logp_ham",
+  "transformer_logp_spam",
+  "transformer_logp_smishing",
+  "judge_available",
+  "judge_log_p_phishing",
+  "judge_log_p_spam",
+  "judge_log_p_legitimate",
+  "facts_available",
+  "facts_claimed_org",
+  "facts_claimed_org_in_registry",
+  "facts_action_click",
+  "facts_action_reply",
+  "facts_action_call",
+  "facts_action_pay",
+  "facts_action_credentials",
+  "facts_action_install",
+  "facts_action_other",
+  "facts_threat_or_urgency",
+  "facts_prize_or_reward",
+  "facts_bulk_promo",
+  "facts_opt_out",
+  "facts_rel_order_or_tracking_number",
+  "facts_rel_appointment_or_booking",
+  "facts_rel_prior_signup",
+  "facts_rel_addressed_by_name",
+  "facts_rel_account_detail",
+  "facts_rel_conversation",
+  "det_has_link",
+  "det_n_links",
+  "det_has_phone",
+  "det_has_email",
+  "det_log_chars",
+  "det_upper_ratio",
+  "det_exclamations",
+  "det_has_currency"
+ ],
+ "hparams": {
+  "C": 1.0,
+  "max_iter": 5000
+ },
+ "judgement_alone_on_subset": {
+  "available": 2648,
+  "ham_kept_as_ham": 0.9959430193439865,
+  "smishing_recall": 0.5314995383194829,
+  "spam_called_spam": 0.5799056682315777
+ },
+ "model": {
+  "model": "gpt-6.2-sol",
+  "provider": "openai"
+ },
+ "quotes": {
+  "dropped_non_literal": 5,
+  "offered": 7099
+ },
+ "rows_without_judgement": 0,
+ "rows_without_model_facts": 0,
+ "rules_on_training_subset": {
+  "lookalike_domain": {
+   "by_label": {
+    "smishing": 9
+   },
+   "fired": 9,
+   "weighted_by_label": {
+    "smishing": 18.32
+   }
+  },
+  "official_channel": {
+   "by_label": {},
+   "fired": 0,
+   "weighted_by_label": {}
+  },
+  "policy_contradiction": {
+   "by_label": {
+    "smishing": 7
+   },
+   "fired": 7,
+   "weighted_by_label": {
+    "smishing": 27.51
+   }
+  },
+  "sent_elsewhere": {
+   "by_label": {
+    "smishing": 10
+   },
+   "fired": 10,
+   "weighted_by_label": {
+    "smishing": 20.36
+   }
+  }
+ },
+ "run_tag": "openai_gpt-6.2-sol",
+ "schema": "detector.combiner/1",
+ "specificity_targets": [
+  0.95,
+  0.9,
+  0.98
+ ],
+ "subset_rows": 2648,
+ "training_oof_by_link": {
+  "ham_with_readable_link": {
+   "called_ham": 0.7671,
+   "called_smishing": 0.1747,
+   "called_spam": 0.0582,
+   "n": 18
+  },
+  "ham_without_readable_link": {
+   "called_ham": 0.9546,
+   "called_smishing": 0.0087,
+   "called_spam": 0.0367,
+   "n": 926
+  },
+  "smishing_with_readable_link": {
+   "called_ham": 0.0,
+   "called_smishing": 0.7298,
+   "called_spam": 0.2702,
+   "n": 322
+  },
+  "smishing_without_readable_link": {
+   "called_ham": 0.0275,
+   "called_smishing": 0.8631,
+   "called_spam": 0.1095,
+   "n": 678
+  },
+  "spam_with_readable_link": {
+   "called_ham": 0.0,
+   "called_smishing": 0.2037,
+   "called_spam": 0.7963,
+   "n": 95
+  },
+  "spam_without_readable_link": {
+   "called_ham": 0.0102,
+   "called_smishing": 0.1897,
+   "called_spam": 0.8001,
+   "n": 609
+  }
+ },
+ "variants": {
+  "full": {
+   "base_variant": "all",
+   "groups": [
+    "tfidf",
+    "transformer",
+    "judgement",
+    "llm_facts",
+    "det"
+   ],
+   "largest_smishing_coefficients": [
+    [
+     "judge_log_p_phishing",
+     0.75
+    ],
+    [
+     "tfidf_logp_ham",
+     -0.601
+    ],
+    [
+     "judge_log_p_legitimate",
+     -0.54
+    ],
+    [
+     "det_n_links",
+     -0.53
+    ],
+    [
+     "tfidf_logp_smishing",
+     0.495
+    ],
+    [
+     "det_has_link",
+     0.404
+    ],
+    [
+     "det_has_phone",
+     0.365
+    ],
+    [
+     "facts_action_credentials",
+     -0.288
+    ]
+   ],
+   "model_sha256": "affbf88049b758a1237bb3237888f385e0d6f7b2d321a5dc00a65d7f141a4e96",
+   "n_rows": 2648,
+   "thresholds": [
+    {
+     "specificity_target": 0.95,
+     "t_smishing": 0.7784626345948668,
+     "t_spam": 0.01630240244391241
+    },
+    {
+     "specificity_target": 0.9,
+     "t_smishing": 0.5583959008873909,
+     "t_spam": 0.0029456476683856494
+    },
+    {
+     "specificity_target": 0.98,
+     "t_smishing": 0.9380785250423995,
+     "t_spam": 0.20347018701575922
+    }
+   ],
+   "training_oof": {
+    "0.9": {
+     "ham_kept_as_ham": 0.9007895290159798,
+     "malicious_recall_binary_view": 0.9884178742795682,
+     "non_smishing_called_smishing": 0.09988248722432794,
+     "smishing_recall": 0.920135272391505,
+     "spam_called_smishing": 0.3679454872598653,
+     "spam_called_spam": 0.6273375312372272
+    },
+    "0.95": {
+     "ham_kept_as_ham": 0.9506854499579477,
+     "malicious_recall_binary_view": 0.9766415725306117,
+     "non_smishing_called_smishing": 0.04987253632834335,
+     "smishing_recall": 0.8529704524469066,
+     "spam_called_smishing": 0.19083857160680595,
+     "spam_called_spam": 0.7998113230983745
+    },
+    "0.98": {
+     "ham_kept_as_ham": 0.9800862068965516,
+     "malicious_recall_binary_view": 0.9416681422269338,
+     "non_smishing_called_smishing": 0.01989438072153916,
+     "smishing_recall": 0.6995604801477376,
+     "spam_called_smishing": 0.06629978901727901,
+     "spam_called_spam": 0.9188469606011763
+    }
+   }
+  },
+  "no_judgement": {
+   "base_variant": "all",
+   "groups": [
+    "tfidf",
+    "transformer",
+    "llm_facts",
+    "det"
+   ],
+   "largest_smishing_coefficients": [
+    [
+     "det_has_link",
+     0.647
+    ],
+    [
+     "tfidf_logp_ham",
+     -0.645
+    ],
+    [
+     "det_n_links",
+     -0.587
+    ],
+    [
+     "tfidf_logp_smishing",
+     0.581
+    ],
+    [
+     "facts_prize_or_reward",
+     0.412
+    ],
+    [
+     "transformer_logp_smishing",
+     0.387
+    ],
+    [
+     "tfidf_logp_spam",
+     -0.356
+    ],
+    [
+     "facts_rel_conversation",
+     -0.344
+    ]
+   ],
+   "model_sha256": "f7788e72dcd95fd51e7276661bb399472160b4f8941d584239fb08a2d1ef9a9e",
+   "n_rows": 2648,
+   "thresholds": [
+    {
+     "specificity_target": 0.95,
+     "t_smishing": 0.8258767107339854,
+     "t_spam": 0.08375406071186281
+    },
+    {
+     "specificity_target": 0.9,
+     "t_smishing": 0.5989222210337287,
+     "t_spam": 0.018489241204736
+    },
+    {
+     "specificity_target": 0.98,
+     "t_smishing": 0.9334159529569792,
+     "t_spam": 0.47885776539569036
+    }
+   ],
+   "training_oof": {
+    "0.9": {
+     "ham_kept_as_ham": 0.9010492010092513,
+     "malicious_recall_binary_view": 0.9798059579288042,
+     "non_smishing_called_smishing": 0.09987225779482845,
+     "smishing_recall": 0.901550323176362,
+     "spam_called_smishing": 0.35864779549117887,
+     "spam_called_spam": 0.6342767322544601
+    },
+    "0.95": {
+     "ham_kept_as_ham": 0.9501040790580318,
+     "malicious_recall_binary_view": 0.9693930486050024,
+     "non_smishing_called_smishing": 0.04958664863282431,
+     "smishing_recall": 0.8148554939981533,
+     "spam_called_smishing": 0.17648846749123176,
+     "spam_called_spam": 0.8048113219191293
+    },
+    "0.98": {
+     "ham_kept_as_ham": 0.9805067283431453,
+     "malicious_recall_binary_view": 0.9142340305377822,
+     "non_smishing_called_smishing": 0.019785168211432783,
+     "smishing_recall": 0.6807354570637117,
+     "spam_called_smishing": 0.0695283010635457,
+     "spam_called_spam": 0.882400418427706
+    }
+   }
+  },
+  "no_llm": {
+   "base_variant": "all",
+   "groups": [
+    "tfidf",
+    "transformer",
+    "det"
+   ],
+   "largest_smishing_coefficients": [
+    [
+     "tfidf_logp_ham",
+     -0.712
+    ],
+    [
+     "tfidf_logp_smishing",
+     0.641
+    ],
+    [
+     "det_has_link",
+     0.525
+    ],
+    [
+     "det_n_links",
+     -0.476
+    ],
+    [
+     "transformer_logp_smishing",
+     0.456
+    ],
+    [
+     "tfidf_logp_spam",
+     -0.352
+    ],
+    [
+     "det_upper_ratio",
+     0.226
+    ],
+    [
+     "transformer_logp_spam",
+     -0.219
+    ]
+   ],
+   "model_sha256": "1aaaafae8479024b14129c1ac1c4521d57854fdf5bf6b6102d0d8ed557a23b0b",
+   "n_rows": 2648,
+   "thresholds": [
+    {
+     "specificity_target": 0.95,
+     "t_smishing": 0.810557765675728,
+     "t_spam": 0.08594743611831503
+    },
+    {
+     "specificity_target": 0.9,
+     "t_smishing": 0.6242912255126872,
+     "t_spam": 0.029761570432401734
+    },
+    {
+     "specificity_target": 0.98,
+     "t_smishing": 0.9351409453936181,
+     "t_spam": 0.46170241442279003
+    }
+   ],
+   "training_oof": {
+    "0.9": {
+     "ham_kept_as_ham": 0.9005298570227082,
+     "malicious_recall_binary_view": 0.9825285828555615,
+     "non_smishing_called_smishing": 0.09970995951741805,
+     "smishing_recall": 0.9001403508771929,
+     "spam_called_smishing": 0.3569077529015528,
+     "spam_called_spam": 0.6276205485550745
+    },
+    "0.95": {
+     "ham_kept_as_ham": 0.9508462994112699,
+     "malicious_recall_binary_view": 0.9670743422612152,
+     "non_smishing_called_smishing": 0.04996101260718336,
+     "smishing_recall": 0.8233254847645429,
+     "spam_called_smishing": 0.18654087865887417,
+     "spam_called_spam": 0.787851153919116
+    },
+    "0.98": {
+     "ham_kept_as_ham": 0.9811375105130361,
+     "malicious_recall_binary_view": 0.9281046696669151,
+     "non_smishing_called_smishing": 0.01978876243843335,
+     "smishing_recall": 0.6792105263157895,
+     "spam_called_smishing": 0.07250523997682705,
+     "spam_called_spam": 0.8627148846473968
+    }
+   }
+  },
+  "no_transformer": {
+   "base_variant": "all",
+   "groups": [
+    "tfidf",
+    "judgement",
+    "llm_facts",
+    "det"
+   ],
+   "largest_smishing_coefficients": [
+    [
+     "judge_log_p_phishing",
+     0.849
+    ],
+    [
+     "tfidf_logp_ham",
+     -0.78
+    ],
+    [
+     "tfidf_logp_smishing",
+     0.676
+    ],
+    [
+     "det_n_links",
+     -0.599
+    ],
+    [
+     "judge_log_p_legitimate",
+     -0.476
+    ],
+    [
+     "det_has_link",
+     0.45
+    ],
+    [
+     "det_has_phone",
+     0.353
+    ],
+    [
+     "facts_action_credentials",
+     -0.287
+    ]
+   ],
+   "model_sha256": "49f089abe0f872b420fd4414bafafc6dac887382cb054293a9029019d19aa3d9",
+   "n_rows": 2648,
+   "thresholds": [
+    {
+     "specificity_target": 0.95,
+     "t_smishing": 0.7947735639872849,
+     "t_spam": 0.019896489663895015
+    },
+    {
+     "specificity_target": 0.9,
+     "t_smishing": 0.5687270123908537,
+     "t_spam": 0.0038687966987526337
+    },
+    {
+     "specificity_target": 0.98,
+     "t_smishing": 0.9333599268492726,
+     "t_spam": 0.2536751142953058
+    }
+   ],
+   "training_oof": {
+    "0.9": {
+     "ham_kept_as_ham": 0.9005792682926829,
+     "malicious_recall_binary_view": 0.988317230156172,
+     "non_smishing_called_smishing": 0.09973788420268552,
+     "smishing_recall": 0.910725300092336,
+     "spam_called_smishing": 0.369433956716506,
+     "spam_called_spam": 0.6250628981967687
+    },
+    "0.95": {
+     "ham_kept_as_ham": 0.9504751892346508,
+     "malicious_recall_binary_view": 0.9779757110303515,
+     "non_smishing_called_smishing": 0.04968535434116379,
+     "smishing_recall": 0.8356754385964912,
+     "spam_called_smishing": 0.18463312064725795,
+     "spam_called_spam": 0.8060167740579226
+    },
+    "0.98": {
+     "ham_kept_as_ham": 0.9800862068965516,
+     "malicious_recall_binary_view": 0.9386906864803813,
+     "non_smishing_called_smishing": 0.019767472955664778,
+     "smishing_recall": 0.7016754385964912,
+     "spam_called_smishing": 0.0694444433525506,
+     "spam_called_spam": 0.9164884698497228
+    }
+   }
+  }
+ }
+}

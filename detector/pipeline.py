@@ -123,6 +123,19 @@ def cmd_combine(args) -> None:
     summary = combiner_mod.fit_all(X, y, w, fold, core, X_core, tag)
 
     labels = [row["label"] for row in rows]
+    # How the full combiner behaves, out of fold, on messages with and without a readable link.
+    # Legitimate messages with a link are rare in training and common in the held-out 283.
+    predicted = combiner_mod.decide(np.load(artifact("combiner", tag, "full_oof.npy")), summary["full"]["thresholds"][0])
+    has_link = np.array([bool(p.det.urls) for p in processed])
+
+    def called(mask: np.ndarray) -> dict:
+        if not mask.any():
+            return {"n": 0}
+        return {"n": int(mask.sum()), **{f"called_{label}": round(float(w[mask & (predicted == index)].sum() / w[mask].sum()), 4)
+                                         for label, index in folds_mod.LABEL_INDEX.items()}}
+
+    slices = {f"{label}_{name}": called((y == index) & mask) for label, index in folds_mod.LABEL_INDEX.items()
+              for name, mask in (("with_readable_link", has_link), ("without_readable_link", ~has_link))}
     manifest = {
         "schema": "detector.combiner/1", "run_tag": tag, "model": {"provider": llm.provider.name, "model": llm.provider.model},
         "subset_rows": len(rows), "rows_without_model_facts": missing_facts, "rows_without_judgement": missing_judgement,
@@ -133,6 +146,7 @@ def cmd_combine(args) -> None:
         "quotes": {"offered": sum(p.facts.quotes_offered for p in processed),
                    "dropped_non_literal": sum(p.facts.quotes_dropped for p in processed)},
         "judgement_alone_on_subset": judgement_alone(processed, y, w),
+        "training_oof_by_link": slices,
     }
     target = MANIFEST if not args.fake else artifact("combiner", tag, "manifest_fake.json")
     target.write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n", encoding="utf-8")

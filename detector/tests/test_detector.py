@@ -700,9 +700,11 @@ class ModelPlumbingTests(unittest.TestCase):
             "variants": summary, "quotes": {"offered": 10, "dropped_non_literal": 1},
             "rules_on_training_subset": pipeline.rule_table(processed, [gold[p.item.uid] for p in processed], [1.0] * len(processed)),
             "judgement_alone_on_subset": pipeline.judgement_alone(processed, y, np.ones(len(y))),
+            "training_oof_by_link": {"ham_with_readable_link": {"n": 2, "called_ham": 0.5, "called_spam": 0.0, "called_smishing": 0.5},
+                                     "ham_without_readable_link": {"n": 0}},
         }
         rendered = "\n".join(report_mod._combiner_section(manifest))
-        for expected in ("t_smishing", "no_extended_sources", "lookalike_domain", "The model's own label"):
+        for expected in ("t_smishing", "no_extended_sources", "lookalike_domain", "The model's own label", "Readable link"):
             self.assertIn(expected, rendered)
 
 

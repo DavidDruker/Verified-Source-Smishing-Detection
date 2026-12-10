@@ -173,6 +173,14 @@ def _combiner_section(combiner: dict) -> list[str]:
     lines += ["Rules on the training subset (firings by true label):", ""]
     lines += _table(["Rule", "Fired", "By label"],
                     [[rule, block["fired"], block["by_label"]] for rule, block in combiner["rules_on_training_subset"].items()])
+    by_link = combiner.get("training_oof_by_link") or {}
+    if by_link:
+        lines += ["Full combiner at the primary thresholds, out of fold, by whether the message has a readable link "
+                  "(weighted shares; the count is the number of subset rows):", ""]
+        lines += _table(["True label", "Readable link", "Rows", "Called ham", "Called spam", "Called smishing"],
+                        [[name.split("_", 1)[0], "yes" if "_with_" in name else "no", block["n"],
+                          *(_f(block.get(f"called_{label}")) for label in ("ham", "spam", "smishing"))]
+                         for name, block in by_link.items()])
     alone = combiner.get("judgement_alone_on_subset") or {}
     if alone.get("available"):
         lines += [f"The model's own label on the training subset, weighted: smishing recall {_f(alone['smishing_recall'])}, "

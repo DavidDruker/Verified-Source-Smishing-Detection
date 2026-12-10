@@ -8,8 +8,8 @@
 | TF-IDF baseline (out-of-fold + final) | done |
 | Transformer (out-of-fold + final), main pool | not finished |
 | Transformer, pool without Munoz-Islam / IMC25 | not finished |
-| Model calls on the training subset | waiting for a model key |
-| Combiner and thresholds | waiting for the model calls |
+| Model calls on the training subset | done |
+| Combiner and thresholds | done |
 | Freeze | not written |
 | Evaluation on the held-out sets | not run |
 
@@ -71,7 +71,46 @@ Model calls run on a stratified subset of 2,648 training messages ({'ham': 944, 
 | spam/core | 404 | 404 | 1.0 |
 | spam/imc25 | 868 | 300 | 2.8933 |
 
-The combiner has not been fitted: it needs the model's answers on the training subset.
+Combiner fitted on 2,648 rows with answers from `gpt-6.2-sol`. Rows without model facts: 0; without a judgement: 0. Model quotes offered: 7,099; dropped as non-literal: 5.
+
+| Combiner | Specificity target | t_smishing | t_spam | Smishing recall | Ham kept as ham | Spam called spam | Malicious recall (binary view) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| full | 0.95 | 0.7785 | 0.0163 | 0.853 | 0.951 | 0.800 | 0.977 |
+| full | 0.9 | 0.5584 | 0.0029 | 0.920 | 0.901 | 0.627 | 0.988 |
+| full | 0.98 | 0.9381 | 0.2035 | 0.700 | 0.980 | 0.919 | 0.942 |
+| no_judgement | 0.95 | 0.8259 | 0.0838 | 0.815 | 0.950 | 0.805 | 0.969 |
+| no_judgement | 0.9 | 0.5989 | 0.0185 | 0.902 | 0.901 | 0.634 | 0.980 |
+| no_judgement | 0.98 | 0.9334 | 0.4789 | 0.681 | 0.981 | 0.882 | 0.914 |
+| no_llm | 0.95 | 0.8106 | 0.0859 | 0.823 | 0.951 | 0.788 | 0.967 |
+| no_llm | 0.9 | 0.6243 | 0.0298 | 0.900 | 0.901 | 0.628 | 0.983 |
+| no_llm | 0.98 | 0.9351 | 0.4617 | 0.679 | 0.981 | 0.863 | 0.928 |
+| no_transformer | 0.95 | 0.7948 | 0.0199 | 0.836 | 0.950 | 0.806 | 0.978 |
+| no_transformer | 0.9 | 0.5687 | 0.0039 | 0.911 | 0.901 | 0.625 | 0.988 |
+| no_transformer | 0.98 | 0.9334 | 0.2537 | 0.702 | 0.980 | 0.916 | 0.939 |
+
+Largest standardised coefficients for the smishing class in the full combiner: `judge_log_p_phishing` +0.75, `tfidf_logp_ham` -0.60, `judge_log_p_legitimate` -0.54, `det_n_links` -0.53, `tfidf_logp_smishing` +0.49, `det_has_link` +0.40, `det_has_phone` +0.36, `facts_action_credentials` -0.29.
+
+Rules on the training subset (firings by true label):
+
+| Rule | Fired | By label |
+| --- | --- | --- |
+| lookalike_domain | 9 | {'smishing': 9} |
+| official_channel | 0 | {} |
+| policy_contradiction | 7 | {'smishing': 7} |
+| sent_elsewhere | 10 | {'smishing': 10} |
+
+Full combiner at the primary thresholds, out of fold, by whether the message has a readable link (weighted shares; the count is the number of subset rows):
+
+| True label | Readable link | Rows | Called ham | Called spam | Called smishing |
+| --- | --- | --- | --- | --- | --- |
+| ham | yes | 18 | 0.767 | 0.058 | 0.175 |
+| ham | no | 926 | 0.955 | 0.037 | 0.009 |
+| smishing | yes | 322 | 0.000 | 0.270 | 0.730 |
+| smishing | no | 678 | 0.028 | 0.110 | 0.863 |
+| spam | yes | 95 | 0.000 | 0.796 | 0.204 |
+| spam | no | 609 | 0.010 | 0.800 | 0.190 |
+
+The model's own label on the training subset, weighted: smishing recall 0.531, ham kept as ham 0.996, spam called spam 0.580.
 
 ## Results on the held-out sets
 

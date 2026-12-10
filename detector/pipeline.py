@@ -60,6 +60,10 @@ def cmd_llm_train(args) -> None:
     print(f"facts unavailable: {sum(not p.facts.available for p in processed)}; "
           f"judgement unavailable: {sum(not p.judgement.available for p in processed)}; "
           f"quotes offered {offered}, dropped as non-literal {dropped} ({dropped / max(offered, 1):.1%})")
+    reasons = collections.Counter(f"{stage}: {answer.unavailable_reason}" for p in processed
+                                  for stage, answer in (("facts", p.facts), ("judgement", p.judgement)) if not answer.available)
+    if reasons:  # refusals and cut-off answers are cached as such; raise the token limit if "max_tokens" shows up
+        print("why answers are unavailable:", json.dumps(dict(reasons), indent=1))
     if args.limit:
         per_message = sum(block["cost_usd"] for block in usage.values()) / max(len(rows), 1)
         total = len(subset_mod.load())

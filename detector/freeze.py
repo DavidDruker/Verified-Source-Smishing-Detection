@@ -24,9 +24,10 @@ from .paths import ARTIFACTS, PACKAGE_ROOT, REPO_ROOT, sha256_file
 
 FREEZE_PATH = PACKAGE_ROOT / "FREEZE.json"
 PLAN_PATH = PACKAGE_ROOT / "ANALYSIS_PLAN.md"
-# Files whose content decides the result. Reports and this freeze file itself are excluded.
+# Files whose content decides the result. The freeze file itself, reports and the two modules that
+# only render reports from results already written are excluded.
 CODE_GLOBS = ("*.py", "facts/*.py", "llm/*.py", "models/*.py", "config/*.json", "data/registry/*.json", "ANALYSIS_PLAN.md")
-EXCLUDED_CODE = ("config/paths.local.json",)
+EXCLUDED_CODE = ("config/paths.local.json", "report.py", "report_corpus.py")
 MANIFESTS = ("corpus_manifest.json", "leakage_report.json", "folds_manifest.json", "subset_manifest.json", "combiner_manifest.json")
 
 

@@ -706,6 +706,102 @@ class ModelPlumbingTests(unittest.TestCase):
             self.assertIn(expected, rendered)
 
 
+def _claude_with_transport(handler):
+    """An AnthropicProvider whose HTTP layer is a local function. No network, no key."""
+
+    import importlib
+    import inspect
+
+    import anthropic
+
+    from detector.llm.anthropic_provider import AnthropicProvider
+
+    source = Path(inspect.getsourcefile(anthropic._base_client)).read_text(encoding="utf-8")
+    http = importlib.import_module("httpx2" if "import httpx2" in source else "httpx")
+    provider = AnthropicProvider.__new__(AnthropicProvider)
+    provider.name, provider.model = "anthropic", "claude-test"
+    provider.client = anthropic.Anthropic(api_key="not-a-real-key", max_retries=0,
+                                          http_client=http.Client(transport=http.MockTransport(handler)))
+    return provider, http
+
+
+try:
+    import anthropic as _anthropic  # noqa: F401
+    HAVE_ANTHROPIC = True
+except ImportError:
+    HAVE_ANTHROPIC = False
+
+
+@unittest.skipUnless(HAVE_ANTHROPIC, "the anthropic package is not installed")
+class ClaudeProviderTests(unittest.TestCase):
+    TEXT = "Netflix: your account is suspended. Verify your password at http://netfliix.com/login immediately"
+    ANSWER = {
+        "claimed_organization": {"name": "Netflix", "quote": "Netflix"},
+        "requested_actions": [{"action": "credentials", "quote": "Verify your password"}],
+        "threat_or_urgency": {"present": True, "quote": "immediately"}, "prize_or_reward": {"present": False, "quote": ""},
+        "relationship_cues": [], "bulk_promo": {"present": False, "quote": ""}, "opt_out": {"present": False, "quote": ""},
+    }
+
+    def message(self, stop_reason: str, text: str) -> dict:
+        return {
+            "id": "msg_test", "type": "message", "role": "assistant", "model": "claude-test-served",
+            "content": [{"type": "thinking", "thinking": "", "signature": "s"}, {"type": "text", "text": text}],
+            "stop_reason": stop_reason, "stop_sequence": None,
+            "usage": {"input_tokens": 900, "output_tokens": 210, "cache_read_input_tokens": 40, "cache_creation_input_tokens": 0},
+        }
+
+    def run_with(self, status: int, payload: dict):
+        import json
+
+        seen = {}
+
+        def handler(request):
+            seen["body"] = json.loads(request.content)
+            return http.Response(status, json=payload)
+
+        provider, http = _claude_with_transport(handler)
+        request = llm_facts.build_request(self.TEXT, "id", {"facts_max_tokens": 3000, "effort": "low"})
+        return provider.complete(request), seen
+
+    def test_answer_is_read_past_the_thinking_block(self):
+        import json
+
+        response, seen = self.run_with(200, self.message("end_turn", json.dumps(self.ANSWER)))
+        self.assertEqual(response.error, "")
+        self.assertEqual(response.usage, {"input": 900, "output": 210, "cache_read": 40, "cache_write": 0})
+        self.assertEqual(response.served_model, "claude-test-served")
+        facts = llm_facts.from_response(response, self.TEXT)
+        self.assertTrue(facts.available)
+        self.assertEqual(facts.claimed_org_name, "Netflix")
+        self.assertEqual(facts.quotes_dropped, 0)
+        body = seen["body"]
+        self.assertEqual(body["output_config"]["effort"], "low")
+        self.assertEqual(body["output_config"]["format"]["type"], "json_schema")
+        self.assertNotIn("thinking", body)  # adaptive by default; an explicit setting is rejected by current models
+        self.assertNotIn("temperature", body)
+        self.assertEqual(body["system"][0]["cache_control"], {"type": "ephemeral"})
+        self.assertIn(self.TEXT, body["messages"][0]["content"])
+
+    def test_refusal_and_cut_off_answers_are_not_parsed(self):
+        for stop_reason in ("refusal", "max_tokens"):
+            response, _ = self.run_with(200, self.message(stop_reason, '{"claimed_organization": {"name": "Netfl'))
+            self.assertIsNone(response.data, stop_reason)
+            self.assertEqual(response.stop_reason, stop_reason)
+            facts = llm_facts.from_response(response, self.TEXT)
+            self.assertFalse(facts.available, stop_reason)
+
+    def test_rejected_request_is_an_error_not_a_crash(self):
+        error = {"type": "error", "error": {"type": "invalid_request_error", "message": "schema not supported"}}
+        response, _ = self.run_with(400, error)
+        self.assertTrue(response.error.startswith("bad_request"))
+        self.assertIsNone(response.data)
+
+    def test_bad_credentials_stop_the_run(self):
+        error = {"type": "error", "error": {"type": "authentication_error", "message": "invalid x-api-key"}}
+        with self.assertRaises(RuntimeError):
+            self.run_with(401, error)
+
+
 def folds_index(label: str) -> int:
     from detector import folds
 

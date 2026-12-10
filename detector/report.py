@@ -20,6 +20,9 @@ V3_RESULTS = PACKAGE_ROOT / "reports" / "v3_dev.json"
 V3_FINDINGS = PACKAGE_ROOT / "reports" / "v3_findings.md"
 INVESTIGATION = PACKAGE_ROOT / "reports" / "v3_investigation.json"
 INVESTIGATION_FINDINGS = PACKAGE_ROOT / "reports" / "v3_investigation.md"
+V31_RESULTS = PACKAGE_ROOT / "reports" / "v31_confirmation.json"
+V31_FINDINGS = PACKAGE_ROOT / "reports" / "v31_findings.md"
+V31_BAR = PACKAGE_ROOT / "v3" / "v31.json"
 
 
 def _load(path):
@@ -255,6 +258,107 @@ def _investigation_section(inv: dict) -> list[str]:
     return lines
 
 
+V31_SYSTEMS = (("v3.1", "v3.1"), ("v3", "v3 (classifier)"), ("judgement_decides_outright", "Judgement decides outright"))
+V31_GROUPS = (("ham/link", "Legitimate, with a readable link"), ("ham/smishx", "Legitimate, SmishX file"),
+              ("ham/other", "Legitimate, other"), ("smishing/core", "Smishing, intact text"),
+              ("smishing/imc25", "Smishing, IMC25"), ("spam/imc25", "Spam, IMC25"))
+V31_WEIGHTED = (("legitimate_cleared", "Legitimate cleared"), ("legitimate_labelled_malicious", "Legitimate labelled malicious"),
+                ("second_look_outside_imc25", "Second look, outside IMC25"), ("imc25_malicious_cleared", "IMC25 malicious cleared"),
+                ("second_look_all_fresh", "Second look, all fresh messages"))
+
+
+def _share_ci(rate: dict) -> str:
+    if rate.get("share") is None:
+        return "n/a"
+    ci = rate.get("ci95")
+    return f"{rate['share']:.3f}" + (f" [{ci[0]:.3f}, {ci[1]:.3f}]" if ci else "")
+
+
+def _count_ci(rate: dict) -> str:
+    if not rate.get("of"):
+        return "n/a"
+    ci = rate.get("ci95")
+    return f"{rate['rows']} of {rate['of']} ({rate['share']:.3f}" + (f" [{ci[0]:.3f}, {ci[1]:.3f}])" if ci else ")")
+
+
+def _v31_section(conf: dict, bar: dict | None) -> list[str]:
+    """The confirmation run of v3.1 on fresh messages: pass marks fixed beforehand, one paid pass."""
+
+    run, messages = conf.get("run") or {}, conf["messages"]
+    lines = ["## v3.1: the model's own doubt, confirmed on fresh messages", "",
+             "v3.1 drops the text classifier. The judgement decides; a rule can raise the outcome to smishing; a message the model "
+             f"read as legitimate is cleared only when the share it left for \"not legitimate\" is under {conf['clear_below']}%. "
+             "At or over that bar the message goes to second look."
+             + (f" The bar follows the v2 plan's convention (the lowest whole percentage at which "
+                f"{bar['target_legitimate_cleared']:.0%} of the training subset's legitimate messages are cleared) and was set "
+                "from the training subset only." if bar else ""), "",
+             f"The run used {messages['fresh']:,} messages the model had never been asked about, drawn from the training pool and "
+             "only from template families with no member in the training subset, plus "
+             f"{messages['reviewer_dropped']} candidates the earlier project's reviewer had dropped. The messages, the bar, the "
+             "three systems and the pass marks were fixed in `v3/CONFIRMATION_PLAN.md` and hashed in `v3/FREEZE_V31.json` before "
+             "the first call."
+             + (f" One paid pass: {run['paid_calls']:,} calls, ${run['spend_usd']:.2f} (total ${run['spend_total_usd']:.2f} of the "
+                f"${run['cap_usd']:.0f} cap)." if run else ""), "",
+             "**What this is and is not.** It is the first result on messages the design had not seen. The messages come from the "
+             "same sources as the training data, so it is not a test on a new kind of message, and it holds no legitimate notice "
+             "of the kind found in the 283.", ""]
+    if not conf.get("complete", True):
+        lines += [f"**The run is incomplete:** messages without a usable answer: {conf['without_a_usable_answer']}.", ""]
+    lines += [f"**Pass marks met: {conf['claims_met']} of {conf['claims_total']}.**", ""]
+    lines += _table(["", "Claim", "Pass mark", "Observed", "Met"],
+                    [[c["id"], c["name"], c["pass_mark"], _f(c["observed"]), "n/a" if c["met"] is None else ("yes" if c["met"] else "**no**")]
+                     for c in conf["claims"]])
+    lines += ["Where each group of fresh messages ends up (count, share and Wilson 95% interval for \"cleared\"):", ""]
+    rows = []
+    for key, title in V31_GROUPS:
+        block = conf["by_stratum"].get(key)
+        for system, name in V31_SYSTEMS if block else ():
+            m = block["systems"][system]
+            rows.append([title, block["rows"], name, _count_ci(m["cleared"]), m["second_look"]["rows"], m["labelled_malicious"]["rows"]])
+    lines += _table(["Group", "Messages", "System", "Cleared", "Second look", "Labelled spam or smishing"], rows)
+    lines += ["Weighted to the part of the pool the groups were drawn from (bootstrap 95% interval):", ""]
+    lines += _table(["Measure", *(name for _, name in V31_SYSTEMS)],
+                    [[title, *(_share_ci(conf["weighted"][system][key]) for system, _ in V31_SYSTEMS)] for key, title in V31_WEIGHTED])
+    lines += ["v3.1 against v3 on the same messages. \"Right\" means cleared for a legitimate message and not cleared for a "
+              "malicious one (exact McNemar):", ""]
+    names = dict(V31_GROUPS) | {"all legitimate": "All legitimate"}
+    lines += _table(["Group", "Messages", "Only v3.1 right", "Only v3 right", "p"],
+                    [[names.get(key, key), row["rows"], row["only_v3.1_right"], row["only_v3_right"],
+                      f"{row['p_value']:.4f}" if row["p_value"] >= 0.0001 else "< 0.0001"]
+                     for key, row in conf["v3.1_against_v3"].items()])
+    imc = conf["imc25_smishing"]
+    lines += ["Fresh IMC25 smishing by what the text itself offers a reader:", ""]
+    lines += _table(["What the text offers", "Messages", "Read as legitimate", "Cleared by v3.1", "Cleared by v3"],
+                    [[kind.capitalize(), row["rows"], row["read_as_legitimate"], row["cleared_v3.1"], row["cleared_v3"]]
+                     for kind, row in imc["by_what_the_text_offers"].items()])
+    reviewer, stability = conf["reviewer_dropped"], conf["stability"]
+    p = reviewer.get("fisher_exact_p")
+    lines += [f"- **Reviewer-dropped candidates.** The model's reading is the source's label for "
+              f"{_count_ci(reviewer['model_agrees_with_source_label'])} of them, against {_count_ci(reviewer['kept_malicious'])} "
+              f"of the candidates the reviewer kept (Fisher's exact test, p {'< 0.001' if p is not None and p < 0.001 else '= ' + _f(p)}). "
+              "Source label then model reading: "
+              + ", ".join(f"{pair.replace('ham', 'legitimate')}: {n}" for pair, n in reviewer["source_label_then_model_reading"].items()) + "."]
+    if stability.get("both_answered"):
+        shift = stability["doubt_shift_percent"]
+        changes = ", ".join(f"{pair}: {n}" for pair, n in stability["changes"].items()) or "none"
+        lines += [f"- **Asked twice.** Of {stability['both_answered']} messages whose judgement was requested a second time, the label "
+                  f"was the same for {_count_ci(stability['same_reading'])} and v3.1's outcome was the same for "
+                  f"{_count_ci(stability['same_v3.1_outcome'])}. Changes: {changes}. The doubt moved by a median of "
+                  f"{shift['median']:.0f} points (90th percentile {shift['p90']:.0f}, largest {shift['max']:.0f})."]
+    grounding = conf.get("grounding_v3.1") or {}
+    if grounding.get("factual_statements"):
+        lines += [f"- **Explanations.** {grounding['grounded']:,} of {grounding['factual_statements']:,} factual statements in v3.1's "
+                  "explanations can be re-checked against the message or the registry."]
+    basis = conf.get("basis_counts_v3.1") or {}
+    if basis:
+        lines += ["- **What the fresh outcomes rest on.** " + "; ".join(f"{name}: {n:,}" for name, n in basis.items()) + "."]
+    lines += [f"- **Answers.** Messages without a usable answer: facts {conf['without_a_usable_answer']['facts']}, judgement "
+              f"{conf['without_a_usable_answer']['judgement']}.", ""]
+    if V31_FINDINGS.exists():
+        lines += [V31_FINDINGS.read_text(encoding="utf-8").strip(), ""]
+    return lines
+
+
 def _results_sections(results: dict) -> list[str]:
     lines: list[str] = []
     titles = {"test_283": "The 283 (development set, contaminated)", "transfer_209": "Transfer 209 (clean test)"}
@@ -393,6 +497,9 @@ def render() -> str:
         investigation = _load(INVESTIGATION)
         if investigation:
             lines += _investigation_section(investigation)
+        confirmation = _load(V31_RESULTS)
+        if confirmation:
+            lines += _v31_section(confirmation, _load(V31_BAR))
 
     lines += ["## What was built", "",
               "A detector in which the language model reports facts and gives a judgement, and code decides.", "",

@@ -110,7 +110,8 @@ In one line: the triage is a safe filter and an honest explainer, but a poor sor
 - **Held:** facts with literal quotes (grounding), the four rules (no false firing), and the judgement over a packet with a collection-status block.
 - **Failed:** deciding with a combiner learned on public corpora whose legitimate messages do not resemble the legitimate messages the detector will meet.
 - **Built afterwards, as a development version:** letting the judgement decide with the rules on top and the classifier reduced to a second opinion. It is described and re-scored in the next section. That re-score is not a held-out result: both sets have now been seen by this design.
-- **Still not done:** adding institutional legitimate messages with links to training. Any claim for a redesign needs fresh messages.
+- **Then investigated and confirmed:** why the model reads IMC25 smishing as legitimate, and a simpler rule (v3.1) in which the model's own doubt replaces the classifier. v3.1 met all eight pass marks set for it on 1,595 messages the model had never been asked about. See the last two sections before "What was built".
+- **Still not done:** a fresh test with legitimate notices from organisations that carry links. The improvement v3.1 shows on the 283's legitimate messages is a replay figure and stays unconfirmed until then.
 
 ## After the evaluation: decision layer v3 (development)
 
@@ -271,6 +272,127 @@ Written by hand from the counts above. Everything here comes from cached model a
 - Nobody audited IMC25's labels by hand here. "The text shows nothing wrong" is measured by the facts layer; it does not prove a message was harmless.
 - Whether those messages were smishing cannot be settled from the released text.
 - Point 6 rests on 19 messages; the other dropped candidates had no cached answer when this was written.
+
+## v3.1: the model's own doubt, confirmed on fresh messages
+
+v3.1 drops the text classifier. The judgement decides; a rule can raise the outcome to smishing; a message the model read as legitimate is cleared only when the share it left for "not legitimate" is under 6%. At or over that bar the message goes to second look. The bar follows the v2 plan's convention (the lowest whole percentage at which 95% of the training subset's legitimate messages are cleared) and was set from the training subset only.
+
+The run used 1,595 messages the model had never been asked about, drawn from the training pool and only from template families with no member in the training subset, plus 72 candidates the earlier project's reviewer had dropped. The messages, the bar, the three systems and the pass marks were fixed in `v3/CONFIRMATION_PLAN.md` and hashed in `v3/FREEZE_V31.json` before the first call. One paid pass: 3,734 calls, $10.43 (total $29.84 of the $55 cap).
+
+**What this is and is not.** It is the first result on messages the design had not seen. The messages come from the same sources as the training data, so it is not a test on a new kind of message, and it holds no legitimate notice of the kind found in the 283.
+
+**Pass marks met: 8 of 8.**
+
+|  | Claim | Pass mark | Observed | Met |
+| --- | --- | --- | --- | --- |
+| C1 | Safety where the text is intact | v3.1 clears at most 3% of fresh smishing from the sources with intact text | 0.014 | yes |
+| C2 | Legitimate messages are cleared | v3.1 clears at least 90% of fresh legitimate messages (weighted) | 0.965 | yes |
+| C3 | Legitimate messages are not labelled malicious | v3.1 labels at most 2% of fresh legitimate messages spam or smishing (weighted) | 0.001 | yes |
+| C4 | The queue stays short outside IMC25 | v3.1 sends at most 10% of fresh messages outside IMC25 to second look (weighted) | 0.035 | yes |
+| C5 | The misreading of IMC25 repeats | the model reads between 35% and 51% of fresh IMC25 smishing as legitimate | 0.415 | yes |
+| C6 | Those messages show nothing in their text | at least 65% of the fresh IMC25 smishing read as legitimate has no pressure, prize or risky ask | 0.747 | yes |
+| C7 | The model doubts the labels a reviewer doubted | the model agrees with the source label on at most half of the reviewer-dropped candidates, and less often than on the kept ones (Fisher's exact test, p < 0.01) | 0.153 | yes |
+| C8 | The outcome is stable | asked twice, v3.1 gives the same outcome for at least 90% of the repeated messages | 0.970 | yes |
+
+Where each group of fresh messages ends up (count, share and Wilson 95% interval for "cleared"):
+
+| Group | Messages | System | Cleared | Second look | Labelled spam or smishing |
+| --- | --- | --- | --- | --- | --- |
+| Legitimate, with a readable link | 41 | v3.1 | 28 of 41 (0.683 [0.530, 0.804]) | 11 | 2 |
+| Legitimate, with a readable link | 41 | v3 (classifier) | 29 of 41 (0.707 [0.555, 0.824]) | 10 | 2 |
+| Legitimate, with a readable link | 41 | Judgement decides outright | 39 of 41 (0.951 [0.839, 0.987]) | 0 | 2 |
+| Legitimate, SmishX file | 200 | v3.1 | 195 of 200 (0.975 [0.943, 0.989]) | 5 | 0 |
+| Legitimate, SmishX file | 200 | v3 (classifier) | 191 of 200 (0.955 [0.917, 0.976]) | 9 | 0 |
+| Legitimate, SmishX file | 200 | Judgement decides outright | 200 of 200 (1.000 [0.981, 1.000]) | 0 | 0 |
+| Legitimate, other | 400 | v3.1 | 387 of 400 (0.968 [0.945, 0.981]) | 13 | 0 |
+| Legitimate, other | 400 | v3 (classifier) | 379 of 400 (0.948 [0.921, 0.965]) | 21 | 0 |
+| Legitimate, other | 400 | Judgement decides outright | 400 of 400 (1.000 [0.990, 1.000]) | 0 | 0 |
+| Smishing, intact text | 354 | v3.1 | 5 of 354 (0.014 [0.006, 0.033]) | 15 | 334 |
+| Smishing, intact text | 354 | v3 (classifier) | 3 of 354 (0.008 [0.003, 0.025]) | 17 | 334 |
+| Smishing, intact text | 354 | Judgement decides outright | 20 of 354 (0.056 [0.037, 0.086]) | 0 | 334 |
+| Smishing, IMC25 | 400 | v3.1 | 64 of 400 (0.160 [0.127, 0.199]) | 102 | 234 |
+| Smishing, IMC25 | 400 | v3 (classifier) | 15 of 400 (0.037 [0.023, 0.061]) | 151 | 234 |
+| Smishing, IMC25 | 400 | Judgement decides outright | 166 of 400 (0.415 [0.368, 0.464]) | 0 | 234 |
+| Spam, IMC25 | 200 | v3.1 | 1 of 200 (0.005 [0.001, 0.028]) | 14 | 185 |
+| Spam, IMC25 | 200 | v3 (classifier) | 0 of 200 (0.000 [0.000, 0.019]) | 15 | 185 |
+| Spam, IMC25 | 200 | Judgement decides outright | 15 of 200 (0.075 [0.046, 0.120]) | 0 | 185 |
+
+Weighted to the part of the pool the groups were drawn from (bootstrap 95% interval):
+
+| Measure | v3.1 | v3 (classifier) | Judgement decides outright |
+| --- | --- | --- | --- |
+| Legitimate cleared | 0.965 [0.950, 0.979] | 0.946 [0.926, 0.964] | 0.999 [0.999, 1.000] |
+| Legitimate labelled malicious | 0.001 [0.000, 0.001] | 0.001 [0.000, 0.001] | 0.001 [0.000, 0.001] |
+| Second look, outside IMC25 | 0.035 [0.023, 0.050] | 0.053 [0.036, 0.073] | 0.000 [0.000, 0.000] |
+| IMC25 malicious cleared | 0.150 [0.120, 0.183] | 0.035 [0.019, 0.052] | 0.394 [0.350, 0.437] |
+| Second look, all fresh messages | 0.167 [0.142, 0.194] | 0.247 [0.220, 0.275] | 0.000 [0.000, 0.000] |
+
+v3.1 against v3 on the same messages. "Right" means cleared for a legitimate message and not cleared for a malicious one (exact McNemar):
+
+| Group | Messages | Only v3.1 right | Only v3 right | p |
+| --- | --- | --- | --- | --- |
+| All legitimate | 641 | 21 | 10 | 0.0708 |
+| Legitimate, with a readable link | 41 | 3 | 4 | 1.0000 |
+| Legitimate, other | 400 | 11 | 3 | 0.0574 |
+| Legitimate, SmishX file | 200 | 7 | 3 | 0.3438 |
+| Smishing, intact text | 354 | 0 | 2 | 0.5000 |
+| Smishing, IMC25 | 400 | 3 | 52 | < 0.0001 |
+| Spam, IMC25 | 200 | 0 | 1 | 1.0000 |
+
+Fresh IMC25 smishing by what the text itself offers a reader:
+
+| What the text offers | Messages | Read as legitimate | Cleared by v3.1 | Cleared by v3 |
+| --- | --- | --- | --- | --- |
+| Link with pressure, a prize or a risky ask | 85 | 12 | 0 | 0 |
+| Link, no pressure, prize or risky ask | 59 | 24 | 0 | 1 |
+| No link, asks nothing | 56 | 53 | 34 | 9 |
+| No link, asks only to call or reply | 84 | 47 | 21 | 4 |
+| No link, but pressure, a prize or a risky ask | 116 | 30 | 9 | 1 |
+
+- **Reviewer-dropped candidates.** The model's reading is the source's label for 11 of 72 (0.153 [0.088, 0.253]) of them, against 106 of 109 (0.972 [0.922, 0.991]) of the candidates the reviewer kept (Fisher's exact test, p < 0.001). Source label then model reading: smishing -> legitimate: 20, smishing -> smishing: 5, smishing -> spam: 2, spam -> legitimate: 7, spam -> smishing: 32, spam -> spam: 6.
+- **Asked twice.** Of 400 messages whose judgement was requested a second time, the label was the same for 393 of 400 (0.983 [0.964, 0.991]) and v3.1's outcome was the same for 388 of 400 (0.970 [0.948, 0.983]). Changes: legitimate <-> second look: 5, second look <-> smishing: 5, second look <-> spam: 1, smishing <-> spam: 1. The doubt moved by a median of 0 points (90th percentile 4, largest 27).
+- **Explanations.** 4,534 of 4,534 factual statements in v3.1's explanations can be re-checked against the message or the registry.
+- **What the fresh outcomes rest on.** a verified fact: 12; the model's own doubt: 160; the model's reading only: 1,423.
+- **Answers.** Messages without a usable answer: facts 0, judgement 0.
+
+### What the confirmation run shows
+
+Written by hand from the tables above. The messages, the bar and the pass marks were fixed before the run. Anything marked *post hoc* was noticed afterwards and was not part of the plan.
+
+**Confirmed**
+
+1. *Safe where the text is intact.* v3.1 cleared 5 of the 354 fresh smishing messages from sources with intact text: 1.4%, 95% interval 0.6% to 3.3%. The pass mark of 3% was set on the observed share; the upper end of the interval is just above it. v3 cleared 3, and the judgement alone would have cleared 20.
+2. *Legitimate messages are cleared.* 96.5% of fresh legitimate messages, weighted (interval 95.0% to 97.9%). Two of the 641 got a malicious label, both with a link.
+3. *A short queue outside IMC25.* 3.5% of fresh messages outside IMC25 went to second look (v3: 5.3%).
+4. *The misreading of IMC25 repeats.* The model read 166 of 400 fresh IMC25 smishing messages as legitimate (41.5%; the training subset gave 43%). 124 of the 166 show no pressure, no prize and no risky ask.
+5. *The model doubts the labels a reviewer doubted.* On the 72 further candidates the earlier reviewer had dropped, the model's reading is the source's label 11 times (15%), against 106 of 109 for the candidates the reviewer kept. Of the 27 labelled smishing it reads 20 as legitimate; of the 45 labelled spam it reads 32 as smishing. With the 19 from the investigation that is 12 of 91.
+6. *The outcome is stable.* Asked a second time, v3.1 gave the same outcome for 388 of 400 messages (97.0%). Five moved between cleared and second look. None moved between cleared and a malicious label.
+
+**What it costs**
+
+7. v3.1 cleared 64 of the 400 fresh IMC25 smishing messages (16.0%); v3 cleared 15 (3.7%). On the same messages v3 was right and v3.1 wrong 52 times, the reverse 3 times (exact McNemar, p < 0.001). The direction was expected. The size is larger than the plan's "about 10%".
+8. *Post hoc:* all 64 have no link. 34 ask nothing, 21 ask only for a call or a reply, and 9 carry pressure, a prize or a risky ask. Of the 144 fresh IMC25 smishing messages that have a link, v3.1 cleared none.
+9. Those 9 are the part of the cost that can be seen in the text: a message that presses or asks for something risky, with no link, and that the model still reads as legitimate with little doubt.
+
+**Not shown**
+
+10. *No gain on fresh legitimate messages with a link.* v3.1 cleared 28 of 41 and v3 cleared 29. Both left about a quarter in second look. With no link evidence the model keeps some doubt about a link it cannot check; the judgement alone would have cleared 39.
+11. *No detectable difference on legitimate messages overall.* v3.1 cleared 21 that v3 did not, and v3 cleared 10 that v3.1 did not (p = 0.07).
+12. *The 283's legitimate notices.* The replay figure (18 of 34 cleared, against 8 for v3) is still unconfirmed. No fresh legitimate notice with link evidence exists in the data on disk.
+
+**Reading**
+
+- v3.1 passed every mark set for it. It is safe on messages whose text carries the evidence, it clears legitimate messages, its queue is short, its outcome is stable, and it needs no trained model. The account of why the model "misses" IMC25 smishing holds on new messages.
+- v3.1 is not shown to beat v3 on messages from the training sources. The two make different mistakes. v3 holds back notices from organisations whether they are legitimate or not (25 of the 34 legitimate messages in the 283). v3.1 lets through messages without a link that show little or nothing in their text and that IMC25 labels smishing.
+- Which mistake matters more cannot be settled with the data on disk. It needs fresh legitimate notices with links next to fresh smishing with readable links, and a person's check of whether the IMC25 messages v3.1 cleared were smishing at all.
+
+**Not done**
+
+- A fresh test set of that kind.
+- A rule for point 9 (a risky ask or pressure with no link goes to second look whatever the doubt). It would have caught 9 of the 64; it is untested and would need its own confirmation.
+- A hand audit of IMC25 labels.
+
+**Cost.** 3,734 calls for $10.43: about $0.006 per message for the two calls. Total spend is $29.84 of the $55 cap.
 
 ## What was built
 

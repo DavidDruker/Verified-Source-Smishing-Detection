@@ -73,4 +73,5 @@ In one line: the triage is a safe filter and an honest explainer, but a poor sor
 - **Held:** facts with literal quotes (grounding), the four rules (no false firing), and the judgement over a packet with a collection-status block.
 - **Failed:** deciding with a combiner learned on public corpora whose legitimate messages do not resemble the legitimate messages the detector will meet.
 - **Built afterwards, as a development version:** letting the judgement decide with the rules on top and the classifier reduced to a second opinion. It is described and re-scored in the next section. That re-score is not a held-out result: both sets have now been seen by this design.
-- **Still not done:** adding institutional legitimate messages with links to training. Any claim for a redesign needs fresh messages.
+- **Then investigated and confirmed:** why the model reads IMC25 smishing as legitimate, and a simpler rule (v3.1) in which the model's own doubt replaces the classifier. v3.1 met all eight pass marks set for it on 1,595 messages the model had never been asked about. See the last two sections before "What was built".
+- **Still not done:** a fresh test with legitimate notices from organisations that carry links. The improvement v3.1 shows on the 283's legitimate messages is a replay figure and stays unconfirmed until then.

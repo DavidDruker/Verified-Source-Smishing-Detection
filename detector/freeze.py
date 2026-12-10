@@ -17,6 +17,7 @@ import sys
 
 from . import combiner as combiner_mod
 from . import judgement as judgement_mod
+from .facts import links as links_mod
 from .facts import llm_facts as facts_mod
 from .llm import base as llm_base
 from .paths import ARTIFACTS, PACKAGE_ROOT, REPO_ROOT, sha256_file
@@ -33,6 +34,12 @@ def _sha_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def sha_text_file(path) -> str:
+    """SHA-256 of a text file with line endings normalised, so a checkout with CRLF hashes the same."""
+
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def _git(*args: str) -> str:
     try:
         return subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout.strip()
@@ -42,7 +49,7 @@ def _git(*args: str) -> str:
 
 def code_hashes() -> dict[str, str]:
     files = sorted({path for pattern in CODE_GLOBS for path in PACKAGE_ROOT.glob(pattern)})
-    return {path.relative_to(PACKAGE_ROOT).as_posix(): sha256_file(path) for path in files
+    return {path.relative_to(PACKAGE_ROOT).as_posix(): sha_text_file(path) for path in files
             if path.relative_to(PACKAGE_ROOT).as_posix() not in EXCLUDED_CODE}
 
 
@@ -57,6 +64,10 @@ def artefact_hashes(tag: str) -> dict[str, str]:
     for (relative,) in wanted:
         path = ARTIFACTS / relative
         out[relative] = sha256_file(path) if path.exists() else "MISSING"
+    for variant in ("all", "core"):  # the tokenizer and model configuration saved next to the weights
+        for path in sorted((ARTIFACTS / "models" / "transformer" / variant / "final").glob("*")):
+            if path.is_file():
+                out.setdefault(path.relative_to(ARTIFACTS).as_posix(), sha256_file(path))
     return out
 
 
@@ -81,10 +92,11 @@ def build() -> dict:
         },
         "thresholds": {name: block["thresholds"] for name, block in manifest["variants"].items()},
         "primary_specificity_target": combiner_mod.SPECIFICITY_TARGETS[0],
-        "analysis_plan_sha256": sha256_file(PLAN_PATH),
+        "analysis_plan_sha256": sha_text_file(PLAN_PATH),
         "code": code_hashes(),
-        "manifests": {name: sha256_file(PACKAGE_ROOT / "manifests" / name) for name in MANIFESTS},
+        "manifests": {name: sha_text_file(PACKAGE_ROOT / "manifests" / name) for name in MANIFESTS},
         "artefacts": artefact_hashes(tag),
+        "link_evidence": links_mod.default_store().digest(),
         "held_out_access_log": {
             "entries_at_freeze": len(access_log.read_text(encoding="utf-8").splitlines()) if access_log.exists() else 0,
             "sha256_at_freeze": sha256_file(access_log) if access_log.exists() else "",
@@ -113,7 +125,7 @@ def verify() -> list[str]:
         for name in sorted(set(frozen[section]) | set(current[section])):
             if frozen[section].get(name) != current[section].get(name):
                 problems.append(f"{section}: {name} changed since the freeze")
-    for key in ("llm", "thresholds", "analysis_plan_sha256", "run_tag"):
+    for key in ("llm", "thresholds", "analysis_plan_sha256", "run_tag", "link_evidence"):
         if frozen[key] != current[key]:
             problems.append(f"{key} changed since the freeze")
     return problems

@@ -479,6 +479,73 @@ class StatsTests(unittest.TestCase):
         self.assertEqual(table["smishing"]["precision"], 0.5)
 
 
+class FreezeTests(unittest.TestCase):
+    RECORD = {
+        "code": {"rules.py": "aa", "outputs.py": "bb"}, "manifests": {"corpus_manifest.json": "cc"},
+        "artefacts": {"combiner/x/full.joblib": "dd"}, "llm": {"model": "m", "facts_prompt_sha256": "ee"},
+        "thresholds": {"full": [{"specificity_target": 0.95, "t_smishing": 0.5, "t_spam": 0.4}]},
+        "analysis_plan_sha256": "ff", "run_tag": "x", "link_evidence": {"cases": 2, "sha256": "gg"},
+    }
+
+    def check(self, current: dict) -> list[str]:
+        import json
+
+        from detector import freeze
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "FREEZE.json"
+            path.write_text(json.dumps(self.RECORD), encoding="utf-8")
+            with mock.patch.object(freeze, "FREEZE_PATH", path), mock.patch.object(freeze, "build", lambda: current):
+                return freeze.verify()
+
+    def test_nothing_moved(self):
+        import copy
+
+        self.assertEqual(self.check(copy.deepcopy(self.RECORD)), [])
+
+    def test_every_kind_of_change_is_reported(self):
+        import copy
+
+        changes = {
+            "code edited": lambda r: r["code"].update({"rules.py": "zz"}),
+            "code file added": lambda r: r["code"].update({"new.py": "zz"}),
+            "code file removed": lambda r: r["code"].pop("outputs.py"),
+            "manifest": lambda r: r["manifests"].update({"corpus_manifest.json": "zz"}),
+            "model file": lambda r: r["artefacts"].update({"combiner/x/full.joblib": "zz"}),
+            "prompt": lambda r: r["llm"].update({"facts_prompt_sha256": "zz"}),
+            "model name": lambda r: r["llm"].update({"model": "other"}),
+            "threshold": lambda r: r["thresholds"]["full"][0].update({"t_smishing": 0.6}),
+            "plan": lambda r: r.update({"analysis_plan_sha256": "zz"}),
+            "link evidence": lambda r: r.update({"link_evidence": {"cases": 2, "sha256": "zz"}}),
+        }
+        for name, change in changes.items():
+            current = copy.deepcopy(self.RECORD)
+            change(current)
+            self.assertTrue(self.check(current), name)
+
+    def test_missing_freeze_blocks_the_evaluation(self):
+        from detector import freeze
+
+        with mock.patch.object(freeze, "FREEZE_PATH", Path("does-not-exist") / "FREEZE.json"):
+            self.assertEqual(freeze.verify(), ["FREEZE.json does not exist"])
+
+    def test_text_hash_ignores_line_endings(self):
+        from detector import freeze
+
+        with tempfile.TemporaryDirectory() as directory:
+            unix, windows = Path(directory) / "a.py", Path(directory) / "b.py"
+            unix.write_bytes(b"x = 1\ny = 2\n")
+            windows.write_bytes(b"x = 1\r\ny = 2\r\n")
+            self.assertEqual(freeze.sha_text_file(unix), freeze.sha_text_file(windows))
+
+    def test_evidence_digest_follows_the_evidence(self):
+        a = links_mod.EvidenceStore({"c1": {"url_artifacts": [{"original_url": "http://a.com"}], "brand_search": None}})
+        b = links_mod.EvidenceStore({"c1": {"url_artifacts": [{"original_url": "http://b.com"}], "brand_search": None}})
+        self.assertEqual(a.digest()["cases"], 1)
+        self.assertNotEqual(a.digest()["sha256"], b.digest()["sha256"])
+        self.assertEqual(a.digest(), links_mod.EvidenceStore(dict(a.by_case)).digest())
+
+
 class _PricedProvider(FakeProvider):
     """The stand-in model, but billed: used to test the cache and the spend cap."""
 

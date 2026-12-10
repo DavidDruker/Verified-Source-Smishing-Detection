@@ -19,6 +19,7 @@ Outcomes
 from __future__ import annotations
 
 import functools
+import hashlib
 import glob
 import json
 import os
@@ -121,6 +122,16 @@ class EvidenceStore:
     def url_artifacts(self, case_id: str) -> list[dict] | None:
         context = self.context(case_id)
         return None if context is None else list(context.get("url_artifacts") or [])
+
+    def digest(self) -> dict:
+        """Count and SHA-256 of the evidence the detector can read (link artifacts and search results)."""
+
+        h = hashlib.sha256()
+        for case_id in sorted(self.by_case):
+            used = {key: self.by_case[case_id].get(key) for key in ("url_artifacts", "brand_search")}
+            h.update(case_id.encode("utf-8"))
+            h.update(json.dumps(used, sort_keys=True, ensure_ascii=False).encode("utf-8"))
+        return {"cases": len(self.by_case), "sha256": h.hexdigest()}
 
 
 @functools.lru_cache(maxsize=1)

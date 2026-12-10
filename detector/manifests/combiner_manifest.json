@@ -229,6 +229,95 @@
     }
    }
   },
+  "no_extended_sources": {
+   "base_variant": "core",
+   "groups": [
+    "tfidf",
+    "transformer",
+    "judgement",
+    "llm_facts",
+    "det"
+   ],
+   "largest_smishing_coefficients": [
+    [
+     "judge_log_p_phishing",
+     1.299
+    ],
+    [
+     "tfidf_logp_smishing",
+     1.048
+    ],
+    [
+     "judge_log_p_legitimate",
+     -1.046
+    ],
+    [
+     "det_n_links",
+     -0.734
+    ],
+    [
+     "det_has_link",
+     0.686
+    ],
+    [
+     "transformer_logp_spam",
+     0.393
+    ],
+    [
+     "facts_bulk_promo",
+     -0.339
+    ],
+    [
+     "facts_rel_appointment_or_booking",
+     -0.321
+    ]
+   ],
+   "model_sha256": "0b9c3defd5b1bee97b0ca8b46bfeebb380cbc54bb635795c6d5a30f76ce72a94",
+   "n_rows": 1773,
+   "thresholds": [
+    {
+     "specificity_target": 0.95,
+     "t_smishing": 0.07284870946149459,
+     "t_spam": 0.02196995741071371
+    },
+    {
+     "specificity_target": 0.9,
+     "t_smishing": 0.010120162001275919,
+     "t_spam": 0.005637256317930354
+    },
+    {
+     "specificity_target": 0.98,
+     "t_smishing": 0.41867833497181933,
+     "t_spam": 0.1878403444532211
+    }
+   ],
+   "training_oof": {
+    "0.9": {
+     "ham_kept_as_ham": 0.9012100504625735,
+     "malicious_recall_binary_view": 0.9915720277513066,
+     "non_smishing_called_smishing": 0.09964404459221593,
+     "smishing_recall": 0.9872881355932204,
+     "spam_called_smishing": 0.84593837535014,
+     "spam_called_spam": 0.1400560224089636
+    },
+    "0.95": {
+     "ham_kept_as_ham": 0.950054667788057,
+     "malicious_recall_binary_view": 0.987778378017469,
+     "non_smishing_called_smishing": 0.049758458830432235,
+     "smishing_recall": 0.9766949152542372,
+     "spam_called_smishing": 0.5266106442577031,
+     "spam_called_spam": 0.44537815126050423
+    },
+    "0.98": {
+     "ham_kept_as_ham": 0.980766400336417,
+     "malicious_recall_binary_view": 0.981708538443329,
+     "non_smishing_called_smishing": 0.019914922745941716,
+     "smishing_recall": 0.9364406779661016,
+     "spam_called_smishing": 0.20448179271708683,
+     "spam_called_spam": 0.7450980392156863
+    }
+   }
+  },
   "no_judgement": {
    "base_variant": "all",
    "groups": [

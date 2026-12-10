@@ -6,8 +6,8 @@
 | --- | --- |
 | Training pool, leakage proof | done |
 | TF-IDF baseline (out-of-fold + final) | done |
-| Transformer (out-of-fold + final), main pool | not finished |
-| Transformer, pool without Munoz-Islam / IMC25 | not finished |
+| Transformer (out-of-fold + final), main pool | done |
+| Transformer, pool without Munoz-Islam / IMC25 | done |
 | Model calls on the training subset | done |
 | Combiner and thresholds | done |
 | Freeze | not written |
@@ -59,6 +59,8 @@ Everything in this section is measured on training data only, out-of-fold.
 | --- | --- | --- | --- | --- | --- | --- |
 | tfidf | all | 14692 | 0.8981 | 0.9596 | 0.5692 | 0.9126 |
 | tfidf | core | 6038 | 0.9551 | 0.9851 | 0.7171 | 0.8930 |
+| transformer | all | 14692 | 0.8859 | - | - | - |
+| transformer | core | 6038 | 0.9137 | - | - | - |
 
 Model calls run on a stratified subset of 2,648 training messages ({'ham': 944, 'smishing': 1000, 'spam': 704}); sample weights restore the pool's proportions.
 
@@ -78,6 +80,9 @@ Combiner fitted on 2,648 rows with answers from `gpt-6.2-sol`. Rows without mode
 | full | 0.95 | 0.7785 | 0.0163 | 0.853 | 0.951 | 0.800 | 0.977 |
 | full | 0.9 | 0.5584 | 0.0029 | 0.920 | 0.901 | 0.627 | 0.988 |
 | full | 0.98 | 0.9381 | 0.2035 | 0.700 | 0.980 | 0.919 | 0.942 |
+| no_extended_sources | 0.95 | 0.0728 | 0.0220 | 0.977 | 0.950 | 0.445 | 0.988 |
+| no_extended_sources | 0.9 | 0.0101 | 0.0056 | 0.987 | 0.901 | 0.140 | 0.992 |
+| no_extended_sources | 0.98 | 0.4187 | 0.1878 | 0.936 | 0.981 | 0.745 | 0.982 |
 | no_judgement | 0.95 | 0.8259 | 0.0838 | 0.815 | 0.950 | 0.805 | 0.969 |
 | no_judgement | 0.9 | 0.5989 | 0.0185 | 0.902 | 0.901 | 0.634 | 0.980 |
 | no_judgement | 0.98 | 0.9334 | 0.4789 | 0.681 | 0.981 | 0.882 | 0.914 |

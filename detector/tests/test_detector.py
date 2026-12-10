@@ -508,6 +508,7 @@ class ModelPlumbingTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             return path
 
+        self.fake_artifact = fake_artifact
         self.patch = mock.patch.object(llm_base, "artifact", fake_artifact)
         self.patch.start()
 
@@ -546,6 +547,19 @@ class ModelPlumbingTests(unittest.TestCase):
         self.assertIn(None, results)
         with self.assertRaises(llm_base.SpendCapReached):
             llm.complete(self.request("one more"))
+
+    def test_a_run_that_keeps_failing_is_aborted(self):
+        class Broken(_PricedProvider):
+            def complete(self, request):
+                self.calls += 1
+                raise RuntimeError("authentication failed for the configured credentials")
+
+        provider = Broken()
+        llm = llm_base.CachedLLM(provider, self.CONFIG)
+        with self.assertRaises(llm_base.RunAborted):
+            llm.run_many([self.request(f"message number {i}") for i in range(200)], workers=2)
+        self.assertLess(provider.calls, 30)
+        self.assertEqual(llm.meter.spent(), 0.0)
 
     def test_offline_replay_never_calls_out(self):
         provider = _PricedProvider()
@@ -601,6 +615,28 @@ class ModelPlumbingTests(unittest.TestCase):
         self.assertEqual(verdicts["c"], rules.VERDICT_UNVERIFIED)
         self.assertEqual(verdicts["a"], rules.VERDICT_CONTRADICTS)  # netfliix.com is one edit from netflix.com
         self.assertEqual({d.uid: d.label for d in decisions["detector"]}["a"], "smishing")
+
+        # The report reads exactly what the evaluation and the combiner write.
+        from detector import pipeline
+        from detector import report as report_mod
+
+        rendered = "\n".join(report_mod._results_sections({"sets": {"test_283": report}}))
+        for expected in ("Adopted P0", "McNemar exact p", "Staff verdict", "Grounding", "NCSU sensitivity", "matched 267"):
+            self.assertIn(expected, rendered)
+        weights = np.ones(len(train_y))
+        with mock.patch.object(combiner, "artifact", self.fake_artifact):
+            summary = combiner.fit_all(train_X, train_y, weights, np.arange(len(train_y)) % 5,
+                                       np.ones(len(train_y), dtype=bool), train_X, "unit")
+        self.assertEqual(set(summary), set(combiner.VARIANTS))
+        manifest = {
+            "model": {"model": "stand-in"}, "subset_rows": len(train_y), "rows_without_model_facts": 0, "rows_without_judgement": 0,
+            "variants": summary, "quotes": {"offered": 10, "dropped_non_literal": 1},
+            "rules_on_training_subset": pipeline.rule_table(processed, [gold[p.item.uid] for p in processed], [1.0] * len(processed)),
+            "judgement_alone_on_subset": pipeline.judgement_alone(processed, y, np.ones(len(y))),
+        }
+        rendered = "\n".join(report_mod._combiner_section(manifest))
+        for expected in ("t_smishing", "no_extended_sources", "lookalike_domain", "The model's own label"):
+            self.assertIn(expected, rendered)
 
 
 def folds_index(label: str) -> int:

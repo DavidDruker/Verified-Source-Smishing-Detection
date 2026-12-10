@@ -154,6 +154,32 @@ def _results_sections(results: dict) -> list[str]:
     return lines
 
 
+def _combiner_section(combiner: dict) -> list[str]:
+    lines: list[str] = []
+    full = combiner["variants"]["full"]
+    lines += [f"Combiner fitted on {combiner['subset_rows']:,} rows with answers from `{combiner['model']['model']}`. "
+              f"Rows without model facts: {combiner['rows_without_model_facts']}; without a judgement: {combiner['rows_without_judgement']}. "
+              f"Model quotes offered: {combiner['quotes']['offered']:,}; dropped as non-literal: {combiner['quotes']['dropped_non_literal']:,}.", ""]
+    rows = []
+    for name, variant in combiner["variants"].items():
+        for t in variant["thresholds"]:
+            oof = variant["training_oof"][str(t["specificity_target"])]
+            rows.append([name, t["specificity_target"], _f(t["t_smishing"], 4), _f(t["t_spam"], 4), _f(oof["smishing_recall"]),
+                         _f(oof["ham_kept_as_ham"]), _f(oof["spam_called_spam"]), _f(oof["malicious_recall_binary_view"])])
+    lines += _table(["Combiner", "Specificity target", "t_smishing", "t_spam", "Smishing recall", "Ham kept as ham",
+                     "Spam called spam", "Malicious recall (binary view)"], rows)
+    lines += ["Largest standardised coefficients for the smishing class in the full combiner: "
+              + ", ".join(f"`{name}` {value:+.2f}" for name, value in full["largest_smishing_coefficients"]) + ".", ""]
+    lines += ["Rules on the training subset (firings by true label):", ""]
+    lines += _table(["Rule", "Fired", "By label"],
+                    [[rule, block["fired"], block["by_label"]] for rule, block in combiner["rules_on_training_subset"].items()])
+    alone = combiner.get("judgement_alone_on_subset") or {}
+    if alone.get("available"):
+        lines += [f"The model's own label on the training subset, weighted: smishing recall {_f(alone['smishing_recall'])}, "
+                  f"ham kept as ham {_f(alone['ham_kept_as_ham'])}, spam called spam {_f(alone['spam_called_spam'])}.", ""]
+    return lines
+
+
 def render() -> str:
     corpus, leak = _load(MANIFESTS / "corpus_manifest.json"), _load(MANIFESTS / "leakage_report.json")
     folds, subset = _load(MANIFESTS / "folds_manifest.json"), _load(MANIFESTS / "subset_manifest.json")
@@ -240,27 +266,7 @@ def render() -> str:
         lines += _table(["Stratum", "In pool", "Sampled", "Weight"],
                         [[name, s["pool"], s["sampled"], s["weight"]] for name, s in subset["strata"].items()])
     if combiner:
-        full = combiner["variants"]["full"]
-        lines += [f"Combiner fitted on {combiner['subset_rows']:,} rows with answers from `{combiner['model']['model']}`. "
-                  f"Rows without model facts: {combiner['rows_without_model_facts']}; without a judgement: {combiner['rows_without_judgement']}. "
-                  f"Model quotes offered: {combiner['quotes']['offered']:,}; dropped as non-literal: {combiner['quotes']['dropped_non_literal']:,}.", ""]
-        rows = []
-        for name, variant in combiner["variants"].items():
-            for t in variant["thresholds"]:
-                oof = variant["training_oof"][str(t["specificity_target"])]
-                rows.append([name, t["specificity_target"], _f(t["t_smishing"], 4), _f(t["t_spam"], 4), _f(oof["smishing_recall"]),
-                             _f(oof["ham_kept_as_ham"]), _f(oof["spam_called_spam"]), _f(oof["malicious_recall_binary_view"])])
-        lines += _table(["Combiner", "Specificity target", "t_smishing", "t_spam", "Smishing recall", "Ham kept as ham",
-                         "Spam called spam", "Malicious recall (binary view)"], rows)
-        lines += ["Largest standardised coefficients for the smishing class in the full combiner: "
-                  + ", ".join(f"`{name}` {value:+.2f}" for name, value in full["largest_smishing_coefficients"]) + ".", ""]
-        lines += ["Rules on the training subset (firings by true label):", ""]
-        lines += _table(["Rule", "Fired", "By label"],
-                        [[rule, block["fired"], block["by_label"]] for rule, block in combiner["rules_on_training_subset"].items()])
-        alone = combiner.get("judgement_alone_on_subset") or {}
-        if alone.get("available"):
-            lines += [f"The model's own label on the training subset, weighted: smishing recall {_f(alone['smishing_recall'])}, "
-                      f"ham kept as ham {_f(alone['ham_kept_as_ham'])}, spam called spam {_f(alone['spam_called_spam'])}.", ""]
+        lines += _combiner_section(combiner)
     else:
         lines += ["The combiner has not been fitted: it needs the model's answers on the training subset.", ""]
 

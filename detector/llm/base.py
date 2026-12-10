@@ -25,6 +25,13 @@ class SpendCapReached(RuntimeError):
     """Raised before a paid call that could push spend past the approved cap."""
 
 
+class RunAborted(RuntimeError):
+    """Raised when a batch keeps failing, so that a broken setup does not burn through every request."""
+
+
+FAILURE_STREAK = 12
+
+
 @dataclass(frozen=True)
 class LLMRequest:
     stage: str  # facts | judgement | plain_baseline | ...
@@ -222,21 +229,40 @@ class CachedLLM:
         workers: int = 6,
         progress: Callable[[int, int, float], None] | None = None,
     ) -> list[LLMResponse | None]:
-        """Run requests concurrently. Stops submitting when the spend cap is reached."""
+        """Run requests concurrently.
+
+        Stops submitting when the spend cap is reached. Raises ``RunAborted``
+        when ``FAILURE_STREAK`` calls in a row fail, which is what a bad key, a
+        rejected schema or a missing model looks like: there is no point in
+        sending the remaining thousands.
+        """
 
         results: list[LLMResponse | None] = [None] * len(requests)
         stop = threading.Event()
+        streak_lock = threading.Lock()
+        state = {"streak": 0, "last_error": ""}
+
+        def note(error: str) -> None:
+            with streak_lock:
+                state["streak"] = state["streak"] + 1 if error else 0
+                if error:
+                    state["last_error"] = error
+                if state["streak"] >= FAILURE_STREAK:
+                    stop.set()
 
         def work(index: int) -> None:
             if stop.is_set():
                 return
             try:
                 results[index] = self.complete(requests[index])
+                note(results[index].error)
             except SpendCapReached:
                 stop.set()
             except Exception as exc:  # recorded, never cached
-                results[index] = LLMResponse(None, "", "error", self.provider.name, self.provider.model, "",
-                                             error=f"{type(exc).__name__}: {str(exc)[:300]}")
+                error = f"{type(exc).__name__}: {str(exc)[:300]}"
+                results[index] = LLMResponse(None, "", "error", self.provider.name, self.provider.model, "", error=error)
+                if not self.offline:
+                    note(error)
 
         done = 0
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
@@ -245,6 +271,8 @@ class CachedLLM:
                 done += 1
                 if progress and (done % 250 == 0 or done == len(requests)):
                     progress(done, len(requests), self.meter.spent())
+        if state["streak"] >= FAILURE_STREAK:
+            raise RunAborted(f"{FAILURE_STREAK} calls in a row failed; last error: {state['last_error']}")
         return results
 
 

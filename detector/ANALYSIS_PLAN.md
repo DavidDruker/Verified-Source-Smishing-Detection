@@ -63,7 +63,7 @@ Legitimate messages of `test_283` that also appear in the NCSU release keep thei
 
 ## Missing answers
 
-The detector always answers: when a model call fails or is refused, the model features are marked unavailable and the remaining features and rules decide. A baseline that returns no answer for a message is counted as not flagging it, and the number of such messages is reported.
+The detector always answers: when a model call fails or is refused, the model features are marked unavailable and the remaining features and rules decide. In the per-system tables, a baseline that returns no answer for a message is counted as not flagging it, and the number of such messages is reported. A paired comparison uses only the messages the other system answered, and reports that number; this is why every comparison with adopted P0 runs on the matched 267.
 
 ## What will not happen after the freeze
 

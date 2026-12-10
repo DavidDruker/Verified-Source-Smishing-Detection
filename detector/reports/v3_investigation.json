@@ -1,0 +1,1172 @@
+{
+ "model_calls_made": 0,
+ "reviewer_check": {
+  "dropped_and_already_cached": {
+   "model_agrees_with_source_label": 1,
+   "rows": 19,
+   "source_label_then_model_reading": {
+    "smishing -> smishing": 1,
+    "spam -> ham": 4,
+    "spam -> smishing": 14
+   }
+  },
+  "dropped_by_reviewer": 91,
+  "dropped_by_source_label": {
+   "smishing": 28,
+   "spam": 63
+  },
+  "fisher_exact_p": 6.4913541111567455e-18,
+  "kept_malicious": {
+   "model_agrees_with_source_label": 106,
+   "rows": 109
+  },
+  "note": "the reviewer worked before any prediction existed and did not relabel; kept rows are the transfer set's malicious half",
+  "reviewed_candidates": 300
+ },
+ "schema": "detector.v3_investigation/1",
+ "sets": {
+  "test_283": {
+   "auc_of_doubt_among_read_as_legitimate": 0.8927738927738927,
+   "doubt_percent_legitimate_read_as_legitimate": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3,
+    5,
+    6,
+    9,
+    10,
+    10,
+    11,
+    11,
+    12,
+    12,
+    19,
+    20,
+    24,
+    25,
+    25,
+    32,
+    37
+   ],
+   "doubt_percent_malicious_read_as_legitimate": [
+    12,
+    13,
+    16,
+    20,
+    23,
+    24,
+    25,
+    30,
+    30,
+    34,
+    35,
+    44,
+    55
+   ],
+   "note": "replay of answers cached by the one v2 evaluation; a development figure, not a held-out result",
+   "read_as_legitimate": {
+    "legitimate": 33,
+    "malicious": 13
+   },
+   "text_classifier_alone_by_gold": {
+    "trained on every source": {
+     "ham": {
+      "ham": 3,
+      "smishing": 27,
+      "spam": 4
+     },
+     "smishing": {
+      "smishing": 104,
+      "spam": 29
+     },
+     "spam": {
+      "smishing": 34,
+      "spam": 82
+     }
+    },
+    "trained without IMC25 and Munoz-Islam": {
+     "ham": {
+      "ham": 1,
+      "smishing": 29,
+      "spam": 4
+     },
+     "smishing": {
+      "smishing": 104,
+      "spam": 29
+     },
+     "spam": {
+      "smishing": 51,
+      "spam": 65
+     }
+    }
+   },
+   "triggers": {
+    "model's doubt >= 10%": {
+     "legitimate_cleared": {
+      "of": 34,
+      "rows": 20,
+      "share": 0.5882352941176471
+     },
+     "malicious_cleared": {
+      "of": 249,
+      "rows": 0,
+      "share": 0.0
+     },
+     "second_look": {
+      "of": 283,
+      "rows": 26,
+      "share": 0.09187279151943463
+     }
+    },
+    "model's doubt >= 15%": {
+     "legitimate_cleared": {
+      "of": 34,
+      "rows": 26,
+      "share": 0.7647058823529411
+     },
+     "malicious_cleared": {
+      "of": 249,
+      "rows": 2,
+      "share": 0.008032128514056224
+     },
+     "second_look": {
+      "of": 283,
+      "rows": 18,
+      "share": 0.0636042402826855
+     }
+    },
+    "model's doubt >= 20%": {
+     "legitimate_cleared": {
+      "of": 34,
+      "rows": 27,
+      "share": 0.7941176470588235
+     },
+     "malicious_cleared": {
+      "of": 249,
+      "rows": 3,
+      "share": 0.012048192771084338
+     },
+     "second_look": {
+      "of": 283,
+      "rows": 16,
+      "share": 0.05653710247349823
+     }
+    },
+    "model's doubt >= 3%": {
+     "legitimate_cleared": {
+      "of": 34,
+      "rows": 15,
+      "share": 0.4411764705882353
+     },
+     "malicious_cleared": {
+      "of": 249,
+      "rows": 0,
+      "share": 0.0
+     },
+     "second_look": {
+      "of": 283,
+      "rows": 31,
+      "share": 0.10954063604240283
+     }
+    },
+    "model's doubt >= 30%": {
+     "legitimate_cleared": {
+      "of": 34,
+      "rows": 31,
+      "share": 0.9117647058823529
+     },
+     "malicious_cleared": {
+      "of": 249,
+      "rows": 7,
+      "share": 0.028112449799196786
+     },
+     "second_look": {
+      "of": 283,
+      "rows": 8,
+      "share": 0.028268551236749116
+     }
+    },
+    "model's doubt >= 5%": {
+     "legitimate_cleared": {
+      "of": 34,
+      "rows": 17,
+      "share": 0.5
+     },
+     "malicious_cleared": {
+      "of": 249,
+      "rows": 0,
+      "share": 0.0
+     },
+     "second_look": {
+      "of": 283,
+      "rows": 29,
+      "share": 0.10247349823321555
+     }
+    },
+    "model's doubt >= 8%": {
+     "legitimate_cleared": {
+      "of": 34,
+      "rows": 19,
+      "share": 0.5588235294117647
+     },
+     "malicious_cleared": {
+      "of": 249,
+      "rows": 0,
+      "share": 0.0
+     },
+     "second_look": {
+      "of": 283,
+      "rows": 27,
+      "share": 0.09540636042402827
+     }
+    },
+    "nothing (the judgement decides outright)": {
+     "legitimate_cleared": {
+      "of": 34,
+      "rows": 33,
+      "share": 0.9705882352941176
+     },
+     "malicious_cleared": {
+      "of": 249,
+      "rows": 13,
+      "share": 0.05220883534136546
+     },
+     "second_look": {
+      "of": 283,
+      "rows": 0,
+      "share": 0.0
+     }
+    },
+    "organisation named and a link or number given": {
+     "legitimate_cleared": {
+      "of": 34,
+      "rows": 8,
+      "share": 0.23529411764705882
+     },
+     "malicious_cleared": {
+      "of": 249,
+      "rows": 6,
+      "share": 0.024096385542168676
+     },
+     "second_look": {
+      "of": 283,
+      "rows": 32,
+      "share": 0.11307420494699646
+     }
+    },
+    "text classifier (v3)": {
+     "legitimate_cleared": {
+      "of": 34,
+      "rows": 8,
+      "share": 0.23529411764705882
+     },
+     "malicious_cleared": {
+      "of": 249,
+      "rows": 0,
+      "share": 0.0
+     },
+     "second_look": {
+      "of": 283,
+      "rows": 38,
+      "share": 0.13427561837455831
+     }
+    }
+   }
+  },
+  "transfer_209": {
+   "auc_of_doubt_among_read_as_legitimate": 1.0,
+   "doubt_percent_legitimate_read_as_legitimate": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    5,
+    6
+   ],
+   "doubt_percent_malicious_read_as_legitimate": [
+    18,
+    33,
+    35
+   ],
+   "note": "replay of answers cached by the one v2 evaluation; a development figure, not a held-out result",
+   "read_as_legitimate": {
+    "legitimate": 100,
+    "malicious": 3
+   },
+   "triggers": {
+    "model's doubt >= 10%": {
+     "legitimate_cleared": {
+      "of": 100,
+      "rows": 100,
+      "share": 1.0
+     },
+     "malicious_cleared": {
+      "of": 109,
+      "rows": 0,
+      "share": 0.0
+     },
+     "second_look": {
+      "of": 209,
+      "rows": 3,
+      "share": 0.014354066985645933
+     }
+    },
+    "model's doubt >= 15%": {
+     "legitimate_cleared": {
+      "of": 100,
+      "rows": 100,
+      "share": 1.0
+     },
+     "malicious_cleared": {
+      "of": 109,
+      "rows": 0,
+      "share": 0.0
+     },
+     "second_look": {
+      "of": 209,
+      "rows": 3,
+      "share": 0.014354066985645933
+     }
+    },
+    "model's doubt >= 20%": {
+     "legitimate_cleared": {
+      "of": 100,
+      "rows": 100,
+      "share": 1.0
+     },
+     "malicious_cleared": {
+      "of": 109,
+      "rows": 1,
+      "share": 0.009174311926605505
+     },
+     "second_look": {
+      "of": 209,
+      "rows": 2,
+      "share": 0.009569377990430622
+     }
+    },
+    "model's doubt >= 3%": {
+     "legitimate_cleared": {
+      "of": 100,
+      "rows": 97,
+      "share": 0.97
+     },
+     "malicious_cleared": {
+      "of": 109,
+      "rows": 0,
+      "share": 0.0
+     },
+     "second_look": {
+      "of": 209,
+      "rows": 6,
+      "share": 0.028708133971291867
+     }
+    },
+    "model's doubt >= 30%": {
+     "legitimate_cleared": {
+      "of": 100,
+      "rows": 100,
+      "share": 1.0
+     },
+     "malicious_cleared": {
+      "of": 109,
+      "rows": 1,
+      "share": 0.009174311926605505
+     },
+     "second_look": {
+      "of": 209,
+      "rows": 2,
+      "share": 0.009569377990430622
+     }
+    },
+    "model's doubt >= 5%": {
+     "legitimate_cleared": {
+      "of": 100,
+      "rows": 98,
+      "share": 0.98
+     },
+     "malicious_cleared": {
+      "of": 109,
+      "rows": 0,
+      "share": 0.0
+     },
+     "second_look": {
+      "of": 209,
+      "rows": 5,
+      "share": 0.023923444976076555
+     }
+    },
+    "model's doubt >= 8%": {
+     "legitimate_cleared": {
+      "of": 100,
+      "rows": 100,
+      "share": 1.0
+     },
+     "malicious_cleared": {
+      "of": 109,
+      "rows": 0,
+      "share": 0.0
+     },
+     "second_look": {
+      "of": 209,
+      "rows": 3,
+      "share": 0.014354066985645933
+     }
+    },
+    "nothing (the judgement decides outright)": {
+     "legitimate_cleared": {
+      "of": 100,
+      "rows": 100,
+      "share": 1.0
+     },
+     "malicious_cleared": {
+      "of": 109,
+      "rows": 3,
+      "share": 0.027522935779816515
+     },
+     "second_look": {
+      "of": 209,
+      "rows": 0,
+      "share": 0.0
+     }
+    },
+    "organisation named and a link or number given": {
+     "legitimate_cleared": {
+      "of": 100,
+      "rows": 100,
+      "share": 1.0
+     },
+     "malicious_cleared": {
+      "of": 109,
+      "rows": 1,
+      "share": 0.009174311926605505
+     },
+     "second_look": {
+      "of": 209,
+      "rows": 2,
+      "share": 0.009569377990430622
+     }
+    },
+    "text classifier (v3)": {
+     "legitimate_cleared": {
+      "of": 100,
+      "rows": 97,
+      "share": 0.97
+     },
+     "malicious_cleared": {
+      "of": 109,
+      "rows": 0,
+      "share": 0.0
+     },
+     "second_look": {
+      "of": 209,
+      "rows": 6,
+      "share": 0.028708133971291867
+     }
+    }
+   }
+  }
+ },
+ "status": "development; cached answers only; not a held-out result",
+ "training_subset": {
+  "imc25_smishing": {
+   "by_what_the_text_offers": {
+    "link with pressure, a prize or a risky ask": {
+     "ham": 21,
+     "smishing": 76,
+     "spam": 4
+    },
+    "link, no pressure, prize or risky ask": {
+     "ham": 48,
+     "smishing": 48,
+     "spam": 8
+    },
+    "no link, asks nothing": {
+     "ham": 54,
+     "smishing": 4,
+     "spam": 5
+    },
+    "no link, asks only to call or reply": {
+     "ham": 58,
+     "smishing": 27,
+     "spam": 9
+    },
+    "no link, but pressure, a prize or a risky ask": {
+     "ham": 34,
+     "smishing": 99,
+     "spam": 5
+    }
+   },
+   "doubt_percent_of_those_read_as_legitimate": {
+    "median": 13.0,
+    "share_at_least": {
+     "10": 0.5767441860465117,
+     "15": 0.46511627906976744,
+     "20": 0.39069767441860465,
+     "3": 0.8744186046511628,
+     "30": 0.22325581395348837,
+     "5": 0.7348837209302326,
+     "8": 0.627906976744186
+    }
+   },
+   "read_as_legitimate": 215,
+   "read_as_legitimate_by_scam_type": {
+    "banking": {
+     "of": 175,
+     "rows": 61
+    },
+    "delivery": {
+     "of": 50,
+     "rows": 25
+    },
+    "government": {
+     "of": 46,
+     "rows": 16
+    },
+    "hey mum/dad": {
+     "of": 2,
+     "rows": 0
+    },
+    "others": {
+     "of": 179,
+     "rows": 84
+    },
+    "telecom": {
+     "of": 42,
+     "rows": 23
+    },
+    "wrong number": {
+     "of": 6,
+     "rows": 6
+    }
+   },
+   "read_as_legitimate_with_nothing_to_hold": {
+    "of": 215,
+    "rows": 160
+   },
+   "rows": 500,
+   "text_classifier_on_those_read_as_legitimate": {
+    "trained on every source (these rows included)": {
+     "smishing": 214,
+     "spam": 1
+    },
+    "trained without IMC25 and Munoz-Islam": {
+     "ham": 52,
+     "smishing": 126,
+     "spam": 37
+    }
+   }
+  },
+  "model_reading_by_stratum": {
+   "ham/hard": {
+    "pool_rows": 144.0,
+    "read_as": {
+     "ham": {
+      "rows": 142,
+      "share": 0.9861111111111112
+     },
+     "smishing": {
+      "rows": 0,
+      "share": 0.0
+     },
+     "spam": {
+      "rows": 2,
+      "share": 0.013888888888888888
+     }
+    },
+    "rows": 144
+   },
+   "ham/other": {
+    "pool_rows": 4612.0,
+    "read_as": {
+     "ham": {
+      "rows": 797,
+      "share": 0.99625
+     },
+     "smishing": {
+      "rows": 2,
+      "share": 0.0025
+     },
+     "spam": {
+      "rows": 1,
+      "share": 0.00125
+     }
+    },
+    "rows": 800
+   },
+   "smishing/core": {
+    "pool_rows": 1018.0,
+    "read_as": {
+     "ham": {
+      "rows": 26,
+      "share": 0.052
+     },
+     "smishing": {
+      "rows": 354,
+      "share": 0.708
+     },
+     "spam": {
+      "rows": 120,
+      "share": 0.24000000000000002
+     }
+    },
+    "rows": 500
+   },
+   "smishing/imc25": {
+    "pool_rows": 7646.0,
+    "read_as": {
+     "ham": {
+      "rows": 215,
+      "share": 0.4299999999999999
+     },
+     "smishing": {
+      "rows": 254,
+      "share": 0.508
+     },
+     "spam": {
+      "rows": 31,
+      "share": 0.06199999999999997
+     }
+    },
+    "rows": 500
+   },
+   "spam/core": {
+    "pool_rows": 404.0,
+    "read_as": {
+     "ham": {
+      "rows": 66,
+      "share": 0.16336633663366337
+     },
+     "smishing": {
+      "rows": 17,
+      "share": 0.04207920792079208
+     },
+     "spam": {
+      "rows": 321,
+      "share": 0.7945544554455446
+     }
+    },
+    "rows": 404
+   },
+   "spam/imc25": {
+    "pool_rows": 868.0,
+    "read_as": {
+     "ham": {
+      "rows": 27,
+      "share": 0.09
+     },
+     "smishing": {
+      "rows": 129,
+      "share": 0.43
+     },
+     "spam": {
+      "rows": 144,
+      "share": 0.48
+     }
+    },
+    "rows": 300
+   }
+  },
+  "note": "shares are weighted to the training pool; the classifier's opinion is out of fold",
+  "other_source_smishing": {
+   "by_what_the_text_offers": {
+    "link with pressure, a prize or a risky ask": {
+     "ham": 3,
+     "smishing": 161,
+     "spam": 25
+    },
+    "link, no pressure, prize or risky ask": {
+     "ham": 1,
+     "smishing": 89,
+     "spam": 43
+    },
+    "no link, asks nothing": {
+     "ham": 1,
+     "smishing": 3,
+     "spam": 6
+    },
+    "no link, asks only to call or reply": {
+     "ham": 19,
+     "smishing": 34,
+     "spam": 18
+    },
+    "no link, but pressure, a prize or a risky ask": {
+     "ham": 2,
+     "smishing": 67,
+     "spam": 28
+    }
+   },
+   "read_as_legitimate": 26,
+   "rows": 500
+  },
+  "rows": 2648,
+  "second_look_triggers": {
+   "all": {
+    "auc_of_doubt_among_read_as_legitimate": 0.9367480214030781,
+    "read_as_legitimate": {
+     "legitimate": 939,
+     "malicious": 334
+    },
+    "triggers": {
+     "model's doubt >= 10%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 907,
+       "share": 0.971180613961312
+      },
+      "malicious_cleared": {
+       "of": 1704,
+       "rows": 115,
+       "share": 0.14337144528352905
+      },
+      "second_look": {
+       "of": 2648,
+       "rows": 251,
+       "share": 0.14824852571636624
+      }
+     },
+     "model's doubt >= 15%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 919,
+       "share": 0.9807169890664423
+      },
+      "malicious_cleared": {
+       "of": 1704,
+       "rows": 151,
+       "share": 0.1824188154430235
+      },
+      "second_look": {
+       "of": 2648,
+       "rows": 203,
+       "share": 0.11875426564629911
+      }
+     },
+     "model's doubt >= 20%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 926,
+       "share": 0.9892020605550882
+      },
+      "malicious_cleared": {
+       "of": 1704,
+       "rows": 182,
+       "share": 0.2100093952295632
+      },
+      "second_look": {
+       "of": 2648,
+       "rows": 165,
+       "share": 0.09734839849815137
+      }
+     },
+     "model's doubt >= 3%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 797,
+       "share": 0.8719081160639193
+      },
+      "malicious_cleared": {
+       "of": 1704,
+       "rows": 40,
+       "share": 0.04307125647213423
+      },
+      "second_look": {
+       "of": 2648,
+       "rows": 436,
+       "share": 0.24821603701481107
+      }
+     },
+     "model's doubt >= 30%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 932,
+       "share": 0.9934693019343988
+      },
+      "malicious_cleared": {
+       "of": 1704,
+       "rows": 244,
+       "share": 0.26893438233629613
+      },
+      "second_look": {
+       "of": 2648,
+       "rows": 97,
+       "share": 0.05611686636344178
+      }
+     },
+     "model's doubt >= 5%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 881,
+       "share": 0.9496835576114381
+      },
+      "malicious_cleared": {
+       "of": 1704,
+       "rows": 75,
+       "share": 0.09004079529026565
+      },
+      "second_look": {
+       "of": 2648,
+       "rows": 317,
+       "share": 0.19127420889786423
+      }
+     },
+     "model's doubt >= 8%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 902,
+       "share": 0.9671236333052985
+      },
+      "malicious_cleared": {
+       "of": 1704,
+       "rows": 101,
+       "share": 0.12584514347670234
+      },
+      "second_look": {
+       "of": 2648,
+       "rows": 270,
+       "share": 0.1614146252478534
+      }
+     },
+     "nothing (the judgement decides outright)": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 939,
+       "share": 0.9959430193439865
+      },
+      "malicious_cleared": {
+       "of": 1704,
+       "rows": 334,
+       "share": 0.350728263493642
+      },
+      "second_look": {
+       "of": 2648,
+       "rows": 0,
+       "share": 0.0
+      }
+     },
+     "organisation named and a link or number given": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 935,
+       "share": 0.9910944070647602
+      },
+      "malicious_cleared": {
+       "of": 1704,
+       "rows": 255,
+       "share": 0.2557793900541404
+      },
+      "second_look": {
+       "of": 2648,
+       "rows": 83,
+       "share": 0.06578219463505441
+      }
+     },
+     "text classifier (v3)": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 879,
+       "share": 0.9502649285113539
+      },
+      "malicious_cleared": {
+       "of": 1704,
+       "rows": 27,
+       "share": 0.022024288969648646
+      },
+      "second_look": {
+       "of": 2648,
+       "rows": 367,
+       "share": 0.23708465026602674
+      }
+     }
+    }
+   },
+   "without_imc25": {
+    "auc_of_doubt_among_read_as_legitimate": 0.9361910254006967,
+    "read_as_legitimate": {
+     "legitimate": 939,
+     "malicious": 92
+    },
+    "triggers": {
+     "model's doubt >= 10%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 907,
+       "share": 0.971180613961312
+      },
+      "malicious_cleared": {
+       "of": 904,
+       "rows": 22,
+       "share": 0.01911392405063291
+      },
+      "second_look": {
+       "of": 1848,
+       "rows": 102,
+       "share": 0.03391485917772742
+      }
+     },
+     "model's doubt >= 15%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 919,
+       "share": 0.9807169890664423
+      },
+      "malicious_cleared": {
+       "of": 904,
+       "rows": 32,
+       "share": 0.029789029535864972
+      },
+      "second_look": {
+       "of": 1848,
+       "rows": 80,
+       "share": 0.02411638070573001
+      }
+     },
+     "model's doubt >= 20%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 926,
+       "share": 0.9892020605550882
+      },
+      "malicious_cleared": {
+       "of": 904,
+       "rows": 41,
+       "share": 0.038303797468354425
+      },
+      "second_look": {
+       "of": 1848,
+       "rows": 64,
+       "share": 0.015624473939786337
+      }
+     },
+     "model's doubt >= 3%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 797,
+       "share": 0.8719081160639193
+      },
+      "malicious_cleared": {
+       "of": 904,
+       "rows": 13,
+       "share": 0.010599156118143457
+      },
+      "second_look": {
+       "of": 1848,
+       "rows": 221,
+       "share": 0.11229750728391065
+      }
+     },
+     "model's doubt >= 30%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 932,
+       "share": 0.9934693019343988
+      },
+      "malicious_cleared": {
+       "of": 904,
+       "rows": 65,
+       "share": 0.05882419127988747
+      },
+      "second_look": {
+       "of": 1848,
+       "rows": 34,
+       "share": 0.007616218841048883
+      }
+     },
+     "model's doubt >= 5%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 881,
+       "share": 0.9496835576114381
+      },
+      "malicious_cleared": {
+       "of": 904,
+       "rows": 17,
+       "share": 0.014140646976090012
+      },
+      "second_look": {
+       "of": 1848,
+       "rows": 133,
+       "share": 0.05160861120103594
+      }
+     },
+     "model's doubt >= 8%": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 902,
+       "share": 0.9671236333052985
+      },
+      "malicious_cleared": {
+       "of": 904,
+       "rows": 20,
+       "share": 0.016978902953586495
+      },
+      "second_look": {
+       "of": 1848,
+       "rows": 109,
+       "share": 0.03752945937196504
+      }
+     },
+     "nothing (the judgement decides outright)": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 939,
+       "share": 0.9959430193439865
+      },
+      "malicious_cleared": {
+       "of": 904,
+       "rows": 92,
+       "share": 0.08363994374120956
+      },
+      "second_look": {
+       "of": 1848,
+       "rows": 0,
+       "share": 0.0
+      }
+     },
+     "organisation named and a link or number given": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 935,
+       "share": 0.9910944070647602
+      },
+      "malicious_cleared": {
+       "of": 904,
+       "rows": 81,
+       "share": 0.0729901547116737
+      },
+      "second_look": {
+       "of": 1848,
+       "rows": 15,
+       "share": 0.006183878277759793
+      }
+     },
+     "text classifier (v3)": {
+      "legitimate_cleared": {
+       "of": 944,
+       "rows": 879,
+       "share": 0.9502649285113539
+      },
+      "malicious_cleared": {
+       "of": 904,
+       "rows": 13,
+       "share": 0.012056258790436003
+      },
+      "second_look": {
+       "of": 1848,
+       "rows": 139,
+       "share": 0.05164082227258013
+      }
+     }
+    }
+   }
+  }
+ }
+}

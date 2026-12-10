@@ -18,6 +18,8 @@ RESULTS = PACKAGE_ROOT / "reports" / "results.json"
 FINDINGS = PACKAGE_ROOT / "reports" / "findings.md"
 V3_RESULTS = PACKAGE_ROOT / "reports" / "v3_dev.json"
 V3_FINDINGS = PACKAGE_ROOT / "reports" / "v3_findings.md"
+INVESTIGATION = PACKAGE_ROOT / "reports" / "v3_investigation.json"
+INVESTIGATION_FINDINGS = PACKAGE_ROOT / "reports" / "v3_investigation.md"
 
 
 def _load(path):
@@ -208,6 +210,48 @@ def _v3_section(v3: dict) -> list[str]:
     return lines
 
 
+INVESTIGATION_SETS = (("train", "Training subset"), ("train_core", "Training subset without IMC25"),
+                      ("test_283", "The 283, replay"), ("transfer_209", "Transfer 209, replay"))
+INVESTIGATION_TRIGGERS = (("text classifier (v3)", "Text classifier (v3)"), ("model's doubt >= 5%", "Model's doubt of 5% or more"),
+                          ("model's doubt >= 10%", "Model's doubt of 10% or more"),
+                          ("nothing (the judgement decides outright)", "Nothing (judgement decides outright)"))
+
+
+def _investigation_section(inv: dict) -> list[str]:
+    """Why the model reads IMC25 smishing as legitimate, from cached answers. Development, never a held-out result."""
+
+    train = inv["training_subset"]
+    lines = ["## Why the model reads IMC25 smishing as legitimate (investigation)", "",
+             "From `py -m detector.v3.investigate`: cached answers only, "
+             f"{inv.get('model_calls_made', 0)} model calls. Development figures, not a held-out result.", "",
+             "How the model read each group of training messages (weighted shares):", ""]
+    names = {"ham/hard": "Legitimate, hand-written", "ham/other": "Legitimate, other", "smishing/core": "Smishing, other sources",
+             "smishing/imc25": "Smishing, IMC25", "spam/core": "Spam, other sources", "spam/imc25": "Spam, IMC25"}
+    lines += _table(["Group", "Rows", "Read as legitimate", "Read as spam", "Read as smishing"],
+                    [[names.get(key, key), block["rows"], *(_f(block["read_as"][label]["share"]) for label in ("ham", "spam", "smishing"))]
+                     for key, block in train["model_reading_by_stratum"].items()])
+    lines += ["Smishing rows by what the text itself offers a reader, and how many of them the model read as legitimate:", ""]
+    imc, core = train["imc25_smishing"]["by_what_the_text_offers"], train["other_source_smishing"]["by_what_the_text_offers"]
+    cell = lambda counts: f"{counts['ham']} of {sum(counts.values())}"
+    lines += _table(["What the text offers", "IMC25 smishing", "Smishing from other sources"],
+                    [[kind.capitalize(), cell(imc[kind]), cell(core[kind])] for kind in imc])
+    lines += ["Which signal should send a message the model read as legitimate to second look. Training rows are weighted "
+              "shares; the two held-out sets are message counts from a replay.", ""]
+    tables = {"train": train["second_look_triggers"]["all"], "train_core": train["second_look_triggers"]["without_imc25"],
+              **inv["sets"]}
+    rows = []
+    for key, title in INVESTIGATION_SETS:
+        counts = key.startswith("t") and not key.startswith("train")
+        for trigger, name in INVESTIGATION_TRIGGERS:
+            r = tables[key]["triggers"][trigger]
+            show = (lambda rate: f"{rate['rows']} of {rate['of']}") if counts else (lambda rate: _f(rate["share"]))
+            rows.append([title, name, show(r["legitimate_cleared"]), show(r["malicious_cleared"]), show(r["second_look"])])
+    lines += _table(["Set", "Trigger for second look", "Legitimate cleared", "Malicious cleared", "Sent to second look"], rows)
+    if INVESTIGATION_FINDINGS.exists():
+        lines += [INVESTIGATION_FINDINGS.read_text(encoding="utf-8").strip(), ""]
+    return lines
+
+
 def _results_sections(results: dict) -> list[str]:
     lines: list[str] = []
     titles = {"test_283": "The 283 (development set, contaminated)", "transfer_209": "Transfer 209 (clean test)"}
@@ -343,6 +387,9 @@ def render() -> str:
         v3 = _load(V3_RESULTS)
         if v3:
             lines += _v3_section(v3)
+        investigation = _load(INVESTIGATION)
+        if investigation:
+            lines += _investigation_section(investigation)
 
     lines += ["## What was built", "",
               "A detector in which the language model reports facts and gives a judgement, and code decides.", "",

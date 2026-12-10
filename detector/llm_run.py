@@ -138,8 +138,9 @@ def usage_summary(processed: list[Processed]) -> dict:
     summary: dict[str, dict] = {}
     for p in processed:
         for stage, call in p.calls.items():
-            block = summary.setdefault(stage, {"calls": 0, "cost_usd": 0.0, "latency_s": [], "errors": 0})
+            block = summary.setdefault(stage, {"calls": 0, "cost_usd": 0.0, "latency_s": [], "errors": 0, "retried_calls": 0})
             block["calls"] += 1
+            block["retried_calls"] += bool((call.get("usage") or {}).get("retries"))
             block["cost_usd"] += call.get("cost_usd") or 0.0
             block["errors"] += bool(call.get("error"))
             if call.get("latency_s"):

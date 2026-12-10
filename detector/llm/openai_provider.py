@@ -85,7 +85,7 @@ class OpenAIProvider:
                 last = f"connection_error: {type(exc).__name__}"
             else:
                 if reply.status_code == 200:
-                    return self._parse(reply.json(), started)
+                    return self._parse(reply.json(), started, attempt)
                 code, message = self._error(reply)
                 if reply.status_code == 401:
                     raise RuntimeError("authentication failed for the configured OpenAI key")
@@ -118,7 +118,7 @@ class OpenAIProvider:
         return LLMResponse(None, "", "error", self.name, self.model, "", latency_s=round(time.time() - started, 3),
                            error=reason)
 
-    def _parse(self, payload: dict, started: float) -> LLMResponse:
+    def _parse(self, payload: dict, started: float, retries: int = 0) -> LLMResponse:
         text = ""
         refused = False
         for item in payload.get("output") or []:
@@ -135,6 +135,7 @@ class OpenAIProvider:
             "cache_read": cached,
             "cache_write": 0,
             "reasoning": (usage.get("output_tokens_details") or {}).get("reasoning_tokens", 0) or 0,
+            "retries": retries,  # attempts that failed (rate limit, server error, connection) before this answer
         }
         status = payload.get("status") or ""
         if refused:

@@ -845,7 +845,8 @@ class OpenAIProviderTests(unittest.TestCase):
         response, seen = self.call([(200, self.completed(json.dumps(ClaudeProviderTests.ANSWER)))])
         self.assertEqual((response.error, response.stop_reason), ("", "end_turn"))
         # 400 of the 1,000 input tokens were cached; reasoning tokens are inside the 300 output tokens.
-        self.assertEqual(response.usage, {"input": 600, "output": 300, "cache_read": 400, "cache_write": 0, "reasoning": 120})
+        self.assertEqual(response.usage, {"input": 600, "output": 300, "cache_read": 400, "cache_write": 0, "reasoning": 120,
+                                          "retries": 0})
         rates = {"input": 2.0, "output": 10.0, "cache_read": 0.1, "cache_write": 0.0}
         self.assertAlmostEqual(llm_base.price(response.usage, rates), (600 * 2 + 300 * 10 + 400 * 0.1) / 1e6)
         self.assertTrue(llm_facts.from_response(response, self.TEXT).available)
@@ -897,6 +898,7 @@ class OpenAIProviderTests(unittest.TestCase):
                                     (200, self.completed(json.dumps(ClaudeProviderTests.ANSWER)))])
         self.assertEqual(len(seen), 3)
         self.assertEqual(response.stop_reason, "end_turn")
+        self.assertEqual(response.usage["retries"], 2)
 
     def test_rejected_request_is_reported_without_retrying(self):
         bad = {"error": {"type": "invalid_request_error", "code": "unsupported_value", "message": "effort 'none' is not supported"}}

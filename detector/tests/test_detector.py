@@ -690,6 +690,9 @@ class ModelPlumbingTests(unittest.TestCase):
         rendered = "\n".join(report_mod._results_sections({"sets": {"test_283": report}}))
         for expected in ("Adopted P0", "McNemar exact p", "Staff verdict", "Grounding", "NCSU sensitivity", "matched 267"):
             self.assertIn(expected, rendered)
+        headline = " ".join(report_mod._headline({"sets": {"test_283": report}}))
+        for expected in ("## Headline", "The 283, matched 267", "primary comparison fixed in the analysis plan", "exact McNemar", "Balanced accuracy difference"):
+            self.assertIn(expected, headline)
         weights = np.ones(len(train_y))
         with mock.patch.object(combiner, "artifact", self.fake_artifact):
             summary = combiner.fit_all(train_X, train_y, weights, np.arange(len(train_y)) % 5,

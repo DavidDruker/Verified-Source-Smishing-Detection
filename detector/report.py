@@ -15,6 +15,7 @@ from .paths import ARTIFACTS, PACKAGE_ROOT
 OUT = PACKAGE_ROOT / "REPORT.md"
 MANIFESTS = PACKAGE_ROOT / "manifests"
 RESULTS = PACKAGE_ROOT / "reports" / "results.json"
+FINDINGS = PACKAGE_ROOT / "reports" / "findings.md"
 
 
 def _load(path):
@@ -83,6 +84,60 @@ def _paired_table(block: dict, mask: str) -> list[str]:
                      f"{_f(ba.get('difference'))} [{_f(ci[0])}, {_f(ci[1])}]" if ci else _f(ba.get("difference"))])
     return _table(["Detector against", "n", "Only detector right", "Only the other right", "McNemar exact p",
                    "Balanced accuracy difference [95% CI]"], rows)
+
+
+HEADLINE_SYSTEMS = ("detector", "adopted_p0", "plain_llm", "llm_judgement_alone", "tfidf_baseline")
+
+
+SHORT_NAMES = {"adopted_p0": "adopted P0", "plain_llm": "the plain prompt"}
+
+
+def _verdict(pair: dict, other: str) -> str:
+    """What the exact McNemar test supports at 0.05, in plain words."""
+
+    test = pair["mcnemar_exact"]
+    if test["p_value"] >= 0.05:
+        return "not significant at 0.05"
+    return "in favour of the detector" if test["only_a_correct"] > test["only_b_correct"] else f"in favour of {other}"
+
+
+def _headline(results: dict) -> list[str]:
+    """The pre-specified primary comparison and the comparison with the plain prompt, in a few lines."""
+
+    names, sets = dict(SYSTEM_NAMES), results["sets"]
+    lines = ["## Headline", "",
+             "Binary view (spam counted as malicious), primary operating point. Balanced accuracy is given with its 95% "
+             "bootstrap interval.", ""]
+    rows = []
+    for key, title, mask in (("test_283", "The 283, matched 267", "matched_267"), ("transfer_209", "Transfer 209", "all")):
+        block = sets.get(key)
+        for system in HEADLINE_SYSTEMS if block else ():
+            m = ((block["systems"].get(system) or {}).get(mask) or {}).get("binary")
+            if m:
+                rows.append([title, names[system], f"{m['tp']}/{m['fp']}/{m['fn']}/{m['tn']}", _f(m["recall"]),
+                             _f(m["specificity"]), _ci(m, "balanced_accuracy"), _f(m.get("mcc"))])
+    lines += _table(["Set", "System", "TP/FP/FN/TN", "Recall", "Specificity", "Balanced accuracy", "MCC"], rows)
+    for key, title, mask, others in (("test_283", "the 283 (matched 267)", "matched_267", ("adopted_p0", "plain_llm")),
+                                     ("transfer_209", "the transfer 209", "all", ("plain_llm",))):
+        block = sets.get(key)
+        for other in others if block else ():
+            pair = (block["paired"].get(f"detector_vs_{other}") or {}).get(mask)
+            if not pair:
+                continue
+            test, ba = pair["mcnemar_exact"], (pair.get("difference_a_minus_b") or {}).get("balanced_accuracy") or {}
+            ci, name = ba.get("ci"), SHORT_NAMES[other]
+            primary = " (the primary comparison fixed in the analysis plan)" if (key, other) == ("test_283", "adopted_p0") else ""
+            interval = ""
+            if ci:
+                interval = (f" [{_f(ci[0])}, {_f(ci[1])}]; the interval "
+                            f"{'excludes' if ci[0] > 0 or ci[1] < 0 else 'includes'} zero")
+            lines.append(f"- **Detector against {name}, {title}**{primary}: only the detector right on "
+                         f"{test['only_a_correct']} messages, only {name} right on {test['only_b_correct']}; exact McNemar "
+                         f"p = {test['p_value']:.4f}, {_verdict(pair, name)}. Balanced accuracy difference "
+                         f"{_f(ba.get('difference'))}{interval}.")
+    lines += ["", "McNemar's test compares raw accuracy. Most of the 283 is malicious, so a system that flags nearly everything "
+              "loses little accuracy there; the balanced-accuracy difference is the fairer summary.", ""]
+    return lines
 
 
 def _results_sections(results: dict) -> list[str]:
@@ -213,6 +268,10 @@ def render() -> str:
     if not results:
         lines += ["**No held-out result exists yet.** No prediction of this detector has been compared with a held-out label. "
                   "The sections on results below are filled in by `py -m detector.report` after the evaluation.", ""]
+    else:
+        lines += _headline(results)
+        if FINDINGS.exists():  # written by hand after the evaluation; see the note at its top
+            lines += [FINDINGS.read_text(encoding="utf-8").strip(), ""]
 
     lines += ["## What was built", "",
               "A detector in which the language model reports facts and gives a judgement, and code decides.", "",
@@ -290,9 +349,16 @@ def render() -> str:
 
     lines += ["## Deviations", "",
               "Every departure from the brief and every look at held-out data is listed in `DEVIATIONS.md`. The ones that bear on "
-              "how the results should be read: held-out texts (not labels) were read during the build for leakage exclusion and for "
-              "mapping link evidence; the model was changed from Claude Opus 5.5 to Claude Sonnet 5.5 before any paid call; model "
-              "calls ran on a training subset, not the whole pool.", ""]
+              "how the results should be read:", "",
+              "- Held-out texts (never labels) were read during the build for leakage exclusion, for mapping link evidence, and "
+              "for an offline dry build of the held-out requests before the freeze.",
+              "- The language model was changed twice before any paid call: Claude Opus 5.5 to Claude Sonnet 5.5, then, because "
+              "the available account could call neither, to OpenAI `gpt-6.2-sol`. Every model-derived number in this report, "
+              "including the plain-prompt baseline, comes from that one model.",
+              "- Model calls ran on a stratified training subset of 2,648 messages, not the whole pool.",
+              "- Training packets carry no link evidence; it exists only for the 283.",
+              "- The freeze was written and committed before the evaluation, but at the user's instruction the evaluation ran "
+              "without a separate human review of the freeze.", ""]
 
     lines += ["## Limits", "",
               "- **The 283 is a contaminated development set.** Earlier systems were tuned on it and this design follows lessons "
@@ -312,6 +378,9 @@ def render() -> str:
               "smishing is where the classifiers are weakest.",
               "- **No sender information.** Only one training source records a sender and the registry has no reviewed sender IDs, "
               "so the sender check in the official-channel rule can only block the rule, never confirm it.",
+              "- **The language model may have seen the held-out messages.** Both held-out sets are drawn from public "
+              "collections. A model that scores well on them from the message alone may partly be recalling them, and nothing "
+              "in this evaluation can separate that from skill.",
               "- **One model, one run.** Model answers are cached and replayed; run-to-run variation of the model was not measured.", ""]
 
     lines += ["## Reproducing", "", "See `README.md`. Hashes of the code, data manifests, model files, thresholds and the analysis plan "

@@ -10,10 +10,69 @@
 | Transformer, pool without Munoz-Islam / IMC25 | done |
 | Model calls on the training subset | done |
 | Combiner and thresholds | done |
-| Freeze | not written |
-| Evaluation on the held-out sets | not run |
+| Freeze | written |
+| Evaluation on the held-out sets | done |
 
-**No held-out result exists yet.** No prediction of this detector has been compared with a held-out label. The sections on results below are filled in by `py -m detector.report` after the evaluation.
+## Headline
+
+Binary view (spam counted as malicious), primary operating point. Balanced accuracy is given with its 95% bootstrap interval.
+
+| Set | System | TP/FP/FN/TN | Recall | Specificity | Balanced accuracy | MCC |
+| --- | --- | --- | --- | --- | --- | --- |
+| The 283, matched 267 | Detector (primary operating point) | 233/25/0/9 | 1.000 | 0.265 | 0.632 [0.560, 0.712] | 0.489 |
+| The 283, matched 267 | Adopted P0 (earlier study) | 231/7/2/27 | 0.991 | 0.794 | 0.893 [0.821, 0.959] | 0.842 |
+| The 283, matched 267 | Same model, plain prompt, message only | 222/3/11/31 | 0.953 | 0.912 | 0.932 [0.876, 0.977] | 0.792 |
+| The 283, matched 267 | Same model, evidence packet, judgement alone | 220/1/13/33 | 0.944 | 0.971 | 0.957 [0.920, 0.983] | 0.808 |
+| The 283, matched 267 | TF-IDF + logistic regression | 233/31/0/3 | 1.000 | 0.088 | 0.544 [0.500, 0.597] | 0.279 |
+| Transfer 209 | Detector (primary operating point) | 109/4/0/96 | 1.000 | 0.960 | 0.980 [0.958, 0.995] | 0.962 |
+| Transfer 209 | Same model, plain prompt, message only | 106/0/3/100 | 0.972 | 1.000 | 0.986 [0.968, 1.000] | 0.972 |
+| Transfer 209 | Same model, evidence packet, judgement alone | 106/0/3/100 | 0.972 | 1.000 | 0.986 [0.968, 1.000] | 0.972 |
+| Transfer 209 | TF-IDF + logistic regression | 107/4/2/96 | 0.982 | 0.960 | 0.971 [0.945, 0.991] | 0.943 |
+
+- **Detector against adopted P0, the 283 (matched 267)** (the primary comparison fixed in the analysis plan): only the detector right on 2 messages, only adopted P0 right on 18; exact McNemar p = 0.0004, in favour of adopted P0. Balanced accuracy difference -0.260 [-0.347, -0.176]; the interval excludes zero.
+- **Detector against the plain prompt, the 283 (matched 267)**: only the detector right on 11 messages, only the plain prompt right on 22; exact McNemar p = 0.0801, not significant at 0.05. Balanced accuracy difference -0.300 [-0.381, -0.216]; the interval excludes zero.
+- **Detector against the plain prompt, the transfer 209**: only the detector right on 3 messages, only the plain prompt right on 4; exact McNemar p = 1.0000, not significant at 0.05. Balanced accuracy difference -0.006 [-0.031, 0.018]; the interval includes zero.
+
+McNemar's test compares raw accuracy. Most of the 283 is malicious, so a system that flags nearly everything loses little accuracy there; the balanced-accuracy difference is the fairer summary.
+
+## What the results show
+
+This section was written by hand after the one evaluation run. Statements marked *post hoc* come from looking at held-out predictions afterwards; they explain the result and were not pre-specified tests. Nothing in the frozen system was changed after the evaluation.
+
+**1. The detector fails its primary comparison on the 283.** It flags every malicious message (233 of 233 on the matched 267, 249 of 249 on all 283) but also 25 of the 34 legitimate ones, so its specificity is 0.265 against 0.794 for adopted P0. Adopted P0 is alone right on 18 messages and the detector on 2 (exact McNemar p = 0.0004). The 0.98 operating point barely helps (specificity 0.294) and the 0.90 point is worse (0.118), so no threshold on this combiner rescues it. Against the plain prompt on the same model the detector's balanced accuracy is lower by 0.300 [-0.381, -0.216].
+
+**2. The loss comes from the learned combiner, not from the language model** (*post hoc*). Of the 25 legitimate messages the detector flagged, the model's judgement with the evidence packet had called 24 legitimate. The TF-IDF classifier called 23 of them smishing and 2 spam; the transformer called 24 smishing and 1 spam. The combiner sided with the text classifiers. The median combined smishing probability for a legitimate message is 0.956 on the 283 and 0.003 on the transfer set.
+
+The reason is the training pool. Its legitimate class is personal conversation, and only 59 of 4,756 legitimate training messages carry a readable link (18 of them in the subset the combiner was fitted on). Every legitimate message in the 283 is an institutional message with a link. To classifiers trained on that pool, such a message looks like smishing. The combiner learned its weights on the same pool, where the text classifiers are right about nine times in ten and the model's own label catches only 53% of smishing, so it learned to trust the classifiers over the judgement. The risk was visible before the freeze (legitimate training messages with a link were kept at 0.767 out of fold, and the Limits section said the specificity target would not transfer), but its size was not.
+
+**3. Unreachable links make it worse.** Specificity is 0.471 (8 of 17) on messages whose links conform and 0.059 (1 of 17) on messages whose links could not be reached. Adopted P0 shows the same direction (0.941 and 0.647); the plain prompt much less (0.941 and 0.882).
+
+**4. On the 283 the language model alone is the strongest system in the table.** With the message only it reaches recall 0.953, specificity 0.912 and balanced accuracy 0.932 [0.876, 0.977]; with the evidence packet 0.944, 0.971 and 0.957 [0.920, 0.983]. Adopted P0 is at 0.893 [0.821, 0.959]. These are descriptive: the analysis plan fixed no test between these systems, the intervals overlap, the 283 is a contaminated set, and the model may have seen these public messages. The evidence packet and the plain prompt are not distinguishable from each other here (33 against 31 of 34 legitimate messages kept, 13 against 11 malicious messages missed).
+
+**5. On the transfer set nothing separates the systems.** The detector reaches 0.980 [0.958, 0.995], the plain prompt 0.986 [0.968, 1.000], and TF-IDF alone 0.971. The detector and the plain prompt disagree on 7 of 209 messages (exact McNemar p = 1.0). This set confounds source with class, so it is easy for everything; it cannot show that the detector generalises, and the 283 shows that it does not handle legitimate messages that carry links.
+
+**6. What each part contributed (ablations, the 283, binary view).**
+
+- *Rules:* removing them changes no classification. They fired 10 times on 8 messages, all smishing, and never on a legitimate or spam message. They fired on nothing in the transfer set, which has no link evidence.
+- *Model features:* removing them takes specificity from 0.265 to 0.000 (9 messages, exact McNemar p = 0.0039). The judgement feature is the only thing that kept any legitimate message.
+- *Transformer:* removing it changes one message.
+- *Munoz-Islam and IMC25 training data:* training without them gives specificity 0.353 against 0.265, not distinguishable (p = 0.45). In the threat view it trades the other way: smishing recall 0.962 but specificity 0.507.
+
+**7. Threat view (smishing against everything else, the 283).** The detector's smishing recall is 0.692 [0.612, 0.769] at specificity 0.753; adopted P0 is at 0.586 and 0.947; the plain prompt at 0.699 and 0.940. The detector calls 41 of 133 smishing messages spam, and so does the model's judgement alone: the line between spam and smishing in this set's labels is where every system loses threat-view recall.
+
+**8. Staff verdict.** The verdict committed on 8 of 283 messages ("contradicts official policy"), all 8 smishing, and never said "matches official channels". The abstention rate is 97.2% on the 283 and 100% on the transfer set. What it says is correct, but with an 18-organisation registry it says very little.
+
+**9. Grounding.** All 1,461 factual statements in the 283's explanations and all 555 in the transfer set's can be re-checked against the message or the registry, and 3 of 1,659 model quotes were dropped as non-literal. This is a mechanical check in code (literal substring, registry lookup), not a blinded human review.
+
+**10. Cost and latency.** The detector's two model calls cost about $0.008 per message on the 283 (median 2.6 s and 2.1 s) and about $0.006 on the transfer set; the plain prompt costs about $0.0016 (1.9 s). No call failed or was retried. The whole build and evaluation cost $19.40 of the $55 cap.
+
+**11. NCSU sensitivity.** Dropping the 13 legitimate messages that also appear in the NCSU release, or relabelling them malicious, does not change the picture: detector specificity 0.333 (7 of 21), adopted P0 0.810, plain prompt 1.000.
+
+### What follows for the design
+
+- **Held:** facts with literal quotes (grounding), the four rules (no false firing), and the judgement over a packet with a collection-status block.
+- **Failed:** deciding with a combiner learned on public corpora whose legitimate messages do not resemble the legitimate messages the detector will meet.
+- **Not tested, and not testable on these sets any more:** letting the judgement decide with the rules on top, or adding institutional legitimate messages with links to training. The 283 has now been seen by this design too, so either change needs fresh messages to be evaluated honestly.
 
 ## What was built
 
@@ -119,11 +178,261 @@ The model's own label on the training subset, weighted: smishing recall 0.531, h
 
 ## Results on the held-out sets
 
-Not run. See the status table.
+Model: `gpt-6.2-sol`. Total model spend for the build and the evaluation: $19.40.
+
+### The 283 (development set, contaminated)
+
+Gold labels: {'ham': 34, 'smishing': 133, 'spam': 116}.
+
+**Binary view (spam counted as malicious), matched 267.** Intervals are 95% bootstrap.
+
+| System | TP/FP/FN/TN | Recall | Specificity | Balanced accuracy | MCC | No answer |
+| --- | --- | --- | --- | --- | --- | --- |
+| Detector (primary operating point) | 233/25/0/9 | 1.000 [1.000, 1.000] | 0.265 [0.120, 0.423] | 0.632 [0.560, 0.712] | 0.489 [0.328, 0.626] | 0 |
+| Detector, 0.90 training-specificity point | 233/30/0/4 | 1.000 [1.000, 1.000] | 0.118 [0.026, 0.235] | 0.559 [0.513, 0.618] | 0.323 [0.161, 0.461] | 0 |
+| Detector, 0.98 training-specificity point | 232/24/1/10 | 0.996 [0.987, 1.000] | 0.294 [0.143, 0.455] | 0.645 [0.569, 0.725] | 0.486 [0.305, 0.634] | 0 |
+| Adopted P0 (earlier study) | 231/7/2/27 | 0.991 [0.978, 1.000] | 0.794 [0.650, 0.926] | 0.893 [0.821, 0.959] | 0.842 [0.732, 0.933] | 0 |
+| Frozen P0 (earlier study) | 225/11/8/23 | 0.966 [0.940, 0.987] | 0.676 [0.516, 0.833] | 0.821 [0.739, 0.899] | 0.668 [0.523, 0.800] | 0 |
+| Adopted P1 (earlier study) | 231/9/2/25 | 0.991 [0.978, 1.000] | 0.735 [0.581, 0.882] | 0.863 [0.785, 0.936] | 0.804 [0.683, 0.906] | 0 |
+| Same model, plain prompt, message only | 222/3/11/31 | 0.953 [0.924, 0.978] | 0.912 [0.806, 1.000] | 0.932 [0.876, 0.977] | 0.792 [0.678, 0.887] | 0 |
+| Same model, evidence packet, judgement alone | 220/1/13/33 | 0.944 [0.913, 0.970] | 0.971 [0.903, 1.000] | 0.957 [0.920, 0.983] | 0.808 [0.708, 0.893] | 0 |
+| TF-IDF + logistic regression | 233/31/0/3 | 1.000 [1.000, 1.000] | 0.088 [0.000, 0.194] | 0.544 [0.500, 0.597] | 0.279 [0.151, 0.422] | 0 |
+| Fine-tuned transformer alone | 231/34/2/0 | 0.991 [0.978, 1.000] | 0.000 [0.000, 0.000] | 0.496 [0.489, 0.500] | -0.033 [-0.056, -0.020] | 0 |
+| Ablation: no rules | 233/25/0/9 | 1.000 [1.000, 1.000] | 0.265 [0.120, 0.423] | 0.632 [0.560, 0.712] | 0.489 [0.328, 0.626] | 0 |
+| Ablation: no model features in the combiner | 233/34/0/0 | 1.000 [1.000, 1.000] | 0.000 [0.000, 0.000] | 0.500 [0.500, 0.500] | n/a | 0 |
+| Ablation: no model anywhere | 233/34/0/0 | 1.000 [1.000, 1.000] | 0.000 [0.000, 0.000] | 0.500 [0.500, 0.500] | n/a | 0 |
+| Ablation: no transformer | 233/26/0/8 | 1.000 [1.000, 1.000] | 0.235 [0.097, 0.385] | 0.618 [0.548, 0.692] | 0.460 [0.294, 0.596] | 0 |
+| Ablation: no judgement feature | 233/32/0/2 | 1.000 [1.000, 1.000] | 0.059 [0.000, 0.148] | 0.529 [0.500, 0.574] | 0.227 [0.144, 0.368] | 0 |
+| Ablation: no Munoz-Islam / IMC25 training data | 233/22/0/12 | 1.000 [1.000, 1.000] | 0.353 [0.192, 0.519] | 0.676 [0.596, 0.759] | 0.568 [0.418, 0.699] | 0 |
+
+**Binary view (spam counted as malicious), all messages.** Intervals are 95% bootstrap.
+
+| System | TP/FP/FN/TN | Recall | Specificity | Balanced accuracy | MCC | No answer |
+| --- | --- | --- | --- | --- | --- | --- |
+| Detector (primary operating point) | 249/25/0/9 | 1.000 [1.000, 1.000] | 0.265 [0.122, 0.419] | 0.632 [0.561, 0.710] | 0.490 [0.333, 0.626] | 0 |
+| Detector, 0.90 training-specificity point | 249/30/0/4 | 1.000 [1.000, 1.000] | 0.118 [0.026, 0.240] | 0.559 [0.513, 0.620] | 0.324 [0.164, 0.467] | 0 |
+| Detector, 0.98 training-specificity point | 248/24/1/10 | 0.996 [0.988, 1.000] | 0.294 [0.147, 0.455] | 0.645 [0.571, 0.725] | 0.488 [0.315, 0.635] | 0 |
+| Adopted P0 (earlier study) | 232/7/17/27 | 0.932 [0.898, 0.960] | 0.794 [0.655, 0.921] | 0.863 [0.792, 0.930] | 0.651 [0.517, 0.772] | 15 |
+| Frozen P0 (earlier study) | 241/11/8/23 | 0.968 [0.944, 0.988] | 0.676 [0.512, 0.829] | 0.822 [0.737, 0.900] | 0.671 [0.520, 0.801] | 0 |
+| Adopted P1 (earlier study) | 231/9/18/25 | 0.928 [0.894, 0.958] | 0.735 [0.581, 0.875] | 0.832 [0.753, 0.905] | 0.601 [0.459, 0.731] | 16 |
+| Same model, plain prompt, message only | 238/3/11/31 | 0.956 [0.928, 0.980] | 0.912 [0.806, 1.000] | 0.934 [0.879, 0.979] | 0.793 [0.682, 0.891] | 0 |
+| Same model, evidence packet, judgement alone | 236/1/13/33 | 0.948 [0.919, 0.973] | 0.971 [0.905, 1.000] | 0.959 [0.923, 0.984] | 0.809 [0.710, 0.896] | 0 |
+| TF-IDF + logistic regression | 249/31/0/3 | 1.000 [1.000, 1.000] | 0.088 [0.000, 0.194] | 0.544 [0.500, 0.597] | 0.280 [0.154, 0.422] | 0 |
+| Fine-tuned transformer alone | 247/34/2/0 | 0.992 [0.980, 1.000] | 0.000 [0.000, 0.000] | 0.496 [0.490, 0.500] | -0.031 [-0.052, -0.019] | 0 |
+| Ablation: no rules | 249/25/0/9 | 1.000 [1.000, 1.000] | 0.265 [0.122, 0.419] | 0.632 [0.561, 0.710] | 0.490 [0.333, 0.626] | 0 |
+| Ablation: no model features in the combiner | 249/34/0/0 | 1.000 [1.000, 1.000] | 0.000 [0.000, 0.000] | 0.500 [0.500, 0.500] | n/a | 0 |
+| Ablation: no model anywhere | 249/34/0/0 | 1.000 [1.000, 1.000] | 0.000 [0.000, 0.000] | 0.500 [0.500, 0.500] | n/a | 0 |
+| Ablation: no transformer | 249/26/0/8 | 1.000 [1.000, 1.000] | 0.235 [0.100, 0.389] | 0.618 [0.550, 0.694] | 0.462 [0.299, 0.600] | 0 |
+| Ablation: no judgement feature | 249/32/0/2 | 1.000 [1.000, 1.000] | 0.059 [0.000, 0.152] | 0.529 [0.500, 0.576] | 0.228 [0.145, 0.376] | 0 |
+| Ablation: no Munoz-Islam / IMC25 training data | 249/22/0/12 | 1.000 [1.000, 1.000] | 0.353 [0.194, 0.517] | 0.676 [0.597, 0.759] | 0.569 [0.420, 0.698] | 0 |
+
+**Threat view (smishing against everything else), all messages.**
+
+| System | TP/FP/FN/TN | Recall | Specificity | Balanced accuracy | MCC | No answer |
+| --- | --- | --- | --- | --- | --- | --- |
+| Detector (primary operating point) | 92/37/41/113 | 0.692 [0.612, 0.769] | 0.753 [0.683, 0.820] | 0.723 [0.669, 0.774] | 0.446 [0.340, 0.548] | 0 |
+| Detector, 0.90 training-specificity point | 98/46/35/104 | 0.737 [0.661, 0.810] | 0.693 [0.619, 0.766] | 0.715 [0.661, 0.766] | 0.429 [0.321, 0.532] | 0 |
+| Detector, 0.98 training-specificity point | 82/27/51/123 | 0.617 [0.533, 0.699] | 0.820 [0.756, 0.878] | 0.718 [0.666, 0.768] | 0.448 [0.342, 0.549] | 0 |
+| Adopted P0 (earlier study) | 78/8/55/142 | 0.586 [0.503, 0.671] | 0.947 [0.907, 0.980] | 0.767 [0.719, 0.812] | 0.579 [0.488, 0.663] | 15 |
+| Adopted P1 (earlier study) | 77/10/56/140 | 0.579 [0.493, 0.664] | 0.933 [0.890, 0.970] | 0.756 [0.708, 0.803] | 0.554 [0.461, 0.643] | 16 |
+| Same model, plain prompt, message only | 93/9/40/141 | 0.699 [0.619, 0.776] | 0.940 [0.899, 0.974] | 0.820 [0.774, 0.862] | 0.665 [0.578, 0.744] | 0 |
+| Same model, evidence packet, judgement alone | 90/9/43/141 | 0.677 [0.596, 0.755] | 0.940 [0.899, 0.974] | 0.808 [0.763, 0.851] | 0.645 [0.559, 0.726] | 0 |
+| TF-IDF + logistic regression | 104/61/29/89 | 0.782 [0.709, 0.851] | 0.593 [0.512, 0.671] | 0.688 [0.633, 0.740] | 0.380 [0.271, 0.484] | 0 |
+| Fine-tuned transformer alone | 95/52/38/98 | 0.714 [0.635, 0.790] | 0.653 [0.576, 0.728] | 0.684 [0.629, 0.738] | 0.367 [0.257, 0.474] | 0 |
+| Ablation: no rules | 92/37/41/113 | 0.692 [0.612, 0.769] | 0.753 [0.683, 0.820] | 0.723 [0.669, 0.774] | 0.446 [0.340, 0.548] | 0 |
+| Ablation: no model features in the combiner | 93/38/40/112 | 0.699 [0.618, 0.775] | 0.747 [0.677, 0.814] | 0.723 [0.669, 0.774] | 0.446 [0.338, 0.548] | 0 |
+| Ablation: no model anywhere | 93/38/40/112 | 0.699 [0.618, 0.775] | 0.747 [0.677, 0.814] | 0.723 [0.669, 0.774] | 0.446 [0.338, 0.548] | 0 |
+| Ablation: no transformer | 93/35/40/115 | 0.699 [0.619, 0.776] | 0.767 [0.698, 0.831] | 0.733 [0.680, 0.784] | 0.467 [0.361, 0.568] | 0 |
+| Ablation: no judgement feature | 95/40/38/110 | 0.714 [0.634, 0.790] | 0.733 [0.660, 0.801] | 0.724 [0.671, 0.774] | 0.447 [0.342, 0.548] | 0 |
+| Ablation: no Munoz-Islam / IMC25 training data | 128/74/5/76 | 0.962 [0.927, 0.992] | 0.507 [0.428, 0.587] | 0.735 [0.691, 0.777] | 0.518 [0.435, 0.595] | 0 |
+
+**Paired comparisons, binary view, matched 267.**
+
+| Detector against | n | Only detector right | Only the other right | McNemar exact p | Balanced accuracy difference [95% CI] |
+| --- | --- | --- | --- | --- | --- |
+| Adopted P0 (earlier study) | 267 | 2 | 18 | 0.0004 | -0.260 [-0.347, -0.176] |
+| Frozen P0 (earlier study) | 267 | 8 | 14 | 0.2863 | -0.189 [-0.275, -0.107] |
+| Same model, plain prompt, message only | 267 | 11 | 22 | 0.0801 | -0.300 [-0.381, -0.216] |
+| Same model, evidence packet, judgement alone | 267 | 13 | 24 | 0.0989 | -0.325 [-0.402, -0.244] |
+| TF-IDF + logistic regression | 267 | 6 | 0 | 0.0312 | 0.088 [0.029, 0.156] |
+| Ablation: no rules | 267 | 0 | 0 | 1.0000 | 0.000 [0.000, 0.000] |
+| Ablation: no model features in the combiner | 267 | 9 | 0 | 0.0039 | 0.132 [0.060, 0.212] |
+| Ablation: no model anywhere | 267 | 9 | 0 | 0.0039 | 0.132 [0.060, 0.212] |
+| Ablation: no transformer | 267 | 1 | 0 | 1.0000 | 0.015 [0.000, 0.050] |
+| Ablation: no Munoz-Islam / IMC25 training data | 267 | 2 | 5 | 0.4531 | -0.044 [-0.121, 0.031] |
+
+**Paired comparisons, binary view, all messages.**
+
+| Detector against | n | Only detector right | Only the other right | McNemar exact p | Balanced accuracy difference [95% CI] |
+| --- | --- | --- | --- | --- | --- |
+| Adopted P0 (earlier study) | 268 | 2 | 18 | 0.0004 | -0.260 [-0.347, -0.177] |
+| Frozen P0 (earlier study) | 283 | 8 | 14 | 0.2863 | -0.190 [-0.277, -0.105] |
+| Same model, plain prompt, message only | 283 | 11 | 22 | 0.0801 | -0.301 [-0.383, -0.216] |
+| Same model, evidence packet, judgement alone | 283 | 13 | 24 | 0.0989 | -0.327 [-0.402, -0.244] |
+| TF-IDF + logistic regression | 283 | 6 | 0 | 0.0312 | 0.088 [0.029, 0.156] |
+| Ablation: no rules | 283 | 0 | 0 | 1.0000 | 0.000 [0.000, 0.000] |
+| Ablation: no model features in the combiner | 283 | 9 | 0 | 0.0039 | 0.132 [0.061, 0.210] |
+| Ablation: no model anywhere | 283 | 9 | 0 | 0.0039 | 0.132 [0.061, 0.210] |
+| Ablation: no transformer | 283 | 1 | 0 | 1.0000 | 0.015 [0.000, 0.050] |
+| Ablation: no Munoz-Islam / IMC25 training data | 283 | 2 | 5 | 0.4531 | -0.044 [-0.121, 0.031] |
+
+**By stratum, binary view.**
+
+| Stratum | System | n | TP/FP/FN/TN | Recall | Specificity |
+| --- | --- | --- | --- | --- | --- |
+| conforming | Detector (primary operating point) | 205 | 188/9/0/8 | 1.000 | 0.471 |
+| conforming | Adopted P0 (earlier study) | 205 | 176/1/12/16 | 0.936 | 0.941 |
+| conforming | Same model, plain prompt, message only | 205 | 180/1/8/16 | 0.957 | 0.941 |
+| conforming | TF-IDF + logistic regression | 205 | 188/14/0/3 | 1.000 | 0.176 |
+| unreachable | Detector (primary operating point) | 78 | 61/16/0/1 | 1.000 | 0.059 |
+| unreachable | Adopted P0 (earlier study) | 78 | 56/6/5/11 | 0.918 | 0.647 |
+| unreachable | Same model, plain prompt, message only | 78 | 58/2/3/15 | 0.951 | 0.882 |
+| unreachable | TF-IDF + logistic regression | 78 | 61/17/0/0 | 1.000 | 0.000 |
+
+**Detector, three-way.** Rows are gold labels, columns are predictions.
+
+| Gold | ham | spam | smishing | Recall | Precision |
+| --- | --- | --- | --- | --- | --- |
+| ham | 9 | 1 | 24 | 0.265 | 1.000 |
+| spam | 0 | 103 | 13 | 0.888 | 0.710 |
+| smishing | 0 | 41 | 92 | 0.692 | 0.713 |
+
+**Staff verdict.**
+
+| Verdict | Messages | Gold labels |
+| --- | --- | --- |
+| can't verify | 275 | {'ham': 34, 'smishing': 125, 'spam': 116} |
+| contradicts official policy | 8 | {'smishing': 8} |
+| matches official channels | 0 | {} |
+
+Abstention rate ("can't verify"): 0.972 [0.945, 0.986]. Rules fired, by gold label: {'lookalike_domain': {'smishing': 1}, 'official_channel': {}, 'policy_contradiction': {'smishing': 2}, 'sent_elsewhere': {'smishing': 7}}.
+
+**Grounding.** 1461 of 1461 factual statements in the explanations can be re-checked against the message or the registry (rate 1.000); 283 of 283 explanations have no unsupported statement. The model offered 1068 quotes; 2 were not literal and were dropped (literal rate 0.998). Messages without model facts: 0; without a judgement: 0.
+
+**Cost and latency per call.**
+
+| Stage | Calls | Mean cost (USD) | Median latency (s) | 95th percentile (s) | Errors |
+| --- | --- | --- | --- | --- | --- |
+| facts | 283 | 0.00395 | 2.584 | 3.555 | 0 |
+| judgement | 283 | 0.00395 | 2.091 | 2.46 | 0 |
+| plain_baseline | 283 | 0.00163 | 1.949 | 2.415 | 0 |
+
+**NCSU sensitivity.** 13 legitimate messages of this set also appear in the NCSU release.
+
+| Treatment | System | TP/FP/FN/TN | Recall | Specificity | Balanced accuracy |
+| --- | --- | --- | --- | --- | --- |
+| excluded | Detector (primary operating point) | 249/14/0/7 | 1.000 | 0.333 | 0.667 |
+| excluded | Adopted P0 (earlier study) | 232/4/17/17 | 0.932 | 0.810 | 0.871 |
+| excluded | Frozen P0 (earlier study) | 241/4/8/17 | 0.968 | 0.810 | 0.889 |
+| excluded | Same model, plain prompt, message only | 238/0/11/21 | 0.956 | 1.000 | 0.978 |
+| excluded | TF-IDF + logistic regression | 249/18/0/3 | 1.000 | 0.143 | 0.571 |
+| relabelled malicious | Detector (primary operating point) | 260/14/2/7 | 0.992 | 0.333 | 0.663 |
+| relabelled malicious | Adopted P0 (earlier study) | 235/4/27/17 | 0.897 | 0.810 | 0.853 |
+| relabelled malicious | Frozen P0 (earlier study) | 248/4/14/17 | 0.947 | 0.810 | 0.878 |
+| relabelled malicious | Same model, plain prompt, message only | 241/0/21/21 | 0.920 | 1.000 | 0.960 |
+| relabelled malicious | TF-IDF + logistic regression | 262/18/0/3 | 1.000 | 0.143 | 0.571 |
+
+### Transfer 209 (clean test)
+
+Gold labels: {'ham': 100, 'smishing': 72, 'spam': 37}.
+
+**Binary view (spam counted as malicious), all messages.** Intervals are 95% bootstrap.
+
+| System | TP/FP/FN/TN | Recall | Specificity | Balanced accuracy | MCC | No answer |
+| --- | --- | --- | --- | --- | --- | --- |
+| Detector (primary operating point) | 109/4/0/96 | 1.000 [1.000, 1.000] | 0.960 [0.917, 0.991] | 0.980 [0.958, 0.995] | 0.962 [0.925, 0.990] | 0 |
+| Detector, 0.90 training-specificity point | 109/10/0/90 | 1.000 [1.000, 1.000] | 0.900 [0.837, 0.956] | 0.950 [0.918, 0.978] | 0.908 [0.849, 0.961] | 0 |
+| Detector, 0.98 training-specificity point | 109/0/0/100 | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] | 0 |
+| Same model, plain prompt, message only | 106/0/3/100 | 0.972 [0.937, 1.000] | 1.000 [1.000, 1.000] | 0.986 [0.968, 1.000] | 0.972 [0.935, 1.000] | 0 |
+| Same model, evidence packet, judgement alone | 106/0/3/100 | 0.972 [0.937, 1.000] | 1.000 [1.000, 1.000] | 0.986 [0.968, 1.000] | 0.972 [0.935, 1.000] | 0 |
+| TF-IDF + logistic regression | 107/4/2/96 | 0.982 [0.952, 1.000] | 0.960 [0.917, 0.991] | 0.971 [0.945, 0.991] | 0.943 [0.894, 0.981] | 0 |
+| Fine-tuned transformer alone | 107/6/2/94 | 0.982 [0.953, 1.000] | 0.940 [0.889, 0.981] | 0.961 [0.932, 0.985] | 0.924 [0.868, 0.971] | 0 |
+| Ablation: no rules | 109/4/0/96 | 1.000 [1.000, 1.000] | 0.960 [0.917, 0.991] | 0.980 [0.958, 0.995] | 0.962 [0.925, 0.990] | 0 |
+| Ablation: no model features in the combiner | 109/5/0/95 | 1.000 [1.000, 1.000] | 0.950 [0.903, 0.990] | 0.975 [0.952, 0.995] | 0.953 [0.909, 0.990] | 0 |
+| Ablation: no model anywhere | 109/5/0/95 | 1.000 [1.000, 1.000] | 0.950 [0.903, 0.990] | 0.975 [0.952, 0.995] | 0.953 [0.909, 0.990] | 0 |
+| Ablation: no transformer | 109/3/0/97 | 1.000 [1.000, 1.000] | 0.970 [0.932, 1.000] | 0.985 [0.966, 1.000] | 0.972 [0.935, 1.000] | 0 |
+| Ablation: no judgement feature | 109/7/0/93 | 1.000 [1.000, 1.000] | 0.930 [0.876, 0.978] | 0.965 [0.938, 0.989] | 0.935 [0.888, 0.981] | 0 |
+| Ablation: no Munoz-Islam / IMC25 training data | 109/6/0/94 | 1.000 [1.000, 1.000] | 0.940 [0.887, 0.980] | 0.970 [0.943, 0.990] | 0.944 [0.898, 0.981] | 0 |
+
+**Threat view (smishing against everything else), all messages.**
+
+| System | TP/FP/FN/TN | Recall | Specificity | Balanced accuracy | MCC | No answer |
+| --- | --- | --- | --- | --- | --- | --- |
+| Detector (primary operating point) | 71/5/1/132 | 0.986 [0.955, 1.000] | 0.964 [0.928, 0.993] | 0.975 [0.952, 0.993] | 0.938 [0.884, 0.980] | 0 |
+| Detector, 0.90 training-specificity point | 72/14/0/123 | 1.000 [1.000, 1.000] | 0.898 [0.843, 0.945] | 0.949 [0.921, 0.972] | 0.867 [0.800, 0.924] | 0 |
+| Detector, 0.98 training-specificity point | 71/0/1/137 | 0.986 [0.955, 1.000] | 1.000 [1.000, 1.000] | 0.993 [0.977, 1.000] | 0.989 [0.967, 1.000] | 0 |
+| Same model, plain prompt, message only | 71/1/1/136 | 0.986 [0.954, 1.000] | 0.993 [0.977, 1.000] | 0.989 [0.972, 1.000] | 0.979 [0.946, 1.000] | 0 |
+| Same model, evidence packet, judgement alone | 71/0/1/137 | 0.986 [0.954, 1.000] | 1.000 [1.000, 1.000] | 0.993 [0.977, 1.000] | 0.989 [0.967, 1.000] | 0 |
+| TF-IDF + logistic regression | 72/15/0/122 | 1.000 [1.000, 1.000] | 0.891 [0.837, 0.940] | 0.945 [0.918, 0.970] | 0.858 [0.793, 0.921] | 0 |
+| Fine-tuned transformer alone | 72/14/0/123 | 1.000 [1.000, 1.000] | 0.898 [0.844, 0.946] | 0.949 [0.922, 0.973] | 0.867 [0.802, 0.928] | 0 |
+| Ablation: no rules | 71/5/1/132 | 0.986 [0.955, 1.000] | 0.964 [0.928, 0.993] | 0.975 [0.952, 0.993] | 0.938 [0.884, 0.980] | 0 |
+| Ablation: no model features in the combiner | 72/5/0/132 | 1.000 [1.000, 1.000] | 0.964 [0.928, 0.993] | 0.982 [0.964, 0.996] | 0.949 [0.903, 0.989] | 0 |
+| Ablation: no model anywhere | 72/5/0/132 | 1.000 [1.000, 1.000] | 0.964 [0.928, 0.993] | 0.982 [0.964, 0.996] | 0.949 [0.903, 0.989] | 0 |
+| Ablation: no transformer | 72/4/0/133 | 1.000 [1.000, 1.000] | 0.971 [0.939, 0.993] | 0.985 [0.969, 0.997] | 0.959 [0.915, 0.990] | 0 |
+| Ablation: no judgement feature | 71/5/1/132 | 0.986 [0.955, 1.000] | 0.964 [0.930, 0.993] | 0.975 [0.953, 0.993] | 0.938 [0.886, 0.980] | 0 |
+| Ablation: no Munoz-Islam / IMC25 training data | 72/30/0/107 | 1.000 [1.000, 1.000] | 0.781 [0.710, 0.847] | 0.891 [0.855, 0.924] | 0.743 [0.669, 0.815] | 0 |
+
+**Paired comparisons, binary view, all messages.**
+
+| Detector against | n | Only detector right | Only the other right | McNemar exact p | Balanced accuracy difference [95% CI] |
+| --- | --- | --- | --- | --- | --- |
+| Same model, plain prompt, message only | 209 | 3 | 4 | 1.0000 | -0.006 [-0.031, 0.018] |
+| Same model, evidence packet, judgement alone | 209 | 3 | 4 | 1.0000 | -0.006 [-0.031, 0.018] |
+| TF-IDF + logistic regression | 209 | 5 | 3 | 0.7266 | 0.009 [-0.018, 0.038] |
+| Ablation: no rules | 209 | 0 | 0 | 1.0000 | 0.000 [0.000, 0.000] |
+| Ablation: no model features in the combiner | 209 | 4 | 3 | 1.0000 | 0.005 [-0.021, 0.031] |
+| Ablation: no model anywhere | 209 | 4 | 3 | 1.0000 | 0.005 [-0.021, 0.031] |
+| Ablation: no transformer | 209 | 0 | 1 | 1.0000 | -0.005 [-0.016, 0.000] |
+| Ablation: no Munoz-Islam / IMC25 training data | 209 | 4 | 2 | 0.6875 | 0.010 [-0.014, 0.036] |
+
+**By stratum, binary view.**
+
+| Stratum | System | n | TP/FP/FN/TN | Recall | Specificity |
+| --- | --- | --- | --- | --- | --- |
+| source: imc25 | Detector (primary operating point) | 109 | 109/0/0/0 | 1.000 | n/a |
+| source: imc25 | Same model, plain prompt, message only | 109 | 106/0/3/0 | 0.972 | n/a |
+| source: imc25 | TF-IDF + logistic regression | 109 | 107/0/2/0 | 0.982 | n/a |
+| source: nus | Detector (primary operating point) | 100 | 0/4/0/96 | n/a | 0.960 |
+| source: nus | Same model, plain prompt, message only | 100 | 0/0/0/100 | n/a | 1.000 |
+| source: nus | TF-IDF + logistic regression | 100 | 0/4/0/96 | n/a | 0.960 |
+
+**Detector, three-way.** Rows are gold labels, columns are predictions.
+
+| Gold | ham | spam | smishing | Recall | Precision |
+| --- | --- | --- | --- | --- | --- |
+| ham | 96 | 2 | 2 | 0.960 | 1.000 |
+| spam | 0 | 34 | 3 | 0.919 | 0.919 |
+| smishing | 0 | 1 | 71 | 0.986 | 0.934 |
+
+**Staff verdict.**
+
+| Verdict | Messages | Gold labels |
+| --- | --- | --- |
+| can't verify | 209 | {'ham': 100, 'smishing': 72, 'spam': 37} |
+| contradicts official policy | 0 | {} |
+| matches official channels | 0 | {} |
+
+Abstention rate ("can't verify"): 1.000 [0.982, 1.000]. Rules fired, by gold label: {'lookalike_domain': {}, 'official_channel': {}, 'policy_contradiction': {}, 'sent_elsewhere': {}}.
+
+**Grounding.** 555 of 555 factual statements in the explanations can be re-checked against the message or the registry (rate 1.000); 209 of 209 explanations have no unsupported statement. The model offered 591 quotes; 1 were not literal and were dropped (literal rate 0.998). Messages without model facts: 0; without a judgement: 0.
+
+**Cost and latency per call.**
+
+| Stage | Calls | Mean cost (USD) | Median latency (s) | 95th percentile (s) | Errors |
+| --- | --- | --- | --- | --- | --- |
+| facts | 209 | 0.00369 | 2.294 | 3.074 | 0 |
+| judgement | 209 | 0.00205 | 1.936 | 2.507 | 0 |
+| plain_baseline | 209 | 0.00152 | 1.814 | 2.376 | 0 |
 
 ## Deviations
 
-Every departure from the brief and every look at held-out data is listed in `DEVIATIONS.md`. The ones that bear on how the results should be read: held-out texts (not labels) were read during the build for leakage exclusion and for mapping link evidence; the model was changed from Claude Opus 5.5 to Claude Sonnet 5.5 before any paid call; model calls ran on a training subset, not the whole pool.
+Every departure from the brief and every look at held-out data is listed in `DEVIATIONS.md`. The ones that bear on how the results should be read:
+
+- Held-out texts (never labels) were read during the build for leakage exclusion, for mapping link evidence, and for an offline dry build of the held-out requests before the freeze.
+- The language model was changed twice before any paid call: Claude Opus 5.5 to Claude Sonnet 5.5, then, because the available account could call neither, to OpenAI `gpt-6.2-sol`. Every model-derived number in this report, including the plain-prompt baseline, comes from that one model.
+- Model calls ran on a stratified training subset of 2,648 messages, not the whole pool.
+- Training packets carry no link evidence; it exists only for the 283.
+- The freeze was written and committed before the evaluation, but at the user's instruction the evaluation ran without a separate human review of the freeze.
 
 ## Limits
 
@@ -134,6 +443,7 @@ Every departure from the brief and every look at held-out data is listed in `DEV
 - **The registry is small.** 18 organisations with one reviewed domain each and three reviewed policies. The staff verdict can commit only on messages that name one of them, so a high abstention rate is expected and is by design.
 - **Spam is the thin class** (1,272 training messages, 404 outside IMC25), and the line between pushy marketing and smishing is where the classifiers are weakest.
 - **No sender information.** Only one training source records a sender and the registry has no reviewed sender IDs, so the sender check in the official-channel rule can only block the rule, never confirm it.
+- **The language model may have seen the held-out messages.** Both held-out sets are drawn from public collections. A model that scores well on them from the message alone may partly be recalling them, and nothing in this evaluation can separate that from skill.
 - **One model, one run.** Model answers are cached and replayed; run-to-run variation of the model was not measured.
 
 ## Reproducing

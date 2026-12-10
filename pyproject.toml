@@ -22,7 +22,7 @@ bedrock = ["boto3>=1.35"]
 test = ["pytest>=8"]
 
 [tool.setuptools]
-packages = ["detector", "detector.facts", "detector.llm", "detector.models"]
+packages = ["detector", "detector.facts", "detector.llm", "detector.models", "detector.v3"]
 
 [tool.pytest.ini_options]
 testpaths = ["detector/tests"]

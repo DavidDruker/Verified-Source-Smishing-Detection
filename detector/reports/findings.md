@@ -72,4 +72,5 @@ In one line: the triage is a safe filter and an honest explainer, but a poor sor
 
 - **Held:** facts with literal quotes (grounding), the four rules (no false firing), and the judgement over a packet with a collection-status block.
 - **Failed:** deciding with a combiner learned on public corpora whose legitimate messages do not resemble the legitimate messages the detector will meet.
-- **Not tested, and not testable on these sets any more:** letting the judgement decide with the rules on top, or adding institutional legitimate messages with links to training. The 283 has now been seen by this design too, so either change needs fresh messages to be evaluated honestly.
+- **Built afterwards, as a development version:** letting the judgement decide with the rules on top and the classifier reduced to a second opinion. It is described and re-scored in the next section. That re-score is not a held-out result: both sets have now been seen by this design.
+- **Still not done:** adding institutional legitimate messages with links to training. Any claim for a redesign needs fresh messages.

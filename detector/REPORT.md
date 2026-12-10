@@ -109,7 +109,80 @@ In one line: the triage is a safe filter and an honest explainer, but a poor sor
 
 - **Held:** facts with literal quotes (grounding), the four rules (no false firing), and the judgement over a packet with a collection-status block.
 - **Failed:** deciding with a combiner learned on public corpora whose legitimate messages do not resemble the legitimate messages the detector will meet.
-- **Not tested, and not testable on these sets any more:** letting the judgement decide with the rules on top, or adding institutional legitimate messages with links to training. The 283 has now been seen by this design too, so either change needs fresh messages to be evaluated honestly.
+- **Built afterwards, as a development version:** letting the judgement decide with the rules on top and the classifier reduced to a second opinion. It is described and re-scored in the next section. That re-score is not a held-out result: both sets have now been seen by this design.
+- **Still not done:** adding institutional legitimate messages with links to training. Any claim for a redesign needs fresh messages.
+
+## After the evaluation: decision layer v3 (development)
+
+Built after the one evaluation, in `detector/v3/`, without touching the frozen code. The model's judgement decides the outcome. A rule can only raise it to smishing. The text classifier (the combiner already fitted without the transformer) can only send a message the model read as legitimate to a new outcome, *second look*. Every explanation opens with what the outcome rests on.
+
+**These are development numbers, not a held-out result.** They come from `py -m detector.v3.devscore`, which replays cached model answers and made 0 model calls. v3 is not covered by `FREEZE.json`, and it was designed after both held-out sets had been seen.
+
+Training rows are weighted shares (the subset's sampling weights); held-out rows are message counts.
+
+| Set | System | Malicious cleared | Legitimate cleared | Legitimate labelled malicious | Sent to second look | Smishing labelled smishing | "Smishing" outcomes that are smishing |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Training subset, out of fold | v2 (the frozen detector) | 0.023 | 0.951 | 0.049 | 0.000 | 0.853 | 0.961 |
+| Training subset, out of fold | v3 | 0.022 | 0.950 | 0.004 | 0.237 | 0.531 | 0.920 |
+| Training subset, out of fold | Judgement decides outright | 0.351 | 0.996 | 0.004 | 0.000 | 0.531 | 0.920 |
+| The 283, replay | v2 (the frozen detector) | 0 of 249 | 9 of 34 | 25 of 34 | 0 of 283 | 92 of 133 | 92 of 129 |
+| The 283, replay | v3 | 0 of 249 | 8 of 34 | 1 of 34 | 38 of 283 | 90 of 133 | 90 of 99 |
+| The 283, replay | Judgement decides outright | 13 of 249 | 33 of 34 | 1 of 34 | 0 of 283 | 90 of 133 | 90 of 99 |
+| Transfer 209, replay | v2 (the frozen detector) | 0 of 109 | 96 of 100 | 4 of 100 | 0 of 209 | 71 of 72 | 71 of 76 |
+| Transfer 209, replay | v3 | 0 of 109 | 97 of 100 | 0 of 100 | 6 of 209 | 71 of 72 | 71 of 71 |
+| Transfer 209, replay | Judgement decides outright | 3 of 109 | 100 of 100 | 0 of 100 | 0 of 209 | 71 of 72 | 71 of 71 |
+
+Where each kind of message ends up under v3:
+
+| Set | True label | Messages | Cleared | Second look | Flagged spam | Flagged smishing |
+| --- | --- | --- | --- | --- | --- | --- |
+| Training subset, out of fold | legitimate | 944 | 0.950 | 0.046 | 0.002 | 0.002 |
+| Training subset, out of fold | spam | 704 | 0.009 | 0.104 | 0.580 | 0.307 |
+| Training subset, out of fold | smishing | 1000 | 0.024 | 0.362 | 0.083 | 0.531 |
+| The 283, replay | legitimate | 34 | 8 | 25 | 0 | 1 |
+| The 283, replay | spam | 116 | 0 | 11 | 97 | 8 |
+| The 283, replay | smishing | 133 | 0 | 2 | 41 | 90 |
+| Transfer 209, replay | legitimate | 100 | 97 | 3 | 0 | 0 |
+| Transfer 209, replay | spam | 37 | 0 | 2 | 35 | 0 |
+| Transfer 209, replay | smishing | 72 | 0 | 1 | 0 | 71 |
+
+- **The 283, replay, binary view.** Counting second look as flagged: recall 1.000, specificity 0.235, balanced accuracy 0.618 [0.550, 0.694]. Counting it as cleared: 0.948, 0.971, 0.959 [0.923, 0.984]. The replay differs from the saved evaluation on 0 of 283 messages.
+- **Transfer 209, replay, binary view.** Counting second look as flagged: recall 1.000, specificity 0.970, balanced accuracy 0.985 [0.966, 1.000]. Counting it as cleared: 0.972, 1.000, 0.986 [0.968, 1.000]. The replay differs from the saved evaluation on 0 of 209 messages.
+
+Across the three sets, 9,238 of 9,238 factual statements in v3's explanations can be re-checked against the message or the registry.
+
+### What v3 changes, and what it does not
+
+Written by hand from the re-score above. The training subset is the cleanest check here, because its second opinion is out of fold. The two held-out sets are a replay of answers the v2 evaluation cached; v3 was designed after seeing them, so its numbers there are optimistic and are not a held-out result.
+
+**What it fixes**
+
+- *Legitimate messages given a malicious label.* The 283: 25 under v2, 1 under v3. Transfer set: 4, then 0. Training subset: 4.9%, then 0.4%.
+- *The worth of a "smishing" outcome.* On the 283 it is right 90 times in 99 (v2: 92 in 129).
+- *Safety is kept.* Nothing malicious is cleared on either held-out set, as under v2, and on the training subset the cleared share is level with v2's (2.2% against 2.3%, 27 rows each).
+- *Explanations say what they rest on.* On the 283, 8 outcomes rest on a verified fact, 237 on the model's reading only, and 38 are unresolved disagreements. Every factual statement can still be re-checked.
+- *Waiting time.* With the two calls side by side the median wait is 2.6 s on the 283, against 4.7 s one after the other (from the recorded call times). The transformer is not loaded.
+
+**What it does not fix**
+
+- *The work on legitimate messages that carry links.* On the 283, v3 clears 8 of 34 (v2: 9). Of the rest, 25 are sent to second look instead of being called smishing, and 1 is still labelled smishing. In the paper's binary view, with second look counted as flagged, v3 scores 0.618 [0.550, 0.694] against 0.632 for v2: no better. What changed is what the detector says about these messages, not how many a person must look at.
+- *The line between smishing and spam.* 41 of 133 smishing messages in the 283 are still labelled spam.
+- *The staff verdict's reach.* Unchanged; that is the registry's job.
+
+**What it costs**
+
+- *A queue.* On the training subset 23.7% of messages go to second look. Most are IMC25 smishing messages that the model reads as legitimate and the classifier catches. v2 labelled those smishing outright: on IMC25 rows its smishing share is 0.876, and v3's is 0.508 with another 0.404 in second look. On the other training sources v3 is level with v2 (0.708 against 0.680).
+- The queue's length depends on the messages: 2.9% of the transfer set, 13.4% of the 283, 23.7% of the training subset.
+
+**What the training subset says about letting the judgement decide outright**
+
+On the 283 that option looked best: 33 of 34 legitimate messages cleared, 13 malicious ones cleared with them. On the training subset it clears 35.1% of malicious messages and 38.6% of smishing. It is not safe, and the 283 alone hid that.
+
+**Reading**
+
+v3 is a more honest triage, not a more accurate one. It stops asserting what neither a fact nor both of its readers support, and it shows the disagreement as a queue. The two readers fail on different messages: the classifier on legitimate messages with links, the model on anonymised smishing. Shrinking the queue needs both repaired, which is fix 2 (legitimate institutional messages with links in training) plus a judgement prompt that handles redacted links.
+
+Considered and not built: letting the classifier label when a message has no readable link and only ask when it has one. In this corpus link readability follows the source, so that rule would mostly be telling the datasets apart.
 
 ## What was built
 

@@ -49,6 +49,7 @@ message
 | `freeze.py`, `ANALYSIS_PLAN.md`, `evaluate.py`, `stats.py` | Freeze file, pre-written plan, the one-time evaluation |
 | `report.py`, `REPORT.md` | The report, rendered from manifests and results |
 | `manifests/`, `reports/` | Hashes, counts and aggregate results. No message text |
+| `v3/` | Development after the evaluation: a decision layer in which the judgement decides (`policy.py`), a single-message check with both model calls side by side (`check.py`), and a no-cost re-score on cached answers (`devscore.py`). Not covered by the freeze |
 | `DEVIATIONS.md` | Every departure from the brief and every look at held-out data |
 | `artifacts/` | **Gitignored.** Data, text, caches, model files, per-message outputs |
 
@@ -90,6 +91,16 @@ After `llm-train --fake` and `combine --fake`, `py -m detector.evaluate --rehear
 evaluation path on a sample of training messages: no held-out data, no paid call. It fails if the
 classifiers do not score near-perfectly on rows they were trained on, which is what predictions
 misaligned with labels would look like.
+
+After the evaluation, the v3 decision layer can be re-scored on the answers already cached, and tried on one message:
+
+```
+py -m detector.v3.devscore                          no model call; writes reports/v3_dev.json
+py -m detector.v3.check --fake "message text"       offline stand-in model, for a look at the output
+py -m detector.v3.check --live "message text"       two paid calls, inside the spend cap
+```
+
+`devscore` is a development check, not an evaluation: v3 was designed after both held-out sets had been seen.
 
 A model run stops by itself after 12 failed calls in a row (a bad key, a rejected request, a model
 the account cannot use), so a broken setup cannot work through thousands of requests.

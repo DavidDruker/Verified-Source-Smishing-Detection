@@ -16,6 +16,8 @@ OUT = PACKAGE_ROOT / "REPORT.md"
 MANIFESTS = PACKAGE_ROOT / "manifests"
 RESULTS = PACKAGE_ROOT / "reports" / "results.json"
 FINDINGS = PACKAGE_ROOT / "reports" / "findings.md"
+V3_RESULTS = PACKAGE_ROOT / "reports" / "v3_dev.json"
+V3_FINDINGS = PACKAGE_ROOT / "reports" / "v3_findings.md"
 
 
 def _load(path):
@@ -137,6 +139,72 @@ def _headline(results: dict) -> list[str]:
                          f"{_f(ba.get('difference'))}{interval}.")
     lines += ["", "McNemar's test compares raw accuracy. Most of the 283 is malicious, so a system that flags nearly everything "
               "loses little accuracy there; the balanced-accuracy difference is the fairer summary.", ""]
+    return lines
+
+
+V3_SETS = (("train_subset", "Training subset, out of fold"), ("test_283", "The 283, replay"), ("transfer_209", "Transfer 209, replay"))
+V3_SYSTEMS = (("v2_detector", "v2 (the frozen detector)"), ("v3", "v3"), ("judgement_decides_outright", "Judgement decides outright"))
+V3_OUTCOMES = ("legitimate", "second look", "spam", "smishing")
+
+
+def _v3_section(v3: dict) -> list[str]:
+    """The development re-score of the v3 decision layer. Never a held-out result."""
+
+    def cell(rate: dict, weighted: bool) -> str:
+        if rate["share"] is None:
+            return "n/a"
+        return f"{rate['share']:.3f}" if weighted else f"{rate['rows']} of {rate['of']}"
+
+    lines = ["## After the evaluation: decision layer v3 (development)", "",
+             "Built after the one evaluation, in `detector/v3/`, without touching the frozen code. The model's judgement decides "
+             "the outcome. A rule can only raise it to smishing. The text classifier (the combiner already fitted without the "
+             "transformer) can only send a message the model read as legitimate to a new outcome, *second look*. Every "
+             "explanation opens with what the outcome rests on.", "",
+             "**These are development numbers, not a held-out result.** They come from `py -m detector.v3.devscore`, which "
+             f"replays cached model answers and made {v3.get('model_calls_made', 0)} model calls. v3 is not covered by "
+             "`FREEZE.json`, and it was designed after both held-out sets had been seen.", "",
+             "Training rows are weighted shares (the subset's sampling weights); held-out rows are message counts.", ""]
+    rows = []
+    for key, title in V3_SETS:
+        block = v3["sets"].get(key)
+        for system, name in V3_SYSTEMS if block else ():
+            m = block["systems"][system]
+            w = m["weighted"]
+            rows.append([title, name, cell(m["malicious_cleared"], w), cell(m["legitimate_cleared"], w),
+                         cell(m["legitimate_labelled_malicious"], w), cell(m["second_look"], w),
+                         cell(m["smishing_called_smishing"], w), cell(m["smishing_outcome_is_smishing"], w)])
+    lines += _table(["Set", "System", "Malicious cleared", "Legitimate cleared", "Legitimate labelled malicious",
+                     "Sent to second look", "Smishing labelled smishing", "\"Smishing\" outcomes that are smishing"], rows)
+    lines += ["Where each kind of message ends up under v3:", ""]
+    rows = []
+    for key, title in V3_SETS:
+        block = v3["sets"].get(key)
+        if not block:
+            continue
+        m = block["systems"]["v3"]
+        for label, plain in (("ham", "legitimate"), ("spam", "spam"), ("smishing", "smishing")):
+            values = m["by_gold"][label] if m["weighted"] else m["counts"][label]
+            rows.append([title, plain, m["by_gold"][label]["rows"],
+                         *(_f(values[o]) if m["weighted"] else values[o] for o in V3_OUTCOMES)])
+    lines += _table(["Set", "True label", "Messages", "Cleared", "Second look", "Flagged spam", "Flagged smishing"], rows)
+    for key, title in V3_SETS[1:]:
+        block = v3["sets"].get(key)
+        binary = block and block["systems"]["v3"].get("binary")
+        if not binary:
+            continue
+        flagged, cleared = binary["second_look_counts_as_flagged"], binary["second_look_counts_as_cleared"]
+        check = block.get("replay_check") or {}
+        differences = sum(v for k, v in check.items() if k != "messages")
+        lines.append(f"- **{title}, binary view.** Counting second look as flagged: recall {_f(flagged['recall'])}, specificity "
+                     f"{_f(flagged['specificity'])}, balanced accuracy {_ci(flagged, 'balanced_accuracy')}. Counting it as "
+                     f"cleared: {_f(cleared['recall'])}, {_f(cleared['specificity'])}, {_ci(cleared, 'balanced_accuracy')}. "
+                     f"The replay differs from the saved evaluation on {differences} of {check.get('messages', block['n'])} messages.")
+    grounded = sum(b["grounding"]["grounded_factual_statements"] for b in v3["sets"].values())
+    factual = sum(b["grounding"]["factual_statements"] for b in v3["sets"].values())
+    lines += ["", f"Across the three sets, {grounded:,} of {factual:,} factual statements in v3's explanations can be re-checked "
+              "against the message or the registry.", ""]
+    if V3_FINDINGS.exists():
+        lines += [V3_FINDINGS.read_text(encoding="utf-8").strip(), ""]
     return lines
 
 
@@ -272,6 +340,9 @@ def render() -> str:
         lines += _headline(results)
         if FINDINGS.exists():  # written by hand after the evaluation; see the note at its top
             lines += [FINDINGS.read_text(encoding="utf-8").strip(), ""]
+        v3 = _load(V3_RESULTS)
+        if v3:
+            lines += _v3_section(v3)
 
     lines += ["## What was built", "",
               "A detector in which the language model reports facts and gives a judgement, and code decides.", "",

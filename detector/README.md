@@ -83,6 +83,13 @@ its worst-case cost could pass the cap.
 
 `--fake` on `llm-train` and `combine` swaps in an offline keyword stand-in for the model. It is for
 checking the plumbing only; its runs are stored under their own tag and never mix with real ones.
+After `llm-train --fake` and `combine --fake`, `py -m detector.evaluate --rehearsal` runs the whole
+evaluation path on a sample of training messages: no held-out data, no paid call. It fails if the
+classifiers do not score near-perfectly on rows they were trained on, which is what predictions
+misaligned with labels would look like.
+
+A model run stops by itself after 12 failed calls in a row (a bad key, a rejected request, a model
+the account cannot use), so a broken setup cannot work through thousands of requests.
 
 ## Boundaries
 

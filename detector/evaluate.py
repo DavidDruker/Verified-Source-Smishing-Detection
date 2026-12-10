@@ -2,6 +2,8 @@
 
     py -m detector.evaluate
 
+    py -m detector.evaluate --rehearsal    dry run on training messages, stand-in model, no held-out data
+
 It refuses to run unless ``FREEZE.json`` exists and every hash in it still
 matches. It reads the held-out labels (logged), makes the model calls for the
 held-out messages (paid; inside the spend cap), scores every system, and
@@ -215,7 +217,70 @@ def _final_scores(texts: list[str]) -> dict:
     return out
 
 
+def score_set(name: str, cases, with_evidence: bool, llm, tag: str, bundles: dict, thresholds: dict, registry,
+              ncsu_ids: set[str] | None) -> dict:
+    """Model calls, every system's predictions and all metrics for one set of labelled cases."""
+
+    print(f"== {name}: {len(cases)} messages")
+    texts = {case.case_id: case.text for case in cases}
+    if len(texts) != len(cases):
+        raise SystemExit(f"{name}: case ids are not unique, predictions could not be lined up with labels")
+    items = llm_run.held_out_items(texts, with_evidence=with_evidence)
+    processed = llm_run.process(items, llm, plain=True)
+    if [p.item.uid for p in processed] != [case.case_id for case in cases]:
+        raise SystemExit(f"{name}: processed messages are not in the order of the cases")
+    llm_run.write_audit(processed, tag, name)
+    systems, decisions = predict_all(processed, _final_scores([case.text for case in cases]), bundles, thresholds, registry)
+    block = analyse(cases, systems, decisions, processed, registry, ncsu_ids=ncsu_ids)
+    with open(artifact("evaluation", f"{name}_predictions.jsonl"), "w", encoding="utf-8", newline="\n") as handle:
+        for i, case in enumerate(cases):
+            handle.write(json.dumps({"case_id": case.case_id, "gold": case.label,
+                                     "systems": {system: labels[i] for system, labels in systems.items()},
+                                     "decision": decisions["detector"][i].as_dict()}, ensure_ascii=False) + "\n")
+    return block
+
+
+def rehearse(per_label: int = 60) -> None:
+    """The whole evaluation path on *training* messages with the offline stand-in model.
+
+    No held-out message is read, no paid call is made and nothing is written
+    outside ``artifacts/``. It needs ``pipeline combine --fake`` to have run.
+    The numbers mean nothing as results (the base models have seen these
+    messages); the point is that every step runs and that predictions line up
+    with labels: the classifiers must be nearly perfect on their own training
+    rows, and a misalignment would show as chance-level accuracy.
+    """
+
+    from .corpus import load_pool
+
+    registry = registry_mod.default()
+    llm = llm_base.build(fake=True)
+    tag = llm_run.run_tag(llm)
+    summary = combiner_mod.load_summary(tag)
+    bundles = {name: combiner_mod.load(tag, name) for name in summary}
+    thresholds = {name: block["thresholds"] for name, block in summary.items()}
+    rng = np.random.default_rng(folds_mod.SEED)
+    pool = load_pool()
+    cases = []
+    for label in LABELS:
+        rows = [row for row in pool if row["label"] == label]
+        for index in rng.choice(len(rows), size=min(per_label, len(rows)), replace=False):
+            row = rows[int(index)]
+            cases.append(testsets.TestCase(case_id=row["uid"], text=row["text"], label=label, stratum="transfer", source="training"))
+    block = score_set("rehearsal", cases, False, llm, tag, bundles, thresholds, registry, None)
+    artifact("evaluation", "rehearsal_results.json").write_text(json.dumps(block, indent=1, sort_keys=True), encoding="utf-8")
+    for system in ("tfidf_baseline", "transformer_alone", "detector"):
+        table = block["systems"][system]["all"]["per_class"]["confusion"]
+        accuracy = sum(table[label][label] for label in LABELS) / len(cases)
+        print(f"rehearsal: {system} three-way accuracy on its own training rows {accuracy:.3f}")
+        if system != "detector" and accuracy < 0.9:
+            raise SystemExit(f"rehearsal failed: {system} scores {accuracy:.3f} on rows it was trained on; predictions are misaligned")
+    print("rehearsal passed: every step ran and predictions line up with labels")
+
+
 def run(args) -> None:
+    if args.rehearsal:
+        return rehearse()
     problems = freeze_mod.verify()
     if problems and not args.allow_drift:
         raise SystemExit("refusing to evaluate, the freeze does not hold:\n  " + "\n  ".join(problems))
@@ -237,18 +302,8 @@ def run(args) -> None:
     results = {"schema": "detector.results/1", "run_tag": tag, "freeze_problems": problems,
                "model": {"provider": llm.provider.name, "model": llm.provider.model}, "sets": {}}
     for name, (cases, with_evidence) in sets.items():
-        print(f"== {name}: {len(cases)} messages")
-        texts = {case.case_id: case.text for case in cases}
-        items = llm_run.held_out_items(texts, with_evidence=with_evidence)
-        processed = llm_run.process(items, llm, plain=True)
-        llm_run.write_audit(processed, tag, name)
-        systems, decisions = predict_all(processed, _final_scores([case.text for case in cases]), bundles, thresholds, registry)
-        results["sets"][name] = analyse(cases, systems, decisions, processed, registry, ncsu_ids=ncsu if name == "test_283" else None)
-        with open(artifact("evaluation", f"{name}_predictions.jsonl"), "w", encoding="utf-8", newline="\n") as handle:
-            for i, case in enumerate(cases):
-                handle.write(json.dumps({"case_id": case.case_id, "gold": case.label,
-                                         "systems": {system: labels[i] for system, labels in systems.items()},
-                                         "decision": decisions["detector"][i].as_dict()}, ensure_ascii=False) + "\n")
+        results["sets"][name] = score_set(name, cases, with_evidence, llm, tag, bundles, thresholds, registry,
+                                          ncsu if name == "test_283" else None)
     results["spend_usd_total"] = llm.meter.spent()
     RESULTS.parent.mkdir(exist_ok=True)
     RESULTS.write_text(json.dumps(results, indent=1, sort_keys=True) + "\n", encoding="utf-8")
@@ -263,4 +318,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--again", action="store_true", help="repeat an evaluation that already has results (logged)")
     parser.add_argument("--allow-drift", action="store_true", help="run although the freeze no longer matches (recorded in the results)")
+    parser.add_argument("--rehearsal", action="store_true",
+                        help="dry run on training messages with the offline stand-in model: no held-out data, no paid call")
     run(parser.parse_args())

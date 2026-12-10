@@ -34,6 +34,7 @@ from .. import stats
 from .. import testsets
 from ..llm import base as llm_base
 from ..paths import PACKAGE_ROOT, artifact
+from . import bar as bar_mod
 from . import check, policy
 
 OUT = PACKAGE_ROOT / "reports" / "v3_dev.json"
@@ -114,8 +115,9 @@ def _latency(processed) -> dict:
 
 
 def score(gold: list[str], processed, opinions: list[str], v2_labels: list, registry, weights=None, *,
-          intervals: bool = False, slices: dict[str, np.ndarray] | None = None) -> tuple[dict, list[policy.Triage]]:
-    """v3, v3 without the second opinion, and v2, on the same messages."""
+          intervals: bool = False, slices: dict[str, np.ndarray] | None = None,
+          clear_below: int | None = None) -> tuple[dict, list[policy.Triage]]:
+    """v3, v3 without the second opinion, v2 and (when ``clear_below`` is given) v3.1, on the same messages."""
 
     triages = check.triage_many(processed, opinions)
     outright = check.triage_many(processed, [None] * len(processed))
@@ -124,6 +126,8 @@ def score(gold: list[str], processed, opinions: list[str], v2_labels: list, regi
         "judgement_decides_outright": [t.outcome for t in outright],
         "v2_detector": [V2_OUTCOME[label] for label in v2_labels],
     }
+    if clear_below is not None:
+        systems["v3.1"] = [t.outcome for t in check.triage_many(processed, clear_below=clear_below)]
     block = {
         "n": len(gold), "gold_counts": dict(collections.Counter(gold)),
         "systems": {name: summarise(gold, outcomes, weights, intervals=intervals) for name, outcomes in systems.items()},
@@ -174,7 +178,7 @@ def train_block(llm, tag: str, registry, summary: dict) -> dict:
     source = np.array([entry["stratum"].split("/", 1)[-1] for entry in chosen])
     slices = {"with_readable_link": has_link, "without_readable_link": ~has_link,
               **{f"source_{name}": source == name for name in sorted(set(source))}}
-    block, triages = score(gold, processed, opinions, v2, registry, weights, slices=slices)
+    block, triages = score(gold, processed, opinions, v2, registry, weights, slices=slices, clear_below=_bar())
     block["note"] = "out of fold: neither the second opinion nor v2's combiner saw these rows' labels when scoring them"
     _write_triages("train_subset", gold, triages)
     return block
@@ -212,11 +216,17 @@ def held_out_block(name: str, cases, with_evidence: bool, llm, second: check.Sec
     if any(case.stratum != "transfer" for case in cases):
         slices = {f"links_{stratum}": np.array([case.stratum == stratum for case in cases])
                   for stratum in sorted({case.stratum for case in cases})}
-    block, triages = score(gold, processed, opinions, v2, registry, intervals=True, slices=slices)
+    block, triages = score(gold, processed, opinions, v2, registry, intervals=True, slices=slices, clear_below=_bar())
     block["replay_check"] = {**replay, "messages": len(cases)}
     block["note"] = "replay of answers cached by the one v2 evaluation; v3 was designed after seeing this set"
     _write_triages(name, gold, triages)
     return block
+
+
+def _bar() -> int | None:
+    """v3.1's bar for clearing, when it has been derived. It comes from the training subset only (see ``bar``)."""
+
+    return bar_mod.clear_below() if bar_mod.PATH.exists() else None
 
 
 def run() -> dict:
@@ -230,6 +240,7 @@ def run() -> dict:
         "status": "development check after the evaluation; not covered by FREEZE.json; not a held-out result",
         "run_tag": tag, "second_opinion_variant": check.SECOND_OPINION_VARIANT,
         "second_opinion_thresholds": summary[check.SECOND_OPINION_VARIANT]["thresholds"][0],
+        "v31_clear_below": _bar(),
         "sets": {"train_subset": train_block(llm, tag, registry, summary)},
     }
     second = check.SecondOpinion(tag, registry)

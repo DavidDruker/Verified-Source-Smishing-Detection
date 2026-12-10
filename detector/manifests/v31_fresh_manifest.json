@@ -1,0 +1,82 @@
+{
+ "fresh_messages": 1595,
+ "model_calls_planned": {
+  "facts": 1667,
+  "judgement": 1667,
+  "judgement_repeat": 400,
+  "total": 3734
+ },
+ "not_available": {
+  "ham/hard": "every hand-written legitimate message is already in the training subset",
+  "spam/core": "every spam message outside IMC25 is already in the training subset"
+ },
+ "repeat_judgement_messages": 400,
+ "reviewer_dropped": {
+  "already_cached_and_left_out": 19,
+  "by_source_label": {
+   "smishing": 27,
+   "spam": 45
+  },
+  "in_pool": 52,
+  "messages": 72
+ },
+ "rule": "pool rows the model was never asked about, from template families with no member in the training subset; one message per family",
+ "schema": "detector.v31_fresh/1",
+ "seed": 20261210,
+ "sha256": "aceb332752d525187c8e3dad780c45e85622ee7567111dcc06ff4a19b6676e08",
+ "strata": {
+  "ham/link": {
+   "by_source": {
+    "mendeley": 25,
+    "smishx": 16
+   },
+   "eligible_rows": 41,
+   "sampled": 41,
+   "weight": 1.0
+  },
+  "ham/other": {
+   "by_source": {
+    "mendeley": 399,
+    "uci": 1
+   },
+   "eligible_rows": 3270,
+   "sampled": 400,
+   "weight": 8.175
+  },
+  "ham/smishx": {
+   "by_source": {
+    "smishx": 200
+   },
+   "eligible_rows": 440,
+   "sampled": 200,
+   "weight": 2.2
+  },
+  "smishing/core": {
+   "by_source": {
+    "mendeley": 54,
+    "munoz_islam": 9,
+    "smishtank": 279,
+    "smishx": 12
+   },
+   "eligible_rows": 366,
+   "sampled": 354,
+   "weight": 1.0339
+  },
+  "smishing/imc25": {
+   "by_source": {
+    "imc25": 400
+   },
+   "eligible_rows": 6691,
+   "sampled": 400,
+   "weight": 16.7275
+  },
+  "spam/imc25": {
+   "by_source": {
+    "imc25": 200
+   },
+   "eligible_rows": 441,
+   "sampled": 200,
+   "weight": 2.205
+  }
+ }
+}

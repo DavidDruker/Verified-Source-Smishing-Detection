@@ -1,0 +1,26 @@
+{
+ "clear_below": 6,
+ "code": {
+  "v3/__init__.py": "bc2fdc6226617649314d0d3fdd13b867f4f86869e5268556db3d6dd95c22aa98",
+  "v3/bar.py": "51a73ee6b8cca230191e019b49109879a727f75984f717c37a07fd9e2d2eb089",
+  "v3/check.py": "c0716568ad47d62f99fa34a979170b2b7796054244011596c40cac8950928e7b",
+  "v3/confirm.py": "ab62545ac52e876409f36b996bf90ae9100d38e626e205237ac21797d58dde73",
+  "v3/devscore.py": "ec3e48c05642a9023d1754edcae30947b8d146ecd794a3cf5947dbbbdedb8890",
+  "v3/freeze_v31.py": "b517b3bfca518f787357c475342024b0dcd6789b60357af83c64187dd8e439f7",
+  "v3/fresh.py": "d01b1040b5dcdcc6bde2aae042823e104ec5b04b1c714c57b416368c09ec1d11",
+  "v3/investigate.py": "96eee6d285b8a454f24222269904cce18ab27a46e132326d1bc4c8e552a76abc",
+  "v3/policy.py": "ed693d63343d63c81349b9d8fcf7a9dce23225ea86e120a92175cf4430ad3c11",
+  "v3/signals.py": "645b602f56e1f46d17aafa0c905e283775c75b7318e628fe92a4001f9c32686d"
+ },
+ "files": {
+  "manifests/v31_fresh_manifest.json": "d18361fa9be2f577bc91dd2185039086c964cd326171469de0d5fa16e45aa248",
+  "v3/CONFIRMATION_PLAN.md": "30682c3e7638945e43a19490f46a6de8062043628dfcee699288c605a1b6cb2d",
+  "v3/v31.json": "84eb9cfb2e6e1e4dc380d743a9163fed6344766060105915d36bcb71d044a6ac"
+ },
+ "fresh_sample_sha256": "aceb332752d525187c8e3dad780c45e85622ee7567111dcc06ff4a19b6676e08",
+ "frozen_at_utc": "2026-12-10T21:42:22Z",
+ "git_commit_before_freeze": "06947aeb1934dd85ffc41d1274a613f2780999f1",
+ "schema": "detector.freeze_v31/1",
+ "v2_freeze_intact": true,
+ "v2_freeze_sha256": "16ab5260ce9cf920977e5ad98f6eb26e4aa876f66a810ecdf3f9aa991ab6b62c"
+}

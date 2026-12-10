@@ -145,7 +145,8 @@ def _headline(results: dict) -> list[str]:
 
 
 V3_SETS = (("train_subset", "Training subset, out of fold"), ("test_283", "The 283, replay"), ("transfer_209", "Transfer 209, replay"))
-V3_SYSTEMS = (("v2_detector", "v2 (the frozen detector)"), ("v3", "v3"), ("judgement_decides_outright", "Judgement decides outright"))
+V3_SYSTEMS = (("v2_detector", "v2 (the frozen detector)"), ("v3", "v3"), ("v3.1", "v3.1 (model's doubt, added later)"),
+              ("judgement_decides_outright", "Judgement decides outright"))
 V3_OUTCOMES = ("legitimate", "second look", "spam", "smishing")
 
 
@@ -170,6 +171,8 @@ def _v3_section(v3: dict) -> list[str]:
     for key, title in V3_SETS:
         block = v3["sets"].get(key)
         for system, name in V3_SYSTEMS if block else ():
+            if system not in block["systems"]:
+                continue
             m = block["systems"][system]
             w = m["weighted"]
             rows.append([title, name, cell(m["malicious_cleared"], w), cell(m["legitimate_cleared"], w),

@@ -124,12 +124,15 @@ Training rows are weighted shares (the subset's sampling weights); held-out rows
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Training subset, out of fold | v2 (the frozen detector) | 0.023 | 0.951 | 0.049 | 0.000 | 0.853 | 0.961 |
 | Training subset, out of fold | v3 | 0.022 | 0.950 | 0.004 | 0.237 | 0.531 | 0.920 |
+| Training subset, out of fold | v3.1 (model's doubt, added later) | 0.102 | 0.956 | 0.004 | 0.181 | 0.531 | 0.920 |
 | Training subset, out of fold | Judgement decides outright | 0.351 | 0.996 | 0.004 | 0.000 | 0.531 | 0.920 |
 | The 283, replay | v2 (the frozen detector) | 0 of 249 | 9 of 34 | 25 of 34 | 0 of 283 | 92 of 133 | 92 of 129 |
 | The 283, replay | v3 | 0 of 249 | 8 of 34 | 1 of 34 | 38 of 283 | 90 of 133 | 90 of 99 |
+| The 283, replay | v3.1 (model's doubt, added later) | 0 of 249 | 18 of 34 | 1 of 34 | 28 of 283 | 90 of 133 | 90 of 99 |
 | The 283, replay | Judgement decides outright | 13 of 249 | 33 of 34 | 1 of 34 | 0 of 283 | 90 of 133 | 90 of 99 |
 | Transfer 209, replay | v2 (the frozen detector) | 0 of 109 | 96 of 100 | 4 of 100 | 0 of 209 | 71 of 72 | 71 of 76 |
 | Transfer 209, replay | v3 | 0 of 109 | 97 of 100 | 0 of 100 | 6 of 209 | 71 of 72 | 71 of 71 |
+| Transfer 209, replay | v3.1 (model's doubt, added later) | 0 of 109 | 99 of 100 | 0 of 100 | 4 of 209 | 71 of 72 | 71 of 71 |
 | Transfer 209, replay | Judgement decides outright | 3 of 109 | 100 of 100 | 0 of 100 | 0 of 209 | 71 of 72 | 71 of 71 |
 
 Where each kind of message ends up under v3:

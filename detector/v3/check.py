@@ -3,6 +3,12 @@
     py -m detector.v3.check --fake "Your parcel is held. Pay the fee at http://example.test/pay"
     py -m detector.v3.check --live "..."     paid: two model calls, inside the spend cap
 
+By default this is v3.1: a message the model read as legitimate is cleared only
+when the model's own doubt is under the bar in ``v31.json`` (see ``bar``), and
+no text classifier is loaded. ``--classifier`` gives v3 as first built, with the
+classifier as second opinion; ``--no-second-opinion`` lets the judgement decide
+outright.
+
 Two things differ from the v2 path, besides who decides (see ``policy``):
 
 - The two model calls (facts, judgement) do not depend on each other, so for a
@@ -98,23 +104,30 @@ def process_one(item: llm_run.Item, llm: llm_base.CachedLLM, registry) -> tuple[
     return processed, timing
 
 
-def check(text: str, llm: llm_base.CachedLLM, *, second: SecondOpinion | None = None, registry=None, uid: str = "message",
-          sender: dict | None = None, artifacts: list[dict] | None = None, brand_search: dict | None = None):
-    """The v3 triage of one message: ``(Triage, timing)``."""
+def check(text: str, llm: llm_base.CachedLLM, *, second: SecondOpinion | None = None, clear_below: int | None = None,
+          registry=None, uid: str = "message", sender: dict | None = None, artifacts: list[dict] | None = None,
+          brand_search: dict | None = None):
+    """The triage of one message: ``(Triage, timing)``. ``clear_below`` turns on the v3.1 doubt rule."""
 
     registry = registry or registry_mod.default()
     item = llm_run.Item(uid=uid, text=text, sender=sender, artifacts=artifacts, brand_search=brand_search)
     processed, timing = process_one(item, llm, registry)
     opinion = second.labels([processed])[0] if second is not None else None
-    return policy.decide(processed, opinion), timing
+    return policy.decide(processed, opinion, clear_below=clear_below), timing
 
 
-def triage_many(processed: list[llm_run.Processed], opinions: list[str | None]) -> list[policy.Triage]:
-    """The v3 triage of messages that have already been processed (for example from cached answers)."""
+def triage_many(processed: list[llm_run.Processed], opinions: list[str | None] | None = None, *,
+                clear_below: int | None = None) -> list[policy.Triage]:
+    """The triage of messages that have already been processed (for example from cached answers).
 
+    ``opinions=None`` means no classifier was consulted for any of them.
+    """
+
+    if opinions is None:
+        opinions = [None] * len(processed)
     if len(processed) != len(opinions):
         raise ValueError("one second opinion per message is required (None where the classifier was not run)")
-    return [policy.decide(p, opinion) for p, opinion in zip(processed, opinions)]
+    return [policy.decide(p, opinion, clear_below=clear_below) for p, opinion in zip(processed, opinions)]
 
 
 def main() -> None:
@@ -123,7 +136,9 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--fake", action="store_true", help="use the offline stand-in model: free, and not a real judgement")
     mode.add_argument("--live", action="store_true", help="call the configured model: two paid calls, inside the spend cap")
-    parser.add_argument("--no-second-opinion", action="store_true", help="let the judgement decide outright")
+    rule = parser.add_mutually_exclusive_group()
+    rule.add_argument("--classifier", action="store_true", help="v3 as first built: the text classifier is the second opinion")
+    rule.add_argument("--no-second-opinion", action="store_true", help="let the judgement decide outright")
     args = parser.parse_args()
 
     registry = registry_mod.default()
@@ -132,13 +147,17 @@ def main() -> None:
 
         setkey.use_stored_key()
     llm = llm_base.build(fake=args.fake)
-    second = None
-    if not args.no_second_opinion:
+    second, clear_below = None, None
+    if args.classifier:
         try:
             second = SecondOpinion(llm_run.run_tag(llm), registry)
         except FileNotFoundError:
             print("(no fitted second opinion for this model: the judgement decides outright)")
-    triage, timing = check(args.text, llm, second=second, registry=registry)
+    elif not args.no_second_opinion:
+        from . import bar
+
+        clear_below = bar.clear_below()
+    triage, timing = check(args.text, llm, second=second, clear_below=clear_below, registry=registry)
     print(policy.render(triage))
     print(f"\nwaited {timing['waited_s']:.1f}s for the model")
 

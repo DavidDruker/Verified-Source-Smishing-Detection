@@ -1,0 +1,109 @@
+{
+ "at_clear_below": {
+  "legitimate_cleared": 0.9557443229604708,
+  "legitimate_cleared_rows": 886,
+  "malicious_cleared": 0.10245383889345652,
+  "malicious_cleared_rows": 84
+ },
+ "clear_below": 6,
+ "convention": "lowest whole percentage at which the weighted share of legitimate training messages cleared reaches the target",
+ "derived_from": {
+  "legitimate_rows": 944,
+  "model": "openai_gpt-6.2-sol",
+  "rows": 2648,
+  "set": "training subset"
+ },
+ "grid": {
+  "1": {
+   "legitimate_cleared": 0.2840643397813288,
+   "legitimate_cleared_rows": 236,
+   "malicious_cleared": 0.00010064412339617677,
+   "malicious_cleared_rows": 1
+  },
+  "10": {
+   "legitimate_cleared": 0.971180613961312,
+   "legitimate_cleared_rows": 907,
+   "malicious_cleared": 0.14337144528352905,
+   "malicious_cleared_rows": 115
+  },
+  "15": {
+   "legitimate_cleared": 0.9807169890664423,
+   "legitimate_cleared_rows": 919,
+   "malicious_cleared": 0.1824188154430235,
+   "malicious_cleared_rows": 151
+  },
+  "2": {
+   "legitimate_cleared": 0.7167777544154752,
+   "legitimate_cleared_rows": 631,
+   "malicious_cleared": 0.02101771357707039,
+   "malicious_cleared_rows": 22
+  },
+  "20": {
+   "legitimate_cleared": 0.9892020605550882,
+   "legitimate_cleared_rows": 926,
+   "malicious_cleared": 0.2100093952295632,
+   "malicious_cleared_rows": 182
+  },
+  "3": {
+   "legitimate_cleared": 0.8719081160639193,
+   "legitimate_cleared_rows": 797,
+   "malicious_cleared": 0.04307125647213423,
+   "malicious_cleared_rows": 40
+  },
+  "30": {
+   "legitimate_cleared": 0.9934693019343988,
+   "legitimate_cleared_rows": 932,
+   "malicious_cleared": 0.26893438233629613,
+   "malicious_cleared_rows": 244
+  },
+  "4": {
+   "legitimate_cleared": 0.9266032380151387,
+   "legitimate_cleared_rows": 857,
+   "malicious_cleared": 0.07434474038189152,
+   "malicious_cleared_rows": 63
+  },
+  "5": {
+   "legitimate_cleared": 0.9496835576114381,
+   "legitimate_cleared_rows": 881,
+   "malicious_cleared": 0.09004079529026565,
+   "malicious_cleared_rows": 75
+  },
+  "50": {
+   "legitimate_cleared": 0.9959430193439865,
+   "legitimate_cleared_rows": 939,
+   "malicious_cleared": 0.34735896666021504,
+   "malicious_cleared_rows": 331
+  },
+  "6": {
+   "legitimate_cleared": 0.9557443229604708,
+   "legitimate_cleared_rows": 886,
+   "malicious_cleared": 0.10245383889345652,
+   "malicious_cleared_rows": 84
+  },
+  "8": {
+   "legitimate_cleared": 0.9671236333052985,
+   "legitimate_cleared_rows": 902,
+   "malicious_cleared": 0.12584514347670234,
+   "malicious_cleared_rows": 101
+  }
+ },
+ "rule": "a message the model read as legitimate is cleared only when its doubt, in whole percent, is under clear_below",
+ "schema": "detector.v31_bar/1",
+ "sensitivity": {
+  "0.9": {
+   "clear_below": 4,
+   "legitimate_cleared": 0.9266032380151387,
+   "legitimate_cleared_rows": 857,
+   "malicious_cleared": 0.07434474038189152,
+   "malicious_cleared_rows": 63
+  },
+  "0.98": {
+   "clear_below": 15,
+   "legitimate_cleared": 0.9807169890664423,
+   "legitimate_cleared_rows": 919,
+   "malicious_cleared": 0.1824188154430235,
+   "malicious_cleared_rows": 151
+  }
+ },
+ "target_legitimate_cleared": 0.95
+}

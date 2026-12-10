@@ -17,6 +17,17 @@ Why (all from the v2 evaluation, ``reports/findings.md``):
 - Every explanation opens with what the outcome rests on: a verified fact, the
   model's reading only, or an unresolved disagreement.
 
+v3.1 (after ``investigate``): the second opinion is the model's own doubt.
+
+- The classifier turned out to flag messages by their style. It cannot tell a
+  legitimate notice from a malicious one, so it sent nearly every notice to
+  second look. In v3.1 it is not consulted.
+- The judgement states three percentages. A message the model read as
+  legitimate is cleared only when the share it left for "not legitimate" is
+  under a bar (``clear_below``, in whole percent). At or over the bar the
+  message goes to second look, on "the model's own doubt".
+- Passing ``clear_below=None`` gives v3 as it was; nothing else changes.
+
 This module is pure: no model call, no file access.
 """
 
@@ -29,6 +40,7 @@ import numpy as np
 from .. import outputs as outputs_mod
 from .. import rules as rules_mod
 from ..llm_run import Processed
+from . import signals
 
 LEGITIMATE, SECOND_LOOK, SPAM, SMISHING = "legitimate", "second look", "spam", "smishing"
 OUTCOMES = (LEGITIMATE, SECOND_LOOK, SPAM, SMISHING)
@@ -44,7 +56,8 @@ BASIS_READING = "the model's reading only"
 BASIS_DISAGREEMENT = "an unresolved disagreement"
 BASIS_CONFLICT = "a verified fact against the model's reading"
 BASIS_NO_ANSWER = "no model answer"
-BASES = (BASIS_VERIFIED, BASIS_READING, BASIS_DISAGREEMENT, BASIS_CONFLICT, BASIS_NO_ANSWER)
+BASIS_DOUBT = "the model's own doubt"
+BASES = (BASIS_VERIFIED, BASIS_READING, BASIS_DISAGREEMENT, BASIS_CONFLICT, BASIS_NO_ANSWER, BASIS_DOUBT)
 
 # The label words used by the rest of the package (ham / spam / smishing), in a reader's words.
 PLAIN = {"ham": "legitimate", "spam": "spam", "smishing": "smishing"}
@@ -70,6 +83,8 @@ class Triage:
     staff_verdict: str
     rules_fired: list[str]
     explanation: list[Statement]
+    doubt_percent: int | None = None  # what the model left for "not legitimate"; None when it gave no usable answer
+    clear_below: int | None = None  # the bar for clearing, in whole percent; None when the doubt rule is off (v3)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -80,8 +95,13 @@ def judgement_label(processed: Processed) -> str | None:
     return outputs_mod.JUDGEMENT_TO_LABEL[judgement.label] if judgement.available else None
 
 
-def outcome_for(label: str | None, verdict: str, second_opinion: str | None) -> tuple[str, str]:
-    """The outcome and what it rests on. ``label`` is the judgement's ham / spam / smishing, or None."""
+def outcome_for(label: str | None, verdict: str, second_opinion: str | None, *, doubt: int | None = None,
+                clear_below: int | None = None) -> tuple[str, str]:
+    """The outcome and what it rests on. ``label`` is the judgement's ham / spam / smishing, or None.
+
+    ``doubt`` and ``clear_below`` are whole percentages. With ``clear_below`` set, a message read as legitimate is
+    cleared only when ``doubt < clear_below``; a missing ``doubt`` is never enough to clear.
+    """
 
     if verdict == rules_mod.VERDICT_CONTRADICTS:
         return SMISHING, BASIS_VERIFIED
@@ -90,6 +110,8 @@ def outcome_for(label: str | None, verdict: str, second_opinion: str | None) -> 
     if verdict == rules_mod.VERDICT_MATCHES and label == "smishing":
         return SECOND_LOOK, BASIS_CONFLICT
     if label == "ham":
+        if clear_below is not None and (doubt is None or doubt >= clear_below):
+            return SECOND_LOOK, BASIS_DOUBT
         if second_opinion in ("spam", "smishing"):
             return SECOND_LOOK, BASIS_DISAGREEMENT
         return LEGITIMATE, BASIS_READING
@@ -111,7 +133,8 @@ def _estimate(processed: Processed) -> Statement:
 
 
 def explain(processed: Processed, outcome: str, basis: str, label: str | None, second_opinion: str | None,
-            verdict: str, supporting: list[rules_mod.RuleResult]) -> list[Statement]:
+            verdict: str, supporting: list[rules_mod.RuleResult], *, doubt: int | None = None,
+            clear_below: int | None = None) -> list[Statement]:
     """The explanation, assembled in code. It opens with the outcome and with what the outcome rests on."""
 
     out = [Statement(f"Outcome: {OUTCOME_WORDING[outcome]}.", "outcome", "basis", {"outcome": outcome})]
@@ -128,6 +151,9 @@ def explain(processed: Processed, outcome: str, basis: str, label: str | None, s
         out.append(Statement(f"This rests on the model's reading of the message{evidence} only. "
                              "No claim in the message was verified against the registry.", "basis", "basis", {"basis": basis}))
         out.append(_estimate(processed))
+        if outcome == LEGITIMATE and clear_below is not None:
+            out.append(Statement(f"The model left {doubt}% for phishing or spam, under the {clear_below}% bar for clearing.",
+                                 "score", "basis", {"doubt_percent": doubt, "clear_below": clear_below}))
         if second_opinion is not None:
             if outcome == LEGITIMATE:
                 opinion.text = "The text classifier agrees: it scores the message as legitimate."
@@ -140,6 +166,11 @@ def explain(processed: Processed, outcome: str, basis: str, label: str | None, s
         out.append(Statement(f"The model read the message{evidence} as legitimate, and the text classifier scores it as "
                              f"{PLAIN[second_opinion]}. Neither is a verified fact, so the message is not cleared and is not "
                              "labelled malicious.", "basis", "basis", {"basis": basis}))
+        out.append(_estimate(processed))
+    elif basis == BASIS_DOUBT:
+        out.append(Statement(f"The model read the message{evidence} as legitimate but left {doubt}% for phishing or spam. "
+                             f"A message is cleared only under {clear_below}%, so this one is not cleared and is not labelled "
+                             "malicious.", "basis", "basis", {"basis": basis, "doubt_percent": doubt, "clear_below": clear_below}))
         out.append(_estimate(processed))
     elif basis == BASIS_CONFLICT:
         out.append(Statement("A link in the message goes to the named organisation's reviewed domain, but the model read the "
@@ -164,16 +195,23 @@ def explain(processed: Processed, outcome: str, basis: str, label: str | None, s
     return out
 
 
-def decide(processed: Processed, second_opinion: str | None = None) -> Triage:
-    """The v3 triage of one message. ``second_opinion=None`` means the text classifier was not consulted."""
+def decide(processed: Processed, second_opinion: str | None = None, *, clear_below: int | None = None) -> Triage:
+    """The triage of one message.
+
+    ``second_opinion=None`` means the text classifier was not consulted. ``clear_below`` turns on the v3.1 rule: a
+    message the model read as legitimate is cleared only when its doubt is under that many percent.
+    """
 
     verdict, supporting = rules_mod.staff_verdict(processed.rules)
     label = judgement_label(processed)
-    outcome, basis = outcome_for(label, verdict, second_opinion)
+    doubt = signals.doubt_percent(processed)
+    outcome, basis = outcome_for(label, verdict, second_opinion, doubt=doubt, clear_below=clear_below)
     return Triage(
         uid=processed.item.uid, outcome=outcome, basis=basis, judgement_label=label, second_opinion=second_opinion,
         staff_verdict=verdict, rules_fired=[r.rule for r in processed.rules if r.fired],
-        explanation=explain(processed, outcome, basis, label, second_opinion, verdict, supporting),
+        explanation=explain(processed, outcome, basis, label, second_opinion, verdict, supporting, doubt=doubt,
+                            clear_below=clear_below),
+        doubt_percent=doubt, clear_below=clear_below,
     )
 
 

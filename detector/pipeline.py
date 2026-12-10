@@ -180,6 +180,18 @@ def cmd_status(args) -> None:
     print(json.dumps(lines, indent=1))
 
 
+def cmd_check_key(args) -> None:
+    """Confirm the configured key works and can see the configured model, without a paid call."""
+
+    config = llm_base.load_config()
+    provider = llm_base.build_provider(config)
+    if not hasattr(provider, "check_access"):
+        raise SystemExit(f"no free access check exists for provider {config['provider']!r}; the pilot is the first real test")
+    ok, detail = provider.check_access()
+    print(f"{config['provider']} / {config['model']}: {detail}")
+    raise SystemExit(0 if ok else 1)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -193,6 +205,8 @@ def main() -> None:
     p.set_defaults(run=cmd_combine)
     p = sub.add_parser("status")
     p.set_defaults(run=cmd_status)
+    p = sub.add_parser("check-key")
+    p.set_defaults(run=cmd_check_key)
     args = parser.parse_args()
     args.run(args)
 

@@ -802,6 +802,135 @@ class ClaudeProviderTests(unittest.TestCase):
             self.run_with(401, error)
 
 
+class OpenAIProviderTests(unittest.TestCase):
+    """The OpenAI provider against a local transport. No network; the key below is a placeholder."""
+
+    TEXT = "Netflix: your account is suspended. Verify your password at http://netfliix.com/login immediately"
+
+    def provider(self, replies: list):
+        import httpx
+
+        from detector.llm.openai_provider import OpenAIProvider
+
+        seen = []
+
+        def handler(request):
+            seen.append(request)
+            status, payload, *headers = replies[min(len(seen), len(replies)) - 1]
+            return httpx.Response(status, json=payload, headers=headers[0] if headers else None)
+
+        provider = OpenAIProvider({"model": "gpt-test", "max_retries": 3}, transport=httpx.MockTransport(handler))
+        provider.sleep = lambda seconds: None
+        return provider, seen
+
+    def completed(self, text: str, status: str = "completed", **extra) -> dict:
+        return {
+            "id": "resp_test", "object": "response", "status": status, "model": "gpt-test-served",
+            "output": [{"type": "reasoning", "summary": []},
+                       {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": text}]}],
+            "usage": {"input_tokens": 1000, "input_tokens_details": {"cached_tokens": 400},
+                      "output_tokens": 300, "output_tokens_details": {"reasoning_tokens": 120}, "total_tokens": 1300},
+            **extra,
+        }
+
+    def call(self, replies: list):
+        provider, seen = self.provider(replies)
+        request = llm_facts.build_request(self.TEXT, "id", {"facts_max_tokens": 6000, "effort": "low"})
+        with mock.patch.dict("os.environ", {"OPENAI_API_KEY": "placeholder-not-a-key"}):
+            return provider.complete(request), seen
+
+    def test_answer_usage_and_request_shape(self):
+        import json
+
+        response, seen = self.call([(200, self.completed(json.dumps(ClaudeProviderTests.ANSWER)))])
+        self.assertEqual((response.error, response.stop_reason), ("", "end_turn"))
+        # 400 of the 1,000 input tokens were cached; reasoning tokens are inside the 300 output tokens.
+        self.assertEqual(response.usage, {"input": 600, "output": 300, "cache_read": 400, "cache_write": 0, "reasoning": 120})
+        rates = {"input": 2.0, "output": 10.0, "cache_read": 0.1, "cache_write": 0.0}
+        self.assertAlmostEqual(llm_base.price(response.usage, rates), (600 * 2 + 300 * 10 + 400 * 0.1) / 1e6)
+        self.assertTrue(llm_facts.from_response(response, self.TEXT).available)
+        body = json.loads(seen[0].content)
+        self.assertEqual(body["model"], "gpt-test")
+        self.assertEqual(body["reasoning"], {"effort": "low"})
+        self.assertEqual(body["max_output_tokens"], 6000)
+        self.assertIs(body["store"], False)
+        fmt = body["text"]["format"]
+        self.assertEqual((fmt["type"], fmt["strict"], fmt["name"]), ("json_schema", True, "sms_facts"))
+        self.assertRegex(fmt["name"], r"^[A-Za-z0-9_-]{1,64}$")
+        self.assertIn(self.TEXT, body["input"])
+        self.assertEqual(seen[0].headers["authorization"], "Bearer placeholder-not-a-key")
+
+    def test_schemas_meet_strict_mode(self):
+        def objects(node):
+            if isinstance(node, dict):
+                if node.get("type") == "object":
+                    yield node
+                for value in node.values():
+                    yield from objects(value)
+            elif isinstance(node, list):
+                for value in node:
+                    yield from objects(value)
+
+        for schema in (llm_facts.SCHEMA, judgement.SCHEMA):
+            self.assertEqual(schema["type"], "object")
+            for node in objects(schema):
+                self.assertIs(node.get("additionalProperties"), False)
+                self.assertEqual(sorted(node["required"]), sorted(node["properties"]))
+
+    def test_cut_off_and_refused_answers_are_not_parsed(self):
+        cut = self.completed('{"claimed_organization": {"na', status="incomplete", incomplete_details={"reason": "max_output_tokens"})
+        response, _ = self.call([(200, cut)])
+        self.assertIsNone(response.data)
+        self.assertEqual(response.stop_reason, "incomplete:max_output_tokens")
+        refusal = self.completed("")
+        refusal["output"][1]["content"] = [{"type": "refusal", "refusal": "I can't help with that."}]
+        response, _ = self.call([(200, refusal)])
+        self.assertIsNone(response.data)
+        self.assertEqual(response.stop_reason, "refusal")
+        self.assertEqual(response.error, "")
+
+    def test_rate_limit_is_retried_then_succeeds(self):
+        import json
+
+        limited = {"error": {"type": "rate_limit_error", "code": "rate_limit_exceeded", "message": "slow down"}}
+        response, seen = self.call([(429, limited, {"retry-after": "2"}), (500, {"error": {"type": "server_error"}}),
+                                    (200, self.completed(json.dumps(ClaudeProviderTests.ANSWER)))])
+        self.assertEqual(len(seen), 3)
+        self.assertEqual(response.stop_reason, "end_turn")
+
+    def test_rejected_request_is_reported_without_retrying(self):
+        bad = {"error": {"type": "invalid_request_error", "code": "unsupported_value", "message": "effort 'none' is not supported"}}
+        response, seen = self.call([(400, bad)])
+        self.assertEqual(len(seen), 1)
+        self.assertTrue(response.error.startswith("bad_request: unsupported_value"))
+
+    def test_bad_key_missing_model_and_empty_account_stop_the_run(self):
+        cases = [
+            (401, {"error": {"type": "invalid_request_error", "code": "invalid_api_key", "message": "Incorrect API key"}}),
+            (404, {"error": {"type": "invalid_request_error", "code": "model_not_found", "message": "no such model"}}),
+            (429, {"error": {"type": "insufficient_quota", "code": "insufficient_quota", "message": "check your plan"}}),
+        ]
+        for status, payload in cases:
+            with self.assertRaises(RuntimeError, msg=status):
+                self.call([(status, payload)])
+
+    def test_access_check_reads_metadata_only(self):
+        for status, expected in ((200, True), (401, False), (404, False)):
+            provider, seen = self.provider([(status, {"id": "gpt-test"} if status == 200 else {"error": {"code": "x"}})])
+            with mock.patch.dict("os.environ", {"OPENAI_API_KEY": "placeholder-not-a-key"}):
+                ok, detail = provider.check_access()
+            self.assertIs(ok, expected, status)
+            self.assertEqual((seen[0].method, str(seen[0].url)), ("GET", "https://api.openai.com/v1/models/gpt-test"))
+            self.assertNotIn("placeholder", detail)
+
+    def test_missing_key_is_an_error_before_any_request(self):
+        provider, seen = self.provider([(200, self.completed("{}"))])
+        with mock.patch.dict("os.environ", {}, clear=True):
+            with self.assertRaises(RuntimeError):
+                provider.complete(llm_facts.build_request(self.TEXT, "id", {}))
+        self.assertEqual(seen, [])
+
+
 def folds_index(label: str) -> int:
     from detector import folds
 

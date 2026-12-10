@@ -69,6 +69,7 @@ Then, with a model key in the environment (see `config/llm.json`):
 
 ```
 py -m detector.pipeline status
+py -m detector.pipeline check-key                   free: is the key accepted, can it use the model
 py -m detector.pipeline llm-train --limit 20        pilot: 40 paid calls, prints the projected cost
 py -m detector.pipeline llm-train                   about 5,300 paid calls on the training subset
 py -m detector.pipeline combine                     combiner and thresholds from cached answers

@@ -1,12 +1,12 @@
 {
-  "_comment": "The detector's language model. Nothing else in the code names a model. provider 'anthropic' is the first-party Claude API and reads ANTHROPIC_API_KEY from the environment. For Amazon Bedrock set provider to 'anthropic_bedrock' and model to 'us.anthropic.claude-sonnet-5-5'; credentials then come from the standard AWS chain (AWS_PROFILE). Model history is in DEVIATIONS.md.",
-  "provider": "anthropic",
-  "model": "claude-sonnet-5-5",
+  "_comment": "The detector's language model. Nothing else in the code names a model. provider 'openai' reads OPENAI_API_KEY from the environment. For Claude set provider to 'anthropic' (first-party API, ANTHROPIC_API_KEY) or 'anthropic_bedrock' (model 'us.anthropic.<model>', credentials from the standard AWS chain) and replace the prices. Model history is in DEVIATIONS.md.",
+  "provider": "openai",
+  "model": "gpt-6.2-sol",
   "bedrock_endpoint": "runtime",
   "aws_region": "us-east-1",
   "effort": "low",
-  "facts_max_tokens": 3000,
-  "judgement_max_tokens": 3000,
+  "facts_max_tokens": 6000,
+  "judgement_max_tokens": 6000,
   "max_retries": 6,
   "timeout_s": 180,
   "workers": 6,
@@ -14,8 +14,8 @@
     "input": 2.0,
     "output": 10.0,
     "cache_read": 0.1,
-    "cache_write": 2.5
+    "cache_write": 0.0
   },
-  "price_note": "Anthropic list prices for Claude Sonnet 5.5 in USD per million tokens.",
+  "price_note": "OpenAI list prices for gpt-6.2-sol, standard tier, USD per million tokens (pricing page read 2026-12-09). Reasoning tokens are billed as output.",
   "spend_cap_usd": 55.0
 }

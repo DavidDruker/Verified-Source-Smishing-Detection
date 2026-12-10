@@ -27,7 +27,7 @@ A detector in which the language model reports facts and gives a judgement, and 
 - **Combiner** (`combiner.py`): multinomial logistic regression over the classifiers' scores, the judgement, the model facts and a few source-robust deterministic features; thresholds set on training out-of-fold predictions.
 - **Outputs** (`outputs.py`): a classification that always answers; a staff verdict that comes from the rules only and is never "safe"; an explanation assembled in code from cited facts.
 
-Language model: `anthropic` / `claude-sonnet-5-5`, effort `low`, spend cap $55.
+Language model: `openai` / `gpt-6.2-sol`, effort `low`, spend cap $55.
 
 ## Data and leakage accounting
 

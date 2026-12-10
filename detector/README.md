@@ -5,30 +5,88 @@ A rebuild of the detector from the paper in this repository. It keeps the study'
 stratification by link state, template-family grouping, grounding checks, safety boundaries) and
 none of its implementation.
 
-**Design in one line:** the LLM reports facts, code decides. Four high-precision rules plus a learned
-combiner produce the verdict; spam is a separate axis and never enters the threat verdict.
+**Design in one line:** the language model reports facts and gives a judgement, code decides. Four
+high-precision rules plus a learned combiner produce the result; spam is a separate axis and never
+enters the threat verdict.
+
+## What it returns for a message
+
+1. **Classification**: ham, spam or smishing, with probabilities. It always answers.
+2. **Staff verdict**: "contradicts official policy" (a contradiction rule fired), "matches official
+   channels" (the official-channel rule fired) or "can't verify". Never "safe".
+3. **Explanation**: statements assembled in code from stored facts, each carrying the quote, link,
+   registry entry or policy that supports it.
+
+## How a message flows through it
+
+```
+message
+  |- facts/deterministic.py   links, registered domains, look-alikes, numbers, typed link outcome
+  |- facts/llm_facts.py       claimed organisation, requested actions, pressure, prize, relationship
+  |                           cues, bulk cues, opt-out; each with a quote; non-literal quotes dropped
+  |- rules.py                 four rules; each cites its facts; an unresolved fact never fires one
+  |- models/tfidf.py          TF-IDF + logistic regression            \
+  |- models/transformer.py    fine-tuned xtremedistil-l6-h256          > features.py -> combiner.py
+  |- judgement.py             model's three-way label + probabilities /
+  `- outputs.py               classification, staff verdict, explanation
+```
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `textnorm.py` | Canonical ID, template masking, source-agnostic model view |
-| `similarity.py` | Exact character 5-gram Jaccard over sparse incidence matrices |
-| `sources.py` | One loader per training source; label mapping |
-| `testsets.py` | The 283, the matched 267, the transfer 209; label access is logged |
-| `corpus.py` | Pool builder: three-level dedupe, leakage exclusion, families, leakage proof |
-| `manifests/` | Hashes and counts (no text) |
-| `reports/` | Phase reports |
+| `textnorm.py`, `similarity.py`, `sources.py`, `corpus.py` | Phase 1: training pool, three-level dedupe, leakage exclusion and proof |
+| `testsets.py` | The 283, the matched 267, the transfer 209; every label read is logged |
+| `folds.py`, `subset.py` | One fold assignment for every model; the stratified subset that gets model calls |
+| `psl.py`, `facts/` | Public suffix list, deterministic facts, typed link outcomes, model facts with quote checking |
+| `registry.py`, `data/registry/` | Organisations and reviewed policies (data), policy re-check |
+| `rules.py` | The four rules and the staff verdict |
+| `llm/` | Provider-agnostic adapter: response cache, hard spend cap, Claude and OpenAI providers, an offline stand-in |
+| `judgement.py` | Evidence packet with a collection-status block; the plain-prompt baseline |
+| `models/` | TF-IDF baseline and transformer, out-of-fold on the shared folds |
+| `features.py`, `combiner.py`, `outputs.py` | Combiner input, the combiner and its thresholds, the three outputs |
+| `pipeline.py` | Training-side commands |
+| `freeze.py`, `ANALYSIS_PLAN.md`, `evaluate.py`, `stats.py` | Freeze file, pre-written plan, the one-time evaluation |
+| `report.py`, `REPORT.md` | The report, rendered from manifests and results |
+| `manifests/`, `reports/` | Hashes, counts and aggregate results. No message text |
 | `DEVIATIONS.md` | Every departure from the brief and every look at held-out data |
-| `artifacts/` | **Gitignored.** All data, text, caches and model files |
+| `artifacts/` | **Gitignored.** Data, text, caches, model files, per-message outputs |
 
 ## Running
 
 ```
 copy detector\config\paths.example.json detector\config\paths.local.json   (then edit the two paths)
-py -m unittest discover -s detector/tests -t .
-py -m detector.corpus
-py -m detector.report_corpus
+py -m unittest discover -s detector/tests -t .      offline tests
+py -m detector.corpus                               training pool and leakage proof
+py -m detector.folds
+py -m detector.models.tfidf
+py -m detector.models.transformer --download        pretrained weights, once
+py -m detector.models.transformer --variant both    several hours on a laptop CPU; resumable
+py -m detector.subset
 ```
 
-No message text and no dataset is committed to git. Nothing in this package fetches a message URL.
+Then, with a model key in the environment (see `config/llm.json`):
+
+```
+py -m detector.pipeline status
+py -m detector.pipeline llm-train --limit 20        pilot: 40 paid calls, prints the projected cost
+py -m detector.pipeline llm-train                   about 5,300 paid calls on the training subset
+py -m detector.pipeline combine                     combiner and thresholds from cached answers
+py -m detector.freeze write                         then stop: the freeze is reviewed before evaluating
+py -m detector.evaluate                             once; about 1,500 paid calls on the held-out sets
+py -m detector.report
+```
+
+Every model answer is cached under a hash of the prompt, schema, model and settings, so repeating
+a command costs nothing. Spending stops at `spend_cap_usd`: a call is refused before it is made if
+its worst-case cost could pass the cap.
+
+`--fake` on `llm-train` and `combine` swaps in an offline keyword stand-in for the model. It is for
+checking the plumbing only; its runs are stored under their own tag and never mix with real ones.
+
+## Boundaries
+
+No message text and no dataset is committed to git. Nothing in this package fetches a message URL:
+link outcomes are read from evidence collected once, earlier, and exist only for the 283. The only
+network calls are the model API, the one-time downloads (public suffix list, pretrained weights) and
+the policy re-check of three official pages (`py -m detector.registry`).

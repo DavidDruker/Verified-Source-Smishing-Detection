@@ -1,9 +1,12 @@
-# Runtime (all present on the build machine; nothing was installed for the core pipeline)
+# Runtime
 numpy>=2.0
 scipy>=1.13
 scikit-learn>=1.5
+joblib>=1.4
 httpx>=0.27
-boto3>=1.35
-# Optional: fine-tuned transformer (Phase 3)
-# torch>=2.2
-# transformers>=4.44
+# Language model (Claude through the official SDK)
+anthropic>=2.0
+boto3>=1.35          # only for Amazon Bedrock credentials
+# Fine-tuned transformer
+torch>=2.2
+transformers>=5.0

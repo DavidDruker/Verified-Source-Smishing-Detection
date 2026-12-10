@@ -1,0 +1,43 @@
+{
+ "by_label": {
+  "ham": 944,
+  "smishing": 1000,
+  "spam": 704
+ },
+ "n": 2648,
+ "schema": "detector.subset/1",
+ "seed": 20261209,
+ "sha256": "17792b7b8895fe66016d5b1776e9107f057104ff3c2d2f8669e996bfeb9b3238",
+ "strata": {
+  "ham/hard": {
+   "pool": 144,
+   "sampled": 144,
+   "weight": 1.0
+  },
+  "ham/other": {
+   "pool": 4612,
+   "sampled": 800,
+   "weight": 5.765
+  },
+  "smishing/core": {
+   "pool": 1018,
+   "sampled": 500,
+   "weight": 2.036
+  },
+  "smishing/imc25": {
+   "pool": 7646,
+   "sampled": 500,
+   "weight": 15.292
+  },
+  "spam/core": {
+   "pool": 404,
+   "sampled": 404,
+   "weight": 1.0
+  },
+  "spam/imc25": {
+   "pool": 868,
+   "sampled": 300,
+   "weight": 2.8933
+  }
+ }
+}

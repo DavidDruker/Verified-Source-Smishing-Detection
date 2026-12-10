@@ -1,0 +1,35 @@
+{
+ "families_split_across_folds": 0,
+ "n_folds": 5,
+ "per_fold": {
+  "0": {
+   "ham": 951,
+   "smishing": 1733,
+   "spam": 255
+  },
+  "1": {
+   "ham": 951,
+   "smishing": 1733,
+   "spam": 255
+  },
+  "2": {
+   "ham": 951,
+   "smishing": 1733,
+   "spam": 254
+  },
+  "3": {
+   "ham": 951,
+   "smishing": 1733,
+   "spam": 254
+  },
+  "4": {
+   "ham": 952,
+   "smishing": 1732,
+   "spam": 254
+  }
+ },
+ "schema": "detector.folds/1",
+ "seed": 20261209,
+ "sha256": "8442bd7d95f7cb341c7870aff3d3b2c5e5b86671f1a569e99be4d13d9386ef7a",
+ "splitter": "sklearn StratifiedGroupKFold(shuffle=True), groups = template family"
+}

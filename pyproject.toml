@@ -11,16 +11,18 @@ dependencies = [
   "numpy>=2.0",
   "scipy>=1.13",
   "scikit-learn>=1.5",
+  "joblib>=1.4",
   "httpx>=0.27",
-  "boto3>=1.35",
+  "anthropic>=2.0",
 ]
 
 [project.optional-dependencies]
-transformer = ["torch>=2.2", "transformers>=4.44"]
+transformer = ["torch>=2.2", "transformers>=5.0"]
+bedrock = ["boto3>=1.35"]
 test = ["pytest>=8"]
 
 [tool.setuptools]
-packages = ["detector"]
+packages = ["detector", "detector.facts", "detector.llm", "detector.models"]
 
 [tool.pytest.ini_options]
 testpaths = ["detector/tests"]

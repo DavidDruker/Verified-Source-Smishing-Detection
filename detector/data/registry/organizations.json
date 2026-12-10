@@ -1,0 +1,264 @@
+{
+  "schema": "detector.registry.organizations/1",
+  "provenance": {
+    "seed": "smishsentinel data/organizations.json (the author's earlier project); one reviewed domain per organisation",
+    "seed_sha256": "c16f9928cf74c1d70493c6d6380a9770f0f8edad032887c3a35f55e7f895788f",
+    "affiliated_domains_unreviewed": "added on 2026-12-09 from general knowledge, NOT reviewed against an official source. They never make a message official; they only stop the look-alike and sent-elsewhere rules from flagging them.",
+    "official_senders": "empty: no official short codes or sender IDs have been reviewed, so a known sender can never be confirmed and rule 1 stays silent when a sender is known."
+  },
+  "organizations": [
+    {
+      "canonical_name": "Canada Post",
+      "aliases": [
+        "Canada Post Corporation",
+        "Postes Canada",
+        "CanadaPost"
+      ],
+      "official_domains": [
+        "canadapost-postescanada.ca"
+      ],
+      "affiliated_domains_unreviewed": [
+        "canadapost.ca",
+        "postescanada.ca"
+      ],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "Canada Revenue Agency",
+      "aliases": [
+        "CRA",
+        "Revenu Canada",
+        "Canada Revenue"
+      ],
+      "official_domains": [
+        "canada.ca"
+      ],
+      "affiliated_domains_unreviewed": [
+        "gc.ca",
+        "cra-arc.gc.ca"
+      ],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "RBC Royal Bank",
+      "aliases": [
+        "RBC",
+        "Royal Bank of Canada",
+        "Royal Bank"
+      ],
+      "official_domains": [
+        "rbc.com"
+      ],
+      "affiliated_domains_unreviewed": [
+        "rbcroyalbank.com",
+        "rbcdirectinvesting.com"
+      ],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "TD Bank",
+      "aliases": [
+        "TD",
+        "TD Canada Trust",
+        "Toronto-Dominion Bank"
+      ],
+      "official_domains": [
+        "td.com"
+      ],
+      "affiliated_domains_unreviewed": [
+        "tdbank.com",
+        "tdcanadatrust.com"
+      ],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "Amazon",
+      "aliases": [
+        "Amazon.com",
+        "Amazon Inc"
+      ],
+      "official_domains": [
+        "amazon.com"
+      ],
+      "affiliated_domains_unreviewed": [
+        "amazon.ca",
+        "amazon.co.uk",
+        "amazon.in",
+        "amazon.de",
+        "amzn.to",
+        "amzn.com",
+        "a.co"
+      ],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "UPS",
+      "aliases": [
+        "United Parcel Service"
+      ],
+      "official_domains": [
+        "ups.com"
+      ],
+      "affiliated_domains_unreviewed": [],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "FedEx",
+      "aliases": [
+        "Federal Express"
+      ],
+      "official_domains": [
+        "fedex.com"
+      ],
+      "affiliated_domains_unreviewed": [],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "Purolator",
+      "aliases": [
+        "Purolator Inc"
+      ],
+      "official_domains": [
+        "purolator.com"
+      ],
+      "affiliated_domains_unreviewed": [],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "Rogers",
+      "aliases": [
+        "Rogers Communications",
+        "Rogers Wireless"
+      ],
+      "official_domains": [
+        "rogers.com"
+      ],
+      "affiliated_domains_unreviewed": [],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "Bell Canada",
+      "aliases": [
+        "Bell",
+        "Bell Mobility"
+      ],
+      "official_domains": [
+        "bell.ca"
+      ],
+      "affiliated_domains_unreviewed": [],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "Telus",
+      "aliases": [
+        "TELUS Communications",
+        "Telus Mobility"
+      ],
+      "official_domains": [
+        "telus.com"
+      ],
+      "affiliated_domains_unreviewed": [],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "Interac",
+      "aliases": [
+        "Interac e-Transfer",
+        "Interac Corp"
+      ],
+      "official_domains": [
+        "interac.ca"
+      ],
+      "affiliated_domains_unreviewed": [],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "PayPal",
+      "aliases": [
+        "Pay Pal"
+      ],
+      "official_domains": [
+        "paypal.com"
+      ],
+      "affiliated_domains_unreviewed": [
+        "paypal.me"
+      ],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "Apple",
+      "aliases": [
+        "Apple Inc",
+        "Apple ID"
+      ],
+      "official_domains": [
+        "apple.com"
+      ],
+      "affiliated_domains_unreviewed": [
+        "icloud.com",
+        "apple.co",
+        "itunes.com"
+      ],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "Microsoft",
+      "aliases": [
+        "Microsoft Corporation",
+        "MSFT"
+      ],
+      "official_domains": [
+        "microsoft.com"
+      ],
+      "affiliated_domains_unreviewed": [
+        "live.com",
+        "office.com",
+        "outlook.com",
+        "aka.ms",
+        "microsoftonline.com"
+      ],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "Netflix",
+      "aliases": [
+        "Netflix Pte. Ltd.",
+        "Netflix Inc"
+      ],
+      "official_domains": [
+        "netflix.com"
+      ],
+      "affiliated_domains_unreviewed": [],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "Internal Revenue Service",
+      "aliases": [
+        "IRS",
+        "I.R.S",
+        "U.S. Internal Revenue Service"
+      ],
+      "official_domains": [
+        "irs.gov"
+      ],
+      "affiliated_domains_unreviewed": [],
+      "official_senders": []
+    },
+    {
+      "canonical_name": "United States Postal Service",
+      "aliases": [
+        "USPS",
+        "U.S.P.S",
+        "US Postal Service",
+        "USPS (US Postal Service)"
+      ],
+      "official_domains": [
+        "usps.com"
+      ],
+      "affiliated_domains_unreviewed": [
+        "usps.gov"
+      ],
+      "official_senders": []
+    }
+  ]
+}

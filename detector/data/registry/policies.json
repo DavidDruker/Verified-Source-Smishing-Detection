@@ -1,0 +1,81 @@
+{
+  "schema": "detector.registry.policies/1",
+  "provenance": {
+    "seed": "smishsentinel data/policies.json, reviewed 2026-09-05 with a 30-day window (expired 2026-10-05)",
+    "seed_sha256": "c39518957425c1d7b5c3fcc920f20cdfeb6beb4da3f865e5306eacd0c52d85f4",
+    "prohibited_actions": "encoded by hand from the excerpt: which requested actions the organisation says it never makes by text"
+  },
+  "evaluation_as_of": "2026-12-09",
+  "policies": [
+    {
+      "id": "canada_post_sms_delivery_payment",
+      "organization": "Canada Post",
+      "channel": "sms",
+      "prohibited_actions": [
+        "pay",
+        "credentials"
+      ],
+      "excerpt": "We will never text you to request: Credit card or banking info Account login details Payments for deliveries or tracking",
+      "source_url": "https://www.canadapost-postescanada.ca/cpc/en/support/kb/company-policies/privacy-security/what-do-to-if-you-get-suspicious-email.page",
+      "seed_rule": "delivery_payment_link",
+      "seed_reviewed_at": "2026-09-05",
+      "reviewed_at": "2026-12-09",
+      "review_window_days": 30,
+      "excerpt_found_at_review": true,
+      "content_sha256": "5a68b2c466fccbed9c4c41c75ceeece02a224cb66b9ddf884e2f680529d24641",
+      "last_recheck": {
+        "date": "2026-12-09",
+        "http_status": 200,
+        "excerpt_found": true,
+        "page_text_sha256": "e0189d2822f80cc2a6379bb56a7c2af26b0d053607a98e729d8700508dbbce1a",
+        "method": "automated fetch of the official page; excerpt compared on letters and digits only"
+      }
+    },
+    {
+      "id": "netflix_sms_credential_disclosure",
+      "organization": "Netflix",
+      "channel": "sms",
+      "prohibited_actions": [
+        "credentials"
+      ],
+      "excerpt": "We'll never ask you to share your personal information in a text or email.",
+      "source_url": "https://help.netflix.com/en/node/65674",
+      "seed_rule": "credential_disclosure",
+      "seed_reviewed_at": "2026-09-05",
+      "reviewed_at": "2026-12-09",
+      "review_window_days": 30,
+      "excerpt_found_at_review": true,
+      "content_sha256": "139bfe571f0f79b8f34facb99947a53d92b8645aac42a1f88d0a92b03c4a1363",
+      "last_recheck": {
+        "date": "2026-12-09",
+        "http_status": 200,
+        "excerpt_found": true,
+        "page_text_sha256": "b6482653b4b945f0edde2b5cbac831080833c95ce5954246cfd9b9335333b0c3",
+        "method": "automated fetch of the official page; excerpt compared on letters and digits only"
+      }
+    },
+    {
+      "id": "irs_sms_credential_disclosure",
+      "organization": "Internal Revenue Service",
+      "channel": "sms",
+      "prohibited_actions": [
+        "credentials"
+      ],
+      "excerpt": "The IRS does not send emails or text messages asking for personal, financial information or account numbers.",
+      "source_url": "https://www.irs.gov/newsroom/irs-warns-taxpayers-to-stay-vigilant-as-texting-scams-surge",
+      "seed_rule": "credential_disclosure",
+      "seed_reviewed_at": "2026-09-05",
+      "reviewed_at": "2026-12-09",
+      "review_window_days": 30,
+      "excerpt_found_at_review": true,
+      "content_sha256": "d6c269cc2af92cc68d2ea63574cf883f463eb855637bb8bbcce7340b2ea9f00b",
+      "last_recheck": {
+        "date": "2026-12-09",
+        "http_status": 200,
+        "excerpt_found": true,
+        "page_text_sha256": "648cef7b133499392eaf97a16fc19c6fb3b29afb835c61dadbe571f5f98689ed",
+        "method": "automated fetch of the official page; excerpt compared on letters and digits only"
+      }
+    }
+  ]
+}

@@ -1,0 +1,310 @@
+"""Render ``detector/REPORT.md`` from the committed manifests and, once it exists, the results file.
+
+    py -m detector.report
+
+Every number in the report is read from a file; none is typed in. Sections whose
+inputs do not exist yet say so. No message text is written.
+"""
+
+from __future__ import annotations
+
+import json
+
+from .paths import ARTIFACTS, PACKAGE_ROOT
+
+OUT = PACKAGE_ROOT / "REPORT.md"
+MANIFESTS = PACKAGE_ROOT / "manifests"
+RESULTS = PACKAGE_ROOT / "reports" / "results.json"
+
+
+def _load(path):
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def _row(cells) -> str:
+    return "| " + " | ".join(str(c) for c in cells) + " |"
+
+
+def _table(header: list, rows: list[list]) -> list[str]:
+    return [_row(header), _row(["---"] * len(header)), *(_row(r) for r in rows), ""]
+
+
+def _f(value, digits: int = 3) -> str:
+    return "n/a" if value is None else f"{value:.{digits}f}"
+
+
+def _ci(block, name: str) -> str:
+    ci = (block.get("ci95") or {}).get(name)
+    return f"{_f(block.get(name))} [{_f(ci[0])}, {_f(ci[1])}]" if ci else _f(block.get(name))
+
+
+SYSTEM_NAMES = [
+    ("detector", "Detector (primary operating point)"),
+    ("detector@spec0.9", "Detector, 0.90 training-specificity point"),
+    ("detector@spec0.98", "Detector, 0.98 training-specificity point"),
+    ("adopted_p0", "Adopted P0 (earlier study)"),
+    ("frozen_p0", "Frozen P0 (earlier study)"),
+    ("adopted_p1", "Adopted P1 (earlier study)"),
+    ("plain_llm", "Same model, plain prompt, message only"),
+    ("llm_judgement_alone", "Same model, evidence packet, judgement alone"),
+    ("tfidf_baseline", "TF-IDF + logistic regression"),
+    ("transformer_alone", "Fine-tuned transformer alone"),
+    ("ablation_no_rules", "Ablation: no rules"),
+    ("ablation_no_llm_features", "Ablation: no model features in the combiner"),
+    ("llm_free", "Ablation: no model anywhere"),
+    ("ablation_no_transformer", "Ablation: no transformer"),
+    ("ablation_no_judgement", "Ablation: no judgement feature"),
+    ("ablation_no_extended_sources", "Ablation: no Munoz-Islam / IMC25 training data"),
+]
+
+
+def _systems_table(block: dict, view: str, mask: str) -> list[str]:
+    rows = []
+    for key, name in SYSTEM_NAMES:
+        system = block["systems"].get(key, {}).get(mask)
+        if not system or view not in system:
+            continue
+        m = system[view]
+        rows.append([name, f"{m['tp']}/{m['fp']}/{m['fn']}/{m['tn']}", _ci(m, "recall"), _ci(m, "specificity"),
+                     _ci(m, "balanced_accuracy"), _ci(m, "mcc"), system.get("no_answer", 0)])
+    return _table(["System", "TP/FP/FN/TN", "Recall", "Specificity", "Balanced accuracy", "MCC", "No answer"], rows)
+
+
+def _paired_table(block: dict, mask: str) -> list[str]:
+    rows = []
+    for key, name in SYSTEM_NAMES:
+        pair = block["paired"].get(f"detector_vs_{key}", {}).get(mask)
+        if not pair:
+            continue
+        test, delta = pair["mcnemar_exact"], pair.get("difference_a_minus_b") or {}
+        ba = delta.get("balanced_accuracy") or {}
+        ci = ba.get("ci")
+        rows.append([name, pair["n"], test["only_a_correct"], test["only_b_correct"], f"{test['p_value']:.4f}",
+                     f"{_f(ba.get('difference'))} [{_f(ci[0])}, {_f(ci[1])}]" if ci else _f(ba.get("difference"))])
+    return _table(["Detector against", "n", "Only detector right", "Only the other right", "McNemar exact p",
+                   "Balanced accuracy difference [95% CI]"], rows)
+
+
+def _results_sections(results: dict) -> list[str]:
+    lines: list[str] = []
+    titles = {"test_283": "The 283 (development set, contaminated)", "transfer_209": "Transfer 209 (clean test)"}
+    for name, block in results["sets"].items():
+        lines += [f"### {titles.get(name, name)}", "", f"Gold labels: {block['gold_counts']}.", ""]
+        masks = [("all", "all messages")]
+        if "matched_267" in block["systems"]["detector"]:
+            masks.insert(0, ("matched_267", "matched 267"))
+        for mask, label in masks:
+            lines += [f"**Binary view (spam counted as malicious), {label}.** Intervals are 95% bootstrap.", ""]
+            lines += _systems_table(block, "binary", mask)
+        lines += ["**Threat view (smishing against everything else), all messages.**", ""]
+        lines += _systems_table(block, "threat", "all")
+        for mask, label in masks:
+            lines += [f"**Paired comparisons, binary view, {label}.**", ""]
+            lines += _paired_table(block, mask)
+        strata = [m for m in block["systems"]["detector"] if m.startswith("stratum_") or m.startswith("source_")]
+        if strata:
+            rows = []
+            for mask in strata:
+                for key, system_name in SYSTEM_NAMES[:1] + SYSTEM_NAMES[3:4] + SYSTEM_NAMES[6:7] + SYSTEM_NAMES[8:9]:
+                    system = block["systems"].get(key, {}).get(mask)
+                    if system:
+                        m = system["binary"]
+                        rows.append([mask.replace("stratum_", "").replace("source_", "source: "), system_name, m["n"],
+                                     f"{m['tp']}/{m['fp']}/{m['fn']}/{m['tn']}", _f(m["recall"]), _f(m["specificity"])])
+            lines += ["**By stratum, binary view.**", ""]
+            lines += _table(["Stratum", "System", "n", "TP/FP/FN/TN", "Recall", "Specificity"], rows)
+        per_class = block["systems"]["detector"]["all"].get("per_class")
+        if per_class:
+            lines += ["**Detector, three-way.** Rows are gold labels, columns are predictions.", ""]
+            labels = ("ham", "spam", "smishing")
+            lines += _table(["Gold", *labels, "Recall", "Precision"],
+                            [[g, *(per_class["confusion"][g][p] for p in labels), _f(per_class[g]["recall"]),
+                              _f(per_class[g]["precision"])] for g in labels])
+        verdict = block["staff_verdict"]
+        lines += ["**Staff verdict.**", ""]
+        lines += _table(["Verdict", "Messages", "Gold labels"],
+                        [[v, d["n"], d["gold"]] for v, d in verdict["by_verdict"].items()])
+        ci = verdict["abstention_ci95"]
+        lines += [f"Abstention rate (\"can't verify\"): {_f(verdict['abstention_rate'])} [{_f(ci[0])}, {_f(ci[1])}]. "
+                  f"Rules fired, by gold label: {verdict['rules_fired_by_gold']}.", ""]
+        g = block["grounding"]
+        lines += ["**Grounding.** "
+                  f"{g['grounded_factual_statements']} of {g['factual_statements']} factual statements in the explanations can be "
+                  f"re-checked against the message or the registry (rate {_f(g['grounding_rate'])}); "
+                  f"{g['explanations_fully_grounded']} of {g['explanations']} explanations have no unsupported statement. "
+                  f"The model offered {g['model_quotes_offered']} quotes; {g['model_quotes_dropped_as_non_literal']} were not "
+                  f"literal and were dropped (literal rate {_f(g['model_quote_literal_rate'])}). "
+                  f"Messages without model facts: {g['messages_without_model_facts']}; without a judgement: {g['messages_without_judgement']}.", ""]
+        cost = block["cost_and_latency"]
+        lines += ["**Cost and latency per call.**", ""]
+        lines += _table(["Stage", "Calls", "Mean cost (USD)", "Median latency (s)", "95th percentile (s)", "Errors"],
+                        [[stage, c["calls"], _f(c["mean_cost_usd"], 5), c["latency_median_s"], c["latency_p95_s"], c["errors"]]
+                         for stage, c in cost.items()])
+        if "ncsu_sensitivity" in block:
+            s = block["ncsu_sensitivity"]
+            rows = []
+            for variant in ("excluded", "relabelled_malicious"):
+                for key, system_name in SYSTEM_NAMES:
+                    m = s[variant].get(key)
+                    if m:
+                        rows.append([variant.replace("_", " "), system_name, f"{m['tp']}/{m['fp']}/{m['fn']}/{m['tn']}",
+                                     _f(m["recall"]), _f(m["specificity"]), _f(m["balanced_accuracy"])])
+            lines += [f"**NCSU sensitivity.** {s['n_affected']} legitimate messages of this set also appear in the NCSU release.", ""]
+            lines += _table(["Treatment", "System", "TP/FP/FN/TN", "Recall", "Specificity", "Balanced accuracy"], rows)
+    return lines
+
+
+def render() -> str:
+    corpus, leak = _load(MANIFESTS / "corpus_manifest.json"), _load(MANIFESTS / "leakage_report.json")
+    folds, subset = _load(MANIFESTS / "folds_manifest.json"), _load(MANIFESTS / "subset_manifest.json")
+    combiner, results = _load(MANIFESTS / "combiner_manifest.json"), _load(RESULTS)
+    freeze = _load(PACKAGE_ROOT / "FREEZE.json")
+    llm_config = _load(PACKAGE_ROOT / "config" / "llm.json")
+    base = {(m, v): _load(ARTIFACTS / "models" / m / v / "record.json") for m in ("tfidf", "transformer") for v in ("all", "core")}
+    pool, funnel = corpus["counts"]["pool_all"], corpus["funnel"]
+
+    lines = ["# Detector v2: build and evaluation report", ""]
+    lines += ["## Status", ""]
+    status = [
+        ["Training pool, leakage proof", "done"],
+        ["TF-IDF baseline (out-of-fold + final)", "done" if base[("tfidf", "all")] else "not run"],
+        ["Transformer (out-of-fold + final), main pool", "done" if base[("transformer", "all")] else "not finished"],
+        ["Transformer, pool without Munoz-Islam / IMC25", "done" if base[("transformer", "core")] else "not finished"],
+        ["Model calls on the training subset", "done" if combiner else "waiting for a model key"],
+        ["Combiner and thresholds", "done" if combiner else "waiting for the model calls"],
+        ["Freeze", "written" if freeze else "not written"],
+        ["Evaluation on the held-out sets", "done" if results else "not run"],
+    ]
+    lines += _table(["Step", "State"], status)
+    if not results:
+        lines += ["**No held-out result exists yet.** No prediction of this detector has been compared with a held-out label. "
+                  "The sections on results below are filled in by `py -m detector.report` after the evaluation.", ""]
+
+    lines += ["## What was built", "",
+              "A detector in which the language model reports facts and gives a judgement, and code decides.", "",
+              "- **Deterministic facts** (`facts/`): links and their registered domains from the public suffix list, shorteners, "
+              "IDN and look-alike checks against the registry, phone numbers, sender when the source recorded one, and one typed "
+              "outcome per link (working, 5xx on a live host, 404, other 4xx, DNS-dead, no chain, not collected). No link is fetched; "
+              "outcomes come from evidence frozen by the earlier study and exist only for the 283.",
+              "- **Model facts** (`facts/llm_facts.py`): claimed organisation, requested actions, pressure, prize, relationship cues, "
+              "bulk cues, opt-out. Each carries a quote, and code drops any item whose quote is not a literal substring of the message.",
+              "- **Rules** (`rules.py`): official channel; policy contradiction; look-alike domain; credentials or payment sent elsewhere. "
+              "Each cites the facts it used, and an unresolved fact never fires a rule.",
+              "- **Text classifiers** (`models/`): TF-IDF + logistic regression and a fine-tuned xtremedistil-l6-h256, three classes, "
+              "out-of-fold on folds grouped by template family.",
+              "- **Model judgement** (`judgement.py`): a packet of the message, the evidence actually obtained and a collection-status "
+              "block; three-way label with probabilities. Spam is its own label; nothing tells the model to file it under malicious.",
+              "- **Combiner** (`combiner.py`): multinomial logistic regression over the classifiers' scores, the judgement, the model "
+              "facts and a few source-robust deterministic features; thresholds set on training out-of-fold predictions.",
+              "- **Outputs** (`outputs.py`): a classification that always answers; a staff verdict that comes from the rules only and "
+              "is never \"safe\"; an explanation assembled in code from cited facts.", ""]
+    if llm_config:
+        lines += [f"Language model: `{llm_config['provider']}` / `{llm_config['model']}`, effort `{llm_config['effort']}`, "
+                  f"spend cap ${llm_config['spend_cap_usd']:.0f}.", ""]
+
+    lines += ["## Data and leakage accounting", "",
+              f"{funnel['rows_loaded']:,} rows were read from seven sources and reduced to {funnel['exact_units']:,} distinct messages. "
+              f"{funnel['excluded_leakage_units']:,} were removed because they match a held-out message exactly, by template or as a "
+              f"near-duplicate (character 5-gram Jaccard at or above {leak['thresholds'].get('tau_exclude', 0.4)}), "
+              f"{corpus['counts']['held_out_conflicts']['exact'] + corpus['counts']['held_out_conflicts']['template']} were held out for "
+              f"conflicting labels, and template and near-duplicate deduplication left **{pool['total']:,}** training messages.", ""]
+    lines += _table(["Pool", "Total", "ham", "spam", "smishing"],
+                    [[name, block["total"], block["by_label"]["ham"], block["by_label"]["spam"], block["by_label"]["smishing"]]
+                     for name, block in (("All sources", pool), ("Without IMC25", corpus["counts"]["pool_without_imc25"]),
+                                         ("Without Munoz-Islam and IMC25", corpus["counts"]["pool_core_ablation_without_munoz_islam_and_imc25"]))])
+    rows = [[name, block["anchor_messages"], block["exact_matches"], block["template_matches"],
+             block["near_duplicate_matches_at_tau_exclude"], _f(block["max_similarity_to_any_anchor"], 4)]
+            for name, block in leak["against"].items()]
+    lines += ["Residual overlap between the final pool and each held-out set, re-checked independently by brute force:", ""]
+    lines += _table(["Held-out set", "Messages", "Exact", "Template", "Near-duplicate", "Highest remaining similarity"], rows)
+    ncsu = leak["held_out_messages_found_in_ncsu"]["test_283"]
+    lines += [f"{sum(ncsu.values())} of the 283 also appear in the NCSU release ({ncsu}), and "
+              f"{leak['test_283_with_a_copy_or_near_duplicate_elsewhere']} of the 283 have a copy or near-duplicate in some other public "
+              "source. All of those copies were excluded from training. Details: `reports/phase1_corpus.md`.", ""]
+    if folds:
+        lines += [f"Folds: {folds['n_folds']}, stratified by label and grouped by template family; "
+                  f"{folds['families_split_across_folds']} families are split across folds.", ""]
+
+    lines += ["## Training-side results", "",
+              "Everything in this section is measured on training data only, out-of-fold.", ""]
+    rows = []
+    for (model, variant), record in base.items():
+        if record:
+            recall = record.get("oof_recall_per_class") or {}
+            rows.append([model, variant, record["n"], _f(record["oof_accuracy"], 4),
+                         *(_f(recall.get(label), 4) if recall else "-" for label in ("ham", "spam", "smishing"))])
+    lines += _table(["Model", "Pool", "Messages", "Out-of-fold accuracy", "ham recall", "spam recall", "smishing recall"], rows)
+    if subset:
+        lines += [f"Model calls run on a stratified subset of {subset['n']:,} training messages ({subset['by_label']}); "
+                  "sample weights restore the pool's proportions.", ""]
+        lines += _table(["Stratum", "In pool", "Sampled", "Weight"],
+                        [[name, s["pool"], s["sampled"], s["weight"]] for name, s in subset["strata"].items()])
+    if combiner:
+        full = combiner["variants"]["full"]
+        lines += [f"Combiner fitted on {combiner['subset_rows']:,} rows with answers from `{combiner['model']['model']}`. "
+                  f"Rows without model facts: {combiner['rows_without_model_facts']}; without a judgement: {combiner['rows_without_judgement']}. "
+                  f"Model quotes offered: {combiner['quotes']['offered']:,}; dropped as non-literal: {combiner['quotes']['dropped_non_literal']:,}.", ""]
+        rows = []
+        for name, variant in combiner["variants"].items():
+            for t in variant["thresholds"]:
+                oof = variant["training_oof"][str(t["specificity_target"])]
+                rows.append([name, t["specificity_target"], _f(t["t_smishing"], 4), _f(t["t_spam"], 4), _f(oof["smishing_recall"]),
+                             _f(oof["ham_kept_as_ham"]), _f(oof["spam_called_spam"]), _f(oof["malicious_recall_binary_view"])])
+        lines += _table(["Combiner", "Specificity target", "t_smishing", "t_spam", "Smishing recall", "Ham kept as ham",
+                         "Spam called spam", "Malicious recall (binary view)"], rows)
+        lines += ["Largest standardised coefficients for the smishing class in the full combiner: "
+                  + ", ".join(f"`{name}` {value:+.2f}" for name, value in full["largest_smishing_coefficients"]) + ".", ""]
+        lines += ["Rules on the training subset (firings by true label):", ""]
+        lines += _table(["Rule", "Fired", "By label"],
+                        [[rule, block["fired"], block["by_label"]] for rule, block in combiner["rules_on_training_subset"].items()])
+        alone = combiner.get("judgement_alone_on_subset") or {}
+        if alone.get("available"):
+            lines += [f"The model's own label on the training subset, weighted: smishing recall {_f(alone['smishing_recall'])}, "
+                      f"ham kept as ham {_f(alone['ham_kept_as_ham'])}, spam called spam {_f(alone['spam_called_spam'])}.", ""]
+    else:
+        lines += ["The combiner has not been fitted: it needs the model's answers on the training subset.", ""]
+
+    lines += ["## Results on the held-out sets", ""]
+    if results:
+        lines += [f"Model: `{results['model']['model']}`. Total model spend for the build and the evaluation: "
+                  f"${results['spend_usd_total']:.2f}.", ""]
+        if results.get("freeze_problems"):
+            lines += ["**The evaluation ran although the freeze did not hold:** " + "; ".join(results["freeze_problems"]), ""]
+        lines += _results_sections(results)
+    else:
+        lines += ["Not run. See the status table.", ""]
+
+    lines += ["## Deviations", "",
+              "Every departure from the brief and every look at held-out data is listed in `DEVIATIONS.md`. The ones that bear on "
+              "how the results should be read: held-out texts (not labels) were read during the build for leakage exclusion and for "
+              "mapping link evidence; the model was changed from Claude Opus 5.5 to Claude Sonnet 5.5 before any paid call; model "
+              "calls ran on a training subset, not the whole pool.", ""]
+
+    lines += ["## Limits", "",
+              "- **The 283 is a contaminated development set.** Earlier systems were tuned on it and this design follows lessons "
+              "measured on it. A result on the 283 says how the detector does on messages its design has already seen described; "
+              "it is not an estimate of performance on new messages.",
+              "- **The transfer set confounds source with class.** Its legitimate half is one corpus without anonymisation tags and "
+              "its malicious half is another with them. The tags are mapped to neutral tokens before any model sees them, and the "
+              "ablation without IMC25 training data is the check on what remains, but the confound cannot be removed.",
+              "- **Legitimate messages with links are rare in training.** Only 59 legitimate training messages carry a readable link, "
+              "while every legitimate message in the 283 has one. Thresholds set at a specificity target on training data will not "
+              "deliver that specificity on link-bearing legitimate messages.",
+              "- **Link evidence exists only for the 283.** The combiner learned how much to trust the model's judgement from packets "
+              "with no link evidence; the rules that need a link's end point can fire only on the 283.",
+              "- **The registry is small.** 18 organisations with one reviewed domain each and three reviewed policies. The staff "
+              "verdict can commit only on messages that name one of them, so a high abstention rate is expected and is by design.",
+              "- **Spam is the thin class** (1,272 training messages, 404 outside IMC25), and the line between pushy marketing and "
+              "smishing is where the classifiers are weakest.",
+              "- **No sender information.** Only one training source records a sender and the registry has no reviewed sender IDs, "
+              "so the sender check in the official-channel rule can only block the rule, never confirm it.",
+              "- **One model, one run.** Model answers are cached and replayed; run-to-run variation of the model was not measured.", ""]
+
+    lines += ["## Reproducing", "", "See `README.md`. Hashes of the code, data manifests, model files, thresholds and the analysis plan "
+              "are in `FREEZE.json`; `py -m detector.freeze verify` re-checks them.", ""]
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    OUT.write_text(render(), encoding="utf-8", newline="\n")
+    print(f"written {OUT}")

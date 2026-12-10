@@ -23,6 +23,7 @@ from . import features as features_mod
 from . import folds as folds_mod
 from . import llm_run
 from . import registry as registry_mod
+from . import setkey
 from . import subset as subset_mod
 from .corpus import load_pool
 from .llm import base as llm_base
@@ -208,6 +209,8 @@ def main() -> None:
     p = sub.add_parser("check-key")
     p.set_defaults(run=cmd_check_key)
     args = parser.parse_args()
+    if setkey.use_stored_key():
+        print("using the API key saved for this Windows user (newer than the one this terminal started with)")
     args.run(args)
 
 

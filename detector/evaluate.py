@@ -320,4 +320,7 @@ if __name__ == "__main__":
     parser.add_argument("--allow-drift", action="store_true", help="run although the freeze no longer matches (recorded in the results)")
     parser.add_argument("--rehearsal", action="store_true",
                         help="dry run on training messages with the offline stand-in model: no held-out data, no paid call")
+    from . import setkey
+
+    setkey.use_stored_key()
     run(parser.parse_args())

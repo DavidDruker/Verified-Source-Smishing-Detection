@@ -931,6 +931,40 @@ class OpenAIProviderTests(unittest.TestCase):
         self.assertEqual(seen, [])
 
 
+class KeyEntryTests(unittest.TestCase):
+    def test_paste_is_cleaned_and_checked(self):
+        from detector import setkey
+
+        self.assertEqual(setkey.clean('  "abc123"  ' + chr(10)), "abc123")
+        self.assertEqual(setkey.problem(""), "nothing was entered")
+        self.assertIn("cut in two", setkey.problem("abcdefghijklmnop qrstuvwxyz"))
+        self.assertIn("too short", setkey.problem("abc"))
+        self.assertEqual(setkey.problem("x" * 40), "")
+
+    def test_stored_key_replaces_a_stale_one(self):
+        from detector import setkey
+
+        with mock.patch.object(setkey.llm_base, "load_config", lambda: {"provider": "openai"}), \
+                mock.patch.object(setkey, "stored_user_value", lambda name: "new-value"), \
+                mock.patch.dict("os.environ", {"OPENAI_API_KEY": "old-value"}):
+            import os
+
+            self.assertEqual(setkey.use_stored_key(), "OPENAI_API_KEY")
+            self.assertEqual(os.environ["OPENAI_API_KEY"], "new-value")
+            self.assertEqual(setkey.use_stored_key(), "")  # already in use
+
+    def test_no_stored_key_leaves_the_environment_alone(self):
+        from detector import setkey
+
+        with mock.patch.object(setkey.llm_base, "load_config", lambda: {"provider": "openai"}), \
+                mock.patch.object(setkey, "stored_user_value", lambda name: ""), \
+                mock.patch.dict("os.environ", {"OPENAI_API_KEY": "from-the-terminal"}):
+            import os
+
+            self.assertEqual(setkey.use_stored_key(), "")
+            self.assertEqual(os.environ["OPENAI_API_KEY"], "from-the-terminal")
+
+
 def folds_index(label: str) -> int:
     from detector import folds
 

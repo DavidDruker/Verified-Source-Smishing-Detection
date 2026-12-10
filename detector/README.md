@@ -65,9 +65,11 @@ py -m detector.models.transformer --variant both    several hours on a laptop CP
 py -m detector.subset
 ```
 
-Then, with a model key in the environment (see `config/llm.json`):
+Then store the model key (see `config/llm.json` for the provider). `py -m detector.setkey` asks for it with
+hidden input, saves it as your user environment variable and checks it with the provider for free:
 
 ```
+py -m detector.setkey                               enter the API key (hidden), save it, check it
 py -m detector.pipeline status
 py -m detector.pipeline check-key                   free: is the key accepted, can it use the model
 py -m detector.pipeline llm-train --limit 20        pilot: 40 paid calls, prints the projected cost

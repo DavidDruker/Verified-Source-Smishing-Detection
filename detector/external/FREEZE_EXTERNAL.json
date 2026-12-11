@@ -1,0 +1,20 @@
+{
+ "code": {
+  "external/__init__.py": "2727bf0be5701d9aeca6add6c493c74b748b7d2096d2a6d6aa1f60b953d95f71",
+  "external/build.py": "b47db2695f2e007bbe46d6f7f166ebcf1bfcb4343732857ac2a29202c9c10cd5",
+  "external/freeze.py": "80ea671e749140e74fd6bcc4ec1a7df7e82c7bd6681cf76e47b9db6a36547bd0",
+  "external/ingest.py": "d2b6ea1c2aa32ffecfb659c2b5ae122c14061de006576819f89f5237f4f677a3",
+  "external/run.py": "599a5092ef25bbacd389de5d294ba4048217bc5f6390ec2d1d8fdf4063e4cf20",
+  "external/xls.py": "c8b9fb7f6753c24af335568bc664718851947b3ca789b859334ab7bd6aee2293"
+ },
+ "files": {
+  "external/PLAN.md": "2f95c2be3348b4c18257ef95e449f063488492001deaafa13a1e95c5ec884683",
+  "manifests/external_manifest.json": "fd2c3c615d38a03f97c01306c88d89ada37676ef77bb6d5cc60634af516063d2"
+ },
+ "frozen_at_utc": "2026-12-11T04:46:50Z",
+ "git_commit_before_freeze": "62e09affdd94543a8ac23c2a2e1a485b1ea73a07",
+ "sample_sha256": "a91e2bf20fb8d2d6606f49085aa73b78ff92964dff4de1852b9bbd5077055971",
+ "schema": "detector.freeze_external/1",
+ "v31_freeze_intact": true,
+ "v31_freeze_sha256": "728c3a056edbe5b01be7668f9785760ee6becc9a603773dcd15733b7d479add2"
+}

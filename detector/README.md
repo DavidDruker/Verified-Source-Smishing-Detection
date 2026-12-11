@@ -50,6 +50,7 @@ message
 | `report.py`, `REPORT.md` | The report, rendered from manifests and results |
 | `manifests/`, `reports/` | Hashes, counts and aggregate results. No message text |
 | `v3/` | Development after the evaluation: a decision layer in which the judgement decides (`policy.py`), a single-message check with both model calls side by side (`check.py`), and a no-cost re-score on cached answers (`devscore.py`). Then the investigation of the IMC25 misreading (`investigate.py`), v3.1's doubt rule and its bar (`signals.py`, `bar.py`, `v31.json`), and the confirmation run on fresh messages (`fresh.py`, `confirm.py`, `CONFIRMATION_PLAN.md`, `freeze_v31.py`, `FREEZE_V31.json`). Not covered by the v2 freeze |
+| `external/` | A test of v3.1 on messages from outside every source used so far: three public files found online and the gateway smishing file (`ingest.py`, `xls.py`, `build.py`), with its own plan, freeze and paid pass (`PLAN.md`, `freeze.py`, `FREEZE_EXTERNAL.json`, `run.py`). Covered by neither earlier freeze |
 | `DEVIATIONS.md` | Every departure from the brief and every look at held-out data |
 | `artifacts/` | **Gitignored.** Data, text, caches, model files, per-message outputs |
 
@@ -115,6 +116,20 @@ py -m detector.v3.confirm --analyse                 no model call; recomputes th
 ```
 
 The confirmation run's messages, bar and pass marks are fixed in `v3/CONFIRMATION_PLAN.md` before it runs.
+
+The external test scores v3.1, unchanged, on legitimate messages with links from three public files and on gateway smishing.
+The three files are downloaded by hand into `artifacts/external/` (names, origins and hashes are in `external/ingest.py`).
+
+```
+py -m detector.external.ingest                      no model call; checks the downloads against their hashes and normalises them
+py -m detector.external.build                       no model call; selects, screens against everything used before, draws the sample
+py -m detector.external.run --dry                   no model call; counts the calls and estimates the cost
+py -m detector.external.freeze verify               checks that nothing moved since the external-test freeze
+py -m detector.external.run --run                   the paid pass; runs once, held to the approved amount
+py -m detector.external.run --analyse               no model call; recomputes the result from the cache
+```
+
+Its messages, systems and pass marks are fixed in `external/PLAN.md` before it runs.
 
 A model run stops by itself after 12 failed calls in a row (a bad key, a rejected request, a model
 the account cannot use), so a broken setup cannot work through thousands of requests.

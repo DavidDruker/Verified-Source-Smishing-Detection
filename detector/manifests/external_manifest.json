@@ -1,0 +1,147 @@
+{
+ "files": {
+  "exais": {
+   "file": "ExAIS_SMS_Spam_Dataset.zip",
+   "licence": "none stated",
+   "origin": "https://github.com/AbayomiAlli/SMS-Spam-Dataset",
+   "sha256": "5911f5bb8ec6a6bf29068de1a44f27cad660d2334a446f2e3cf11220d8bdf222"
+  },
+  "hf_sample10k": {
+   "file": "sample_10k.csv",
+   "licence": "MIT",
+   "origin": "https://huggingface.co/datasets/gandharvbakshi/SMS-dataset-sample-10k",
+   "sha256": "e5133915120cac8adb2cb5baff0ec9c96658fab961d943c32e11d757d0f222d9"
+  },
+  "ncsu": {
+   "file": "phishing_messages.csv",
+   "licence": "MIT",
+   "origin": "https://github.com/wspr-ncsu/sms-phishing (already on disk)",
+   "sha256": "099723d386d6a7ba7355354bc9fea5a6e5ad9345bdf7b40dff1efb71044f31fb"
+  },
+  "revised_indian": {
+   "file": "revisedindiandataset.xls",
+   "licence": "none stated",
+   "origin": "https://github.com/shshnk158/Multilingual-SMS-spam-detection-using-RNN (Resources/)",
+   "sha256": "a376aa19325035b77929b63f2acc551a825b12b061f814dfefd531ac8f061b63"
+  }
+ },
+ "messages": 664,
+ "model_calls_planned": {
+  "facts": 664,
+  "judgement": 664,
+  "judgement_repeat": 200,
+  "total": 1528
+ },
+ "repeat_judgement_messages": 200,
+ "rules": {
+  "english": "at least 97% ASCII characters and two different common English function words",
+  "exclusion": "same message, same template, or Jaccard >= 0.4 on 5-grams of the template, against every training-source row, the 283, the transfer 209 and the reviewer-dropped candidates",
+  "family": "single linkage at Jaccard >= 0.4; one message per family; a family with two labels is dropped",
+  "readable_link": "the detector's link finder reports a link it is confident about"
+ },
+ "sample_sha256": "a91e2bf20fb8d2d6606f49085aa73b78ff92964dff4de1852b9bbd5077055971",
+ "schema": "detector.external_sample/1",
+ "seed": 20261210,
+ "strata": {
+  "legit/exais": {
+   "by_source_rule": 1044,
+   "distinct_texts": 23,
+   "dropped_as_used_before": {},
+   "eligible_families": 19,
+   "eligible_messages": 23,
+   "gold": "ham",
+   "in_english": 893,
+   "sampled": 19,
+   "with_readable_link": 30
+  },
+  "legit/hf_registered_sender": {
+   "by_source_rule": 845,
+   "distinct_texts": 54,
+   "dropped_as_used_before": {
+    "resembled": {
+     "test_283": 4,
+     "train:imc25": 3,
+     "train:smishx": 4
+    },
+    "same_family": 7
+   },
+   "eligible_families": 35,
+   "eligible_messages": 47,
+   "gold": "ham",
+   "in_english": 835,
+   "sampled": 35,
+   "with_readable_link": 67
+  },
+  "legit/revised_indian": {
+   "by_source_rule": 3356,
+   "distinct_texts": 705,
+   "dropped_as_used_before": {
+    "family_with_two_labels": 52,
+    "resembled": {
+     "test_283": 4,
+     "train:imc25": 224,
+     "train:smishx": 4
+    },
+    "same_family": 218,
+    "same_template": 10
+   },
+   "eligible_families": 160,
+   "eligible_messages": 425,
+   "gold": "ham",
+   "in_english": 2459,
+   "sampled": 160,
+   "with_readable_link": 726
+  },
+  "smishing/ncsu": {
+   "by_source_rule": 68029,
+   "distinct_texts": 8884,
+   "dropped_as_used_before": {
+    "resembled": {
+     "test_283": 391,
+     "train:imc25": 441,
+     "train:smishtank": 6,
+     "train:smishx": 647,
+     "transfer_209": 5
+    },
+    "same_family": 553,
+    "same_message": 254,
+    "same_template": 278
+   },
+   "eligible_families": 694,
+   "eligible_messages": 7799,
+   "gold": "smishing",
+   "in_english": 20195,
+   "sampled": 300,
+   "with_readable_link": 20030
+  },
+  "spam/revised_indian": {
+   "by_source_rule": 1211,
+   "distinct_texts": 578,
+   "dropped_as_used_before": {
+    "family_with_two_labels": 13,
+    "resembled": {
+     "train:imc25": 6
+    },
+    "same_family": 6
+   },
+   "eligible_families": 309,
+   "eligible_messages": 559,
+   "gold": "spam",
+   "in_english": 845,
+   "sampled": 150,
+   "with_readable_link": 665
+  }
+ },
+ "used_before_texts": {
+  "reviewer_dropped": 91,
+  "test_283": 283,
+  "train:hard_ham": 145,
+  "train:imc25": 22078,
+  "train:mendeley": 5971,
+  "train:munoz_islam": 10191,
+  "train:smishtank": 1062,
+  "train:smishx": 1200,
+  "train:uci": 5574,
+  "transfer_209": 209
+ }
+}

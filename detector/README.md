@@ -127,9 +127,11 @@ py -m detector.external.run --dry                   no model call; counts the ca
 py -m detector.external.freeze verify               checks that nothing moved since the external-test freeze
 py -m detector.external.run --run                   the paid pass; runs once, held to the approved amount
 py -m detector.external.run --analyse               no model call; recomputes the result from the cache
+py -m detector.external.posthoc.bars                no model call; after-the-fact breakdowns (other bars, kinds of link)
 ```
 
-Its messages, systems and pass marks are fixed in `external/PLAN.md` before it runs.
+Its messages, systems and pass marks are fixed in `external/PLAN.md` before it runs. The result is `reports/external_test.json`;
+`reports/external_posthoc.json` holds what was computed afterwards and is marked post hoc wherever it is shown.
 
 A model run stops by itself after 12 failed calls in a row (a bad key, a rejected request, a model
 the account cannot use), so a broken setup cannot work through thousands of requests.

@@ -1,0 +1,344 @@
+{
+ "by_bar": [
+  {
+   "clear_below": 6,
+   "is_the_frozen_bar": true,
+   "legitimate_cleared": 48,
+   "legitimate_second_look": 123,
+   "smishing_cleared": 2,
+   "smishing_second_look": 15,
+   "spam_cleared": 0,
+   "spam_second_look": 24
+  },
+  {
+   "clear_below": 8,
+   "is_the_frozen_bar": false,
+   "legitimate_cleared": 75,
+   "legitimate_second_look": 96,
+   "smishing_cleared": 2,
+   "smishing_second_look": 15,
+   "spam_cleared": 2,
+   "spam_second_look": 22
+  },
+  {
+   "clear_below": 11,
+   "is_the_frozen_bar": false,
+   "legitimate_cleared": 109,
+   "legitimate_second_look": 62,
+   "smishing_cleared": 2,
+   "smishing_second_look": 15,
+   "spam_cleared": 5,
+   "spam_second_look": 19
+  },
+  {
+   "clear_below": 16,
+   "is_the_frozen_bar": false,
+   "legitimate_cleared": 120,
+   "legitimate_second_look": 51,
+   "smishing_cleared": 2,
+   "smishing_second_look": 15,
+   "spam_cleared": 9,
+   "spam_second_look": 15
+  },
+  {
+   "clear_below": 21,
+   "is_the_frozen_bar": false,
+   "legitimate_cleared": 128,
+   "legitimate_second_look": 43,
+   "smishing_cleared": 3,
+   "smishing_second_look": 14,
+   "spam_cleared": 11,
+   "spam_second_look": 13
+  },
+  {
+   "clear_below": 31,
+   "is_the_frozen_bar": false,
+   "legitimate_cleared": 148,
+   "legitimate_second_look": 23,
+   "smishing_cleared": 8,
+   "smishing_second_look": 9,
+   "spam_cleared": 15,
+   "spam_second_look": 9
+  },
+  {
+   "clear_below": 51,
+   "is_the_frozen_bar": false,
+   "legitimate_cleared": 170,
+   "legitimate_second_look": 1,
+   "smishing_cleared": 17,
+   "smishing_second_look": 0,
+   "spam_cleared": 24,
+   "spam_second_look": 0
+  },
+  {
+   "clear_below": null,
+   "is_the_frozen_bar": false,
+   "legitimate_cleared": 171,
+   "legitimate_second_look": 0,
+   "smishing_cleared": 17,
+   "smishing_second_look": 0,
+   "spam_cleared": 24,
+   "spam_second_look": 0
+  }
+ ],
+ "confirmation_run_messages": {
+  "cleared_by_bar": [
+   {
+    "clear_below": 6,
+    "legitimate, with a link": 28,
+    "legitimate, without a link": 582,
+    "smishing_imc25, with a link": 0,
+    "smishing_imc25, without a link": 64,
+    "smishing_intact_text, with a link": 0,
+    "smishing_intact_text, without a link": 5,
+    "spam_imc25, with a link": 0,
+    "spam_imc25, without a link": 1
+   },
+   {
+    "clear_below": 8,
+    "legitimate, with a link": 33,
+    "legitimate, without a link": 587,
+    "smishing_imc25, with a link": 1,
+    "smishing_imc25, without a link": 73,
+    "smishing_intact_text, with a link": 0,
+    "smishing_intact_text, without a link": 5,
+    "spam_imc25, with a link": 0,
+    "spam_imc25, without a link": 1
+   },
+   {
+    "clear_below": 11,
+    "legitimate, with a link": 34,
+    "legitimate, without a link": 595,
+    "smishing_imc25, with a link": 5,
+    "smishing_imc25, without a link": 83,
+    "smishing_intact_text, with a link": 2,
+    "smishing_intact_text, without a link": 7,
+    "spam_imc25, with a link": 0,
+    "spam_imc25, without a link": 1
+   },
+   {
+    "clear_below": 16,
+    "legitimate, with a link": 35,
+    "legitimate, without a link": 597,
+    "smishing_imc25, with a link": 12,
+    "smishing_imc25, without a link": 92,
+    "smishing_intact_text, with a link": 5,
+    "smishing_intact_text, without a link": 9,
+    "spam_imc25, with a link": 0,
+    "spam_imc25, without a link": 3
+   },
+   {
+    "clear_below": 21,
+    "legitimate, with a link": 35,
+    "legitimate, without a link": 597,
+    "smishing_imc25, with a link": 19,
+    "smishing_imc25, without a link": 100,
+    "smishing_intact_text, with a link": 6,
+    "smishing_intact_text, without a link": 9,
+    "spam_imc25, with a link": 0,
+    "spam_imc25, without a link": 3
+   },
+   {
+    "clear_below": 31,
+    "legitimate, with a link": 36,
+    "legitimate, without a link": 599,
+    "smishing_imc25, with a link": 24,
+    "smishing_imc25, without a link": 114,
+    "smishing_intact_text, with a link": 6,
+    "smishing_intact_text, without a link": 11,
+    "spam_imc25, with a link": 1,
+    "spam_imc25, without a link": 5
+   },
+   {
+    "clear_below": 51,
+    "legitimate, with a link": 39,
+    "legitimate, without a link": 600,
+    "smishing_imc25, with a link": 35,
+    "smishing_imc25, without a link": 130,
+    "smishing_intact_text, with a link": 8,
+    "smishing_intact_text, without a link": 12,
+    "spam_imc25, with a link": 5,
+    "spam_imc25, without a link": 9
+   },
+   {
+    "clear_below": null,
+    "legitimate, with a link": 39,
+    "legitimate, without a link": 600,
+    "smishing_imc25, with a link": 36,
+    "smishing_imc25, without a link": 130,
+    "smishing_intact_text, with a link": 8,
+    "smishing_intact_text, without a link": 12,
+    "spam_imc25, with a link": 6,
+    "spam_imc25, without a link": 9
+   }
+  ],
+  "messages": {
+   "legitimate, with a link": 41,
+   "legitimate, without a link": 600,
+   "smishing_imc25, with a link": 144,
+   "smishing_imc25, without a link": 256,
+   "smishing_intact_text, with a link": 257,
+   "smishing_intact_text, without a link": 97,
+   "spam_imc25, with a link": 82,
+   "spam_imc25, without a link": 118
+  }
+ },
+ "doubt_when_read_as_legitimate": {
+  "legitimate": {
+   "0-2": 5,
+   "11-20": 19,
+   "21+": 43,
+   "3-5": 43,
+   "6-10": 61,
+   "read_as_legitimate": 171
+  },
+  "smishing": {
+   "0-2": 1,
+   "11-20": 1,
+   "21+": 14,
+   "3-5": 1,
+   "6-10": 0,
+   "read_as_legitimate": 17
+  },
+  "spam": {
+   "0-2": 0,
+   "11-20": 6,
+   "21+": 13,
+   "3-5": 0,
+   "6-10": 5,
+   "read_as_legitimate": 24
+  }
+ },
+ "frozen_clear_below": 6,
+ "legitimate_by_link": {
+  "link to a domain in the registry": {
+   "doubt_when_read_as_legitimate": {
+    "0-2": 0,
+    "11-20": 1,
+    "21+": 0,
+    "3-5": 1,
+    "6-10": 2
+   },
+   "messages": 4,
+   "read_as": {
+    "ham": 4
+   },
+   "v3.1_outcome": {
+    "legitimate": 1,
+    "second look": 3
+   }
+  },
+  "other link": {
+   "doubt_when_read_as_legitimate": {
+    "0-2": 5,
+    "11-20": 14,
+    "21+": 25,
+    "3-5": 41,
+    "6-10": 55
+   },
+   "messages": 161,
+   "read_as": {
+    "ham": 140,
+    "smishing": 2,
+    "spam": 19
+   },
+   "v3.1_outcome": {
+    "legitimate": 46,
+    "second look": 94,
+    "smishing": 2,
+    "spam": 19
+   }
+  },
+  "shortened link": {
+   "doubt_when_read_as_legitimate": {
+    "0-2": 0,
+    "11-20": 4,
+    "21+": 18,
+    "3-5": 1,
+    "6-10": 4
+   },
+   "messages": 49,
+   "read_as": {
+    "ham": 27,
+    "spam": 22
+   },
+   "v3.1_outcome": {
+    "legitimate": 1,
+    "second look": 26,
+    "spam": 22
+   }
+  }
+ },
+ "legitimate_by_what_the_text_offers": {
+  "link with pressure, a prize or a risky ask": {
+   "messages": 78,
+   "v3.1_outcome": {
+    "legitimate": 14,
+    "second look": 46,
+    "smishing": 2,
+    "spam": 16
+   }
+  },
+  "link, no pressure, prize or risky ask": {
+   "messages": 136,
+   "v3.1_outcome": {
+    "legitimate": 34,
+    "second look": 77,
+    "spam": 25
+   }
+  }
+ },
+ "messages": {
+  "legitimate": 214,
+  "smishing": 300,
+  "spam": 150
+ },
+ "post_hoc": true,
+ "schema": "detector.external_posthoc/1",
+ "smishing_by_link": {
+  "link to a domain in the registry": {
+   "messages": 1,
+   "read_as": {
+    "smishing": 1
+   }
+  },
+  "other link": {
+   "messages": 282,
+   "read_as": {
+    "ham": 17,
+    "smishing": 233,
+    "spam": 32
+   }
+  },
+  "shortened link": {
+   "messages": 17,
+   "read_as": {
+    "smishing": 17
+   }
+  }
+ },
+ "smishing_cleared_by_v3.1": {
+  "by_link": {
+   "other link": 2
+  },
+  "by_what_the_text_offers": {
+   "link with pressure, a prize or a risky ask": 1,
+   "link, no pressure, prize or risky ask": 1
+  },
+  "doubt_percent": [
+   2,
+   4
+  ],
+  "messages": 2
+ },
+ "smishing_read_as_legitimate": {
+  "by_link": {
+   "other link": 17
+  },
+  "by_what_the_text_offers": {
+   "link with pressure, a prize or a risky ask": 3,
+   "link, no pressure, prize or risky ask": 14
+  },
+  "messages": 17
+ }
+}

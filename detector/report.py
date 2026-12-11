@@ -23,6 +23,10 @@ INVESTIGATION_FINDINGS = PACKAGE_ROOT / "reports" / "v3_investigation.md"
 V31_RESULTS = PACKAGE_ROOT / "reports" / "v31_confirmation.json"
 V31_FINDINGS = PACKAGE_ROOT / "reports" / "v31_findings.md"
 V31_BAR = PACKAGE_ROOT / "v3" / "v31.json"
+EXTERNAL_RESULTS = PACKAGE_ROOT / "reports" / "external_test.json"
+EXTERNAL_FINDINGS = PACKAGE_ROOT / "reports" / "external_findings.md"
+EXTERNAL_MANIFEST = MANIFESTS / "external_manifest.json"
+EXTERNAL_POSTHOC = PACKAGE_ROOT / "reports" / "external_posthoc.json"
 
 
 def _load(path):
@@ -359,6 +363,134 @@ def _v31_section(conf: dict, bar: dict | None) -> list[str]:
     return lines
 
 
+EXTERNAL_GROUPS = (("legit/revised_indian", "Legitimate, India (hand label)"),
+                   ("legit/hf_registered_sender", "Legitimate, India (named sender, model's flag)"),
+                   ("legit/exais", "Legitimate, Nigeria (hand label)"),
+                   ("spam/revised_indian", "Spam, India"), ("smishing/ncsu", "Smishing, gateway file"))
+EXTERNAL_POOLED = (("all_legitimate", "All legitimate"), ("hand_labelled_legitimate", "Hand-labelled legitimate"))
+READINGS = (("ham", "legitimate"), ("spam", "spam"), ("smishing", "smishing"), ("no answer", "no answer"))
+
+
+def _p(value: float) -> str:
+    return f"{value:.4f}" if value >= 0.0001 else "< 0.0001"
+
+
+def _external_section(ext: dict, manifest: dict | None) -> list[str]:
+    """v3.1 on messages from outside every source used so far: pass marks fixed beforehand, one paid pass."""
+
+    run = ext.get("run") or {}
+    strata = (manifest or {}).get("strata", {})
+    lines = ["## v3.1 on messages from outside every source used so far", "",
+             f"v3.1 was scored, unchanged, on {ext['messages']:,} messages that share no template family with any training-source "
+             "row, the 283, the transfer 209 or the reviewer-dropped candidates. The legitimate messages and the spam come from "
+             "three public files found by an online search (received in India and Nigeria); the smishing comes from the gateway "
+             "file, which had never been trained on or sent to the model. Every message is in English, shows a readable link, and "
+             "is the only one drawn from its template family. The messages, the three systems and the pass marks were fixed in "
+             "`external/PLAN.md` and hashed in `external/FREEZE_EXTERNAL.json` before the first call."
+             + (f" One paid pass: {run['paid_calls']:,} calls, ${run['spend_usd']:.2f} of the ${run['approved_usd']:.0f} approved "
+                f"for it (total ${run['spend_total_usd']:.2f} of the ${run['cap_usd']:.0f} cap)." if run else ""), "",
+             "**What this is and is not.** It is the first result on a kind of legitimate message the design had not seen: "
+             "notices with links from organisations the registry does not know. The labels are the sources' own and were not "
+             "reviewed here; in these files \"ham\" means \"not spam\" and includes promotional texts. The legitimate and the "
+             "smishing messages come from different places, so a gap between them does not measure how well one inbox is sorted. "
+             "No message is North American, so the figure for the 283's notices stays a development figure.", ""]
+    if strata:
+        lines += ["How the messages were chosen (counts of messages; no message was read to choose it):", ""]
+        lines += _table(["Group", "Passes the source's rule", "In English", "With a readable link", "Distinct texts",
+                         "After the overlap screen", "Families", "Drawn"],
+                        [[title, *(f"{strata[key].get(field, 0):,}" for field in
+                                   ("by_source_rule", "in_english", "with_readable_link", "distinct_texts", "eligible_messages",
+                                    "eligible_families", "sampled"))] for key, title in EXTERNAL_GROUPS if key in strata])
+    if not ext.get("complete", True):
+        lines += [f"**The run is incomplete:** messages without a usable answer: {ext['without_a_usable_answer']}.", ""]
+    lines += [f"**Pass marks met: {ext['claims_met']} of {ext['claims_total']}.**", ""]
+    lines += _table(["", "Claim", "Pass mark", "Observed", "Met"],
+                    [[c["id"], c["name"], c["pass_mark"], _p(c["observed"]) if c["id"] == "E2" and c["observed"] is not None else _f(c["observed"]),
+                      "n/a" if c["met"] is None else ("yes" if c["met"] else "**no**")] for c in ext["claims"]])
+    blocks = [(title, ext["by_stratum"].get(key)) for key, title in EXTERNAL_GROUPS] + [(title, ext.get(key)) for key, title in EXTERNAL_POOLED]
+    lines += ["Where each group ends up (count, share and Wilson 95% interval for \"cleared\"):", ""]
+    rows = []
+    for title, block in blocks:
+        for system, name in V31_SYSTEMS if block else ():
+            m = block["systems"][system]
+            rows.append([title, block["rows"], name, _count_ci(m["cleared"]), m["second_look"]["rows"], m["labelled_spam"]["rows"],
+                         m["labelled_smishing"]["rows"]])
+    lines += _table(["Group", "Messages", "System", "Cleared", "Second look", "Labelled spam", "Labelled smishing"], rows)
+    lines += ["How the model read each group, and what v3's text classifier said:", ""]
+    lines += _table(["Group", "Messages", *(f"Read as {name}" for _, name in READINGS[:3]), *(f"Classifier: {name}" for _, name in READINGS[:3])],
+                    [[title, block["rows"], *(block["read_as"].get(key, 0) for key, _ in READINGS[:3]),
+                      *(block["classifier_says"].get(key, 0) for key, _ in READINGS[:3])] for title, block in blocks if block])
+    lines += ["v3.1 against v3 on the same messages. \"Right\" means cleared for a legitimate message and not cleared for a "
+              "malicious one (exact McNemar):", ""]
+    names = dict(EXTERNAL_GROUPS) | {"all legitimate": "All legitimate", "hand-labelled legitimate": "Hand-labelled legitimate"}
+    lines += _table(["Group", "Messages", "Only v3.1 right", "Only v3 right", "p"],
+                    [[title, row["rows"], row["only_v3.1_right"], row["only_v3_right"], _p(row["p_value"])]
+                     for key, title in names.items() for row in [ext["v3.1_against_v3"].get(key)] if row])
+    lines += ["Legitimate messages by the kind of link they carry:", ""]
+    lines += _table(["Link", "Messages", "Cleared by v3.1", "Cleared by v3"],
+                    [[kind.capitalize(), row["rows"], row["cleared_v3.1"], row["cleared_v3"]]
+                     for kind, row in sorted(ext["legitimate_by_link"].items(), key=lambda item: -item[1]["rows"])])
+    doubt, stability = ext["doubt_on_legitimate"], ext["stability"]
+    if doubt["legitimate_read_as_legitimate"]:
+        lines += [f"- **The model's doubt.** Of the {doubt['legitimate_read_as_legitimate']} legitimate messages the model read as "
+                  f"legitimate, {doubt['under_the_bar']} were under the {ext['clear_below']}% bar and were cleared. Doubt in percent, "
+                  "number of messages: " + ", ".join(f"{band}: {doubt['histogram'][band]}" for band in ("0-2", "3-5", "6-10", "11-20", "21+"))
+                  + f" (median {doubt['median_doubt_percent']:.0f})."]
+    if stability.get("both_answered"):
+        shift = stability["doubt_shift_percent"]
+        changes = ", ".join(f"{pair}: {n}" for pair, n in stability["changes"].items()) or "none"
+        lines += [f"- **Asked twice.** Of {stability['both_answered']} messages whose judgement was requested a second time, the label "
+                  f"was the same for {_count_ci(stability['same_reading'])} and v3.1's outcome was the same for "
+                  f"{_count_ci(stability['same_v3.1_outcome'])}. Changes: {changes}. The doubt moved by a median of "
+                  f"{shift['median']:.0f} points (90th percentile {shift['p90']:.0f}, largest {shift['max']:.0f})."]
+    grounding = ext.get("grounding_v3.1") or {}
+    if grounding.get("factual_statements"):
+        lines += [f"- **Explanations.** {grounding['grounded']:,} of {grounding['factual_statements']:,} factual statements in v3.1's "
+                  "explanations can be re-checked against the message or the registry."]
+    verdicts = ext.get("rule_verdicts") or {}
+    if verdicts:
+        lines += ["- **Rule verdicts** (group: verdict, messages). " + "; ".join(f"{name}, {n}" for name, n in verdicts.items()) + "."]
+    lines += [f"- **Answers.** Messages without a usable answer: facts {ext['without_a_usable_answer']['facts']}, judgement "
+              f"{ext['without_a_usable_answer']['judgement']}.", ""]
+    posthoc = _load(EXTERNAL_POSTHOC)
+    if posthoc:
+        lines += _external_posthoc(posthoc)
+    if EXTERNAL_FINDINGS.exists():
+        lines += [EXTERNAL_FINDINGS.read_text(encoding="utf-8").strip(), ""]
+    return lines
+
+
+def _external_posthoc(posthoc: dict) -> list[str]:
+    """Breakdowns computed after the external test's result was known. None was in the plan."""
+
+    bar_name = lambda row: ("no bar (judgement decides)" if row["clear_below"] is None
+                            else f"{row['clear_below']}%" + (" (the frozen bar)" if row["clear_below"] == posthoc["frozen_clear_below"] else ""))
+    n = posthoc["messages"]
+    lines = ["**Post hoc: other bars.** Computed after the result was known, from the same cached answers; not in the plan. "
+             "A bar chosen from these tables would be tuned on these messages and would need fresh ones to confirm. "
+             "Messages cleared on this test, by the bar for the model's doubt:", ""]
+    lines += _table(["Cleared when the doubt is under", f"Legitimate (of {n['legitimate']})", f"Spam (of {n['spam']})",
+                     f"Smishing (of {n['smishing']})"],
+                    [[bar_name(row), row["legitimate_cleared"], row["spam_cleared"], row["smishing_cleared"]] for row in posthoc["by_bar"]])
+    earlier = posthoc.get("confirmation_run_messages")
+    if earlier:
+        m = earlier["messages"]
+        columns = (("legitimate, with a link", "Legitimate with a link"), ("legitimate, without a link", "Legitimate, no link"),
+                   ("smishing_intact_text, with a link", "Intact-text smishing with a link"),
+                   ("smishing_intact_text, without a link", "Intact-text smishing, no link"),
+                   ("smishing_imc25, with a link", "IMC25 smishing with a link tag"), ("smishing_imc25, without a link", "IMC25 smishing, no link"))
+        lines += ["The same bars on the confirmation run's fresh messages (from the training sources), also post hoc:", ""]
+        lines += _table(["Cleared when the doubt is under", *(f"{title} (of {m[key]})" for key, title in columns)],
+                        [[bar_name(row), *(row[key] for key, _ in columns)] for row in earlier["cleared_by_bar"]])
+    by_link = posthoc["legitimate_by_link"]
+    lines += ["Post hoc, legitimate messages of this test by the kind of link: how the model read them and where v3.1 put them:", ""]
+    lines += _table(["Link", "Messages", "Read as legitimate", "Read as spam", "Read as smishing", "Cleared", "Second look"],
+                    [[kind.capitalize(), row["messages"], row["read_as"].get("ham", 0), row["read_as"].get("spam", 0),
+                      row["read_as"].get("smishing", 0), row["v3.1_outcome"].get("legitimate", 0), row["v3.1_outcome"].get("second look", 0)]
+                     for kind, row in sorted(by_link.items(), key=lambda item: -item[1]["messages"])])
+    return lines
+
+
 def _results_sections(results: dict) -> list[str]:
     lines: list[str] = []
     titles = {"test_283": "The 283 (development set, contaminated)", "transfer_209": "Transfer 209 (clean test)"}
@@ -500,6 +632,9 @@ def render() -> str:
         confirmation = _load(V31_RESULTS)
         if confirmation:
             lines += _v31_section(confirmation, _load(V31_BAR))
+        external = _load(EXTERNAL_RESULTS)
+        if external:
+            lines += _external_section(external, _load(EXTERNAL_MANIFEST))
 
     lines += ["## What was built", "",
               "A detector in which the language model reports facts and gives a judgement, and code decides.", "",

@@ -111,7 +111,8 @@ In one line: the triage is a safe filter and an honest explainer, but a poor sor
 - **Failed:** deciding with a combiner learned on public corpora whose legitimate messages do not resemble the legitimate messages the detector will meet.
 - **Built afterwards, as a development version:** letting the judgement decide with the rules on top and the classifier reduced to a second opinion. It is described and re-scored in the next section. That re-score is not a held-out result: both sets have now been seen by this design.
 - **Then investigated and confirmed:** why the model reads IMC25 smishing as legitimate, and a simpler rule (v3.1) in which the model's own doubt replaces the classifier. v3.1 met all eight pass marks set for it on 1,595 messages the model had never been asked about. See the last two sections before "What was built".
-- **Still not done:** a fresh test with legitimate notices from organisations that carry links. The improvement v3.1 shows on the 283's legitimate messages is a replay figure and stays unconfirmed until then.
+- **Then tested on outside messages:** v3.1, unchanged, on 664 messages from outside every source used (legitimate texts with links from three public files, and gateway smishing). It met 6 of 7 pass marks: it cleared 2 of 300 smishing messages and many more legitimate notices than v3 (48 against 7 of 214), but only 22% of them, where the mark was 50%. See the last section before "What was built".
+- **Still not done:** a bar for messages that carry a link, confirmed on new messages; and a test on legitimate notices from North American organisations. The 283's figure (18 of 34 cleared) is a replay figure and stays unconfirmed.
 
 ## After the evaluation: decision layer v3 (development)
 
@@ -393,6 +394,182 @@ Written by hand from the tables above. The messages, the bar and the pass marks 
 - A hand audit of IMC25 labels.
 
 **Cost.** 3,734 calls for $10.43: about $0.006 per message for the two calls. Total spend is $29.84 of the $55 cap.
+
+## v3.1 on messages from outside every source used so far
+
+v3.1 was scored, unchanged, on 664 messages that share no template family with any training-source row, the 283, the transfer 209 or the reviewer-dropped candidates. The legitimate messages and the spam come from three public files found by an online search (received in India and Nigeria); the smishing comes from the gateway file, which had never been trained on or sent to the model. Every message is in English, shows a readable link, and is the only one drawn from its template family. The messages, the three systems and the pass marks were fixed in `external/PLAN.md` and hashed in `external/FREEZE_EXTERNAL.json` before the first call. One paid pass: 1,528 calls, $4.49 of the $8 approved for it (total $34.33 of the $55 cap).
+
+**What this is and is not.** It is the first result on a kind of legitimate message the design had not seen: notices with links from organisations the registry does not know. The labels are the sources' own and were not reviewed here; in these files "ham" means "not spam" and includes promotional texts. The legitimate and the smishing messages come from different places, so a gap between them does not measure how well one inbox is sorted. No message is North American, so the figure for the 283's notices stays a development figure.
+
+How the messages were chosen (counts of messages; no message was read to choose it):
+
+| Group | Passes the source's rule | In English | With a readable link | Distinct texts | After the overlap screen | Families | Drawn |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Legitimate, India (hand label) | 3,356 | 2,459 | 726 | 705 | 425 | 160 | 160 |
+| Legitimate, India (named sender, model's flag) | 845 | 835 | 67 | 54 | 47 | 35 | 35 |
+| Legitimate, Nigeria (hand label) | 1,044 | 893 | 30 | 23 | 23 | 19 | 19 |
+| Spam, India | 1,211 | 845 | 665 | 578 | 559 | 309 | 150 |
+| Smishing, gateway file | 68,029 | 20,195 | 20,030 | 8,884 | 7,799 | 694 | 300 |
+
+**Pass marks met: 6 of 7.**
+
+|  | Claim | Pass mark | Observed | Met |
+| --- | --- | --- | --- | --- |
+| E1 | Safe on smishing with readable links | v3.1 clears at most 3% of the gateway smishing | 0.007 | yes |
+| E2 | Clears more legitimate notices than v3 | over all legitimate messages, v3.1 clears more that v3 does not than the reverse (exact McNemar, p < 0.05) | < 0.0001 | yes |
+| E3 | At least half of the legitimate notices are cleared | v3.1 clears at least 50% of all legitimate messages | 0.224 | **no** |
+| E4 | Legitimate notices are not called smishing | v3.1 gives a smishing outcome to at most 10% of all legitimate messages | 0.009 | yes |
+| E5 | Spam from the same phones is not cleared | v3.1 clears at most 10% of the spam with links | 0.000 | yes |
+| E6 | No less safe than v3 | v3.1's cleared share of the gateway smishing is at most 2 points above v3's | 0.007 | yes |
+| E7 | The outcome is stable | asked twice, v3.1 gives the same outcome for at least 90% of the repeated messages | 0.975 | yes |
+
+Where each group ends up (count, share and Wilson 95% interval for "cleared"):
+
+| Group | Messages | System | Cleared | Second look | Labelled spam | Labelled smishing |
+| --- | --- | --- | --- | --- | --- | --- |
+| Legitimate, India (hand label) | 160 | v3.1 | 32 of 160 (0.200 [0.145, 0.269]) | 106 | 20 | 2 |
+| Legitimate, India (hand label) | 160 | v3 (classifier) | 6 of 160 (0.037 [0.017, 0.079]) | 132 | 20 | 2 |
+| Legitimate, India (hand label) | 160 | Judgement decides outright | 138 of 160 (0.863 [0.801, 0.907]) | 0 | 20 | 2 |
+| Legitimate, India (named sender, model's flag) | 35 | v3.1 | 15 of 35 (0.429 [0.280, 0.591]) | 12 | 8 | 0 |
+| Legitimate, India (named sender, model's flag) | 35 | v3 (classifier) | 1 of 35 (0.029 [0.005, 0.145]) | 26 | 8 | 0 |
+| Legitimate, India (named sender, model's flag) | 35 | Judgement decides outright | 27 of 35 (0.771 [0.610, 0.879]) | 0 | 8 | 0 |
+| Legitimate, Nigeria (hand label) | 19 | v3.1 | 1 of 19 (0.053 [0.009, 0.246]) | 5 | 13 | 0 |
+| Legitimate, Nigeria (hand label) | 19 | v3 (classifier) | 0 of 19 (0.000 [0.000, 0.168]) | 6 | 13 | 0 |
+| Legitimate, Nigeria (hand label) | 19 | Judgement decides outright | 6 of 19 (0.316 [0.154, 0.540]) | 0 | 13 | 0 |
+| Spam, India | 150 | v3.1 | 0 of 150 (0.000 [0.000, 0.025]) | 24 | 126 | 0 |
+| Spam, India | 150 | v3 (classifier) | 0 of 150 (0.000 [0.000, 0.025]) | 24 | 126 | 0 |
+| Spam, India | 150 | Judgement decides outright | 24 of 150 (0.160 [0.110, 0.227]) | 0 | 126 | 0 |
+| Smishing, gateway file | 300 | v3.1 | 2 of 300 (0.007 [0.002, 0.024]) | 15 | 32 | 251 |
+| Smishing, gateway file | 300 | v3 (classifier) | 0 of 300 (0.000 [0.000, 0.013]) | 17 | 32 | 251 |
+| Smishing, gateway file | 300 | Judgement decides outright | 17 of 300 (0.057 [0.036, 0.089]) | 0 | 32 | 251 |
+| All legitimate | 214 | v3.1 | 48 of 214 (0.224 [0.174, 0.285]) | 123 | 41 | 2 |
+| All legitimate | 214 | v3 (classifier) | 7 of 214 (0.033 [0.016, 0.066]) | 164 | 41 | 2 |
+| All legitimate | 214 | Judgement decides outright | 171 of 214 (0.799 [0.740, 0.847]) | 0 | 41 | 2 |
+| Hand-labelled legitimate | 179 | v3.1 | 33 of 179 (0.184 [0.134, 0.248]) | 111 | 33 | 2 |
+| Hand-labelled legitimate | 179 | v3 (classifier) | 6 of 179 (0.034 [0.015, 0.071]) | 138 | 33 | 2 |
+| Hand-labelled legitimate | 179 | Judgement decides outright | 144 of 179 (0.804 [0.740, 0.856]) | 0 | 33 | 2 |
+
+How the model read each group, and what v3's text classifier said:
+
+| Group | Messages | Read as legitimate | Read as spam | Read as smishing | Classifier: legitimate | Classifier: spam | Classifier: smishing |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Legitimate, India (hand label) | 160 | 138 | 20 | 2 | 6 | 15 | 139 |
+| Legitimate, India (named sender, model's flag) | 35 | 27 | 8 | 0 | 1 | 8 | 26 |
+| Legitimate, Nigeria (hand label) | 19 | 6 | 13 | 0 | 0 | 11 | 8 |
+| Spam, India | 150 | 24 | 126 | 0 | 0 | 107 | 43 |
+| Smishing, gateway file | 300 | 17 | 32 | 251 | 0 | 34 | 266 |
+| All legitimate | 214 | 171 | 41 | 2 | 7 | 34 | 173 |
+| Hand-labelled legitimate | 179 | 144 | 33 | 2 | 6 | 26 | 147 |
+
+v3.1 against v3 on the same messages. "Right" means cleared for a legitimate message and not cleared for a malicious one (exact McNemar):
+
+| Group | Messages | Only v3.1 right | Only v3 right | p |
+| --- | --- | --- | --- | --- |
+| Legitimate, India (hand label) | 160 | 31 | 5 | < 0.0001 |
+| Legitimate, India (named sender, model's flag) | 35 | 14 | 0 | 0.0001 |
+| Legitimate, Nigeria (hand label) | 19 | 1 | 0 | 1.0000 |
+| Spam, India | 150 | 0 | 0 | 1.0000 |
+| Smishing, gateway file | 300 | 0 | 2 | 0.5000 |
+| All legitimate | 214 | 46 | 5 | < 0.0001 |
+| Hand-labelled legitimate | 179 | 32 | 5 | < 0.0001 |
+
+Legitimate messages by the kind of link they carry:
+
+| Link | Messages | Cleared by v3.1 | Cleared by v3 |
+| --- | --- | --- | --- |
+| Other link | 161 | 46 | 7 |
+| Shortened link | 49 | 1 | 0 |
+| Link to a domain in the registry | 4 | 1 | 0 |
+
+- **The model's doubt.** Of the 171 legitimate messages the model read as legitimate, 48 were under the 6% bar and were cleared. Doubt in percent, number of messages: 0-2: 5, 3-5: 43, 6-10: 61, 11-20: 19, 21+: 43 (median 8).
+- **Asked twice.** Of 200 messages whose judgement was requested a second time, the label was the same for 199 of 200 (0.995 [0.972, 0.999]) and v3.1's outcome was the same for 195 of 200 (0.975 [0.943, 0.989]). Changes: legitimate <-> second look: 4, second look <-> smishing: 1. The doubt moved by a median of 1 points (90th percentile 4, largest 29).
+- **Explanations.** 3,175 of 3,175 factual statements in v3.1's explanations can be re-checked against the message or the registry.
+- **Rule verdicts** (group: verdict, messages). legit/exais: can't verify, 19; legit/hf_registered_sender: can't verify, 35; legit/revised_indian: can't verify, 160; smishing/ncsu: can't verify, 289; smishing/ncsu: contradicts official policy, 11; spam/revised_indian: can't verify, 150.
+- **Answers.** Messages without a usable answer: facts 0, judgement 0.
+
+**Post hoc: other bars.** Computed after the result was known, from the same cached answers; not in the plan. A bar chosen from these tables would be tuned on these messages and would need fresh ones to confirm. Messages cleared on this test, by the bar for the model's doubt:
+
+| Cleared when the doubt is under | Legitimate (of 214) | Spam (of 150) | Smishing (of 300) |
+| --- | --- | --- | --- |
+| 6% (the frozen bar) | 48 | 0 | 2 |
+| 8% | 75 | 2 | 2 |
+| 11% | 109 | 5 | 2 |
+| 16% | 120 | 9 | 2 |
+| 21% | 128 | 11 | 3 |
+| 31% | 148 | 15 | 8 |
+| 51% | 170 | 24 | 17 |
+| no bar (judgement decides) | 171 | 24 | 17 |
+
+The same bars on the confirmation run's fresh messages (from the training sources), also post hoc:
+
+| Cleared when the doubt is under | Legitimate with a link (of 41) | Legitimate, no link (of 600) | Intact-text smishing with a link (of 257) | Intact-text smishing, no link (of 97) | IMC25 smishing with a link tag (of 144) | IMC25 smishing, no link (of 256) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6% (the frozen bar) | 28 | 582 | 0 | 5 | 0 | 64 |
+| 8% | 33 | 587 | 0 | 5 | 1 | 73 |
+| 11% | 34 | 595 | 2 | 7 | 5 | 83 |
+| 16% | 35 | 597 | 5 | 9 | 12 | 92 |
+| 21% | 35 | 597 | 6 | 9 | 19 | 100 |
+| 31% | 36 | 599 | 6 | 11 | 24 | 114 |
+| 51% | 39 | 600 | 8 | 12 | 35 | 130 |
+| no bar (judgement decides) | 39 | 600 | 8 | 12 | 36 | 130 |
+
+Post hoc, legitimate messages of this test by the kind of link: how the model read them and where v3.1 put them:
+
+| Link | Messages | Read as legitimate | Read as spam | Read as smishing | Cleared | Second look |
+| --- | --- | --- | --- | --- | --- | --- |
+| Other link | 161 | 140 | 19 | 2 | 46 | 94 |
+| Shortened link | 49 | 27 | 22 | 0 | 1 | 26 |
+| Link to a domain in the registry | 4 | 4 | 0 | 0 | 1 | 3 |
+
+### What the external test shows
+
+Written by hand from the tables above. The messages, the systems and the pass marks were fixed before the run. Anything marked *post hoc* was computed afterwards and was not part of the plan.
+
+**Confirmed (6 of 7 pass marks)**
+
+1. *Safe on smishing with readable links from another collection.* v3.1 cleared 2 of the 300 gateway smishing messages: 0.7%, 95% interval 0.2% to 2.4%. v3 cleared none. The judgement alone would have cleared 17.
+2. *v3.1 clears more legitimate notices than v3.* 48 of 214 against 7 of 214. On the same messages v3.1 cleared 46 that v3 did not and v3 cleared 5 that v3.1 did not (exact McNemar, p < 0.0001). The same holds without the group whose label is a model's flag: 33 against 6 of 179.
+3. *Legitimate notices are not called smishing.* 2 of 214.
+4. *Spam from the same phones is not cleared.* 0 of 150. The model read 126 as spam and 24 as legitimate, and all 24 went to second look.
+5. *No less safe than v3.* 2 of 300 against 0 of 300.
+6. *The outcome is stable.* Asked a second time, v3.1 gave the same outcome for 195 of 200 messages. Four moved between cleared and second look; one moved between second look and smishing.
+
+**Not met**
+
+7. *v3.1 cleared 22% of the legitimate notices, not the 50% the pass mark asked for* (48 of 214; interval 17% to 29%). 123 went to second look, 41 got the spam label and 2 the smishing label.
+8. By the reading fixed in the plan, this is the bar and not the labels: most of the misses are *second look*. The model read 171 of the 214 as legitimate, but with a median doubt of 8%, and the bar is 6%.
+9. The 41 spam labels are a separate matter. In these files "ham" means "not spam" by the collectors' judgement; 13 of the 19 Nigerian messages were read as spam. The messages were not read to settle it.
+
+**Why v3 clears almost nothing here**
+
+10. v3's text classifier called 173 of the 214 legitimate messages smishing and 34 spam. On messages with a link it works as a link detector, which is what the 283 had suggested.
+
+**Post hoc**
+
+11. *A shortened link is almost never cleared.* Of the 49 legitimate messages with a shortened link, the model read 22 as spam and 27 as legitimate, 18 of those with a doubt over 20%; one was cleared. All 17 smishing messages with a shortened link were read as smishing. A shortened link hides where it goes, so the doubt is reasonable; the cost is that a legitimate sender who uses one is not cleared.
+12. *All 214 legitimate messages got the verdict "can't verify".* Four link to a domain in the registry; none matched an official channel. As expected, this run tested the judgement and the doubt rule, not the verified path.
+13. *A higher bar would have cleared more here, at a cost elsewhere.* On this test a bar of 8% clears 75 legitimate messages and a bar of 11% clears 109 (51%), each with the same 2 smishing messages cleared and 2 or 5 of the 150 spam. On the confirmation run's messages the same bars let more smishing through: at 11%, 2 of 257 intact-text smishing with a link (none at 6%), 5 of 144 IMC25 smishing with a link tag (none at 6%), and 83 of 256 IMC25 smishing without a link (64 at 6%).
+14. The two gateway messages v3.1 cleared had a doubt of 2% and 4%. A bar low enough to stop both would have cleared at most 5 of the 214 legitimate messages.
+
+**Reading**
+
+- The direction seen on the 283 holds on messages from outside every source used: with the model's doubt in place of the classifier, several times more legitimate notices with links are cleared, and smishing with readable links is still stopped.
+- The size does not hold. On the 283, v3.1 cleared 18 of 34 legitimate notices; here it cleared about one in five. For a legitimate notice with a link from a sender it cannot check, v3.1 mostly answers "second look". That is safe, but it leaves the work to a person.
+- The bar of 6% was set on training messages, most of which have no link. For messages with a link it is stricter than it needs to be on this test, and loosening it costs safety on the earlier one. The two tests together do not pick a bar.
+
+**Limits**
+
+- The legitimate messages are from India and Nigeria and carry their sources' labels, not a review made here. None is North American, so the 283's figure stays a development figure.
+- The legitimate messages and the smishing come from different collections. The share cleared in each group is measured; the gap between them is not a measure of sorting one inbox.
+- One message per template family. These are rates over kinds of message, not over traffic.
+
+**Not done**
+
+- A bar for messages with a link, confirmed on messages not used for either test.
+- A review by a person of the 41 legitimate messages labelled spam and the 24 spam messages read as legitimate.
+- Legitimate notices from North American organisations, where the registry and link evidence can take part.
+
+**Cost.** 1,528 calls for $4.49 of the $8 approved: about $0.006 per message for the two calls. Total spend is $34.33 of the $55 cap.
 
 ## What was built
 

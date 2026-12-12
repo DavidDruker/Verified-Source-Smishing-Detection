@@ -176,6 +176,17 @@ class CountingTests(unittest.TestCase):
         self.assertEqual((got["tp"], got["fp"], got["fn"], got["tn"]), (2, 1, 1, 1))
         self.assertAlmostEqual(got["specificity"], 0.5)
         self.assertAlmostEqual(got["recall"], 2 / 3)
+        mask = np.array([True, True, True, True, False])
+        for key, value in bars.binary(gold, cleared, mask).items():  # the bar check counts the same way
+            self.assertAlmostEqual(value, v32.binary(gold, cleared, mask)[key], msg=key)
+
+    def test_a_post_hoc_system_changes_only_the_bar_for_what_was_not_verified(self):
+        options = dict(v32.SYSTEMS["post hoc: v3.2b, verified under 21%, the rest under 11%"])
+        self.assertEqual((options.pop("pairs"), options.pop("clear_below")), (True, 11))
+        p = processed_for(SHORT, "legitimate", 0.92, org=ACME)  # not checked, doubt 8%
+        self.assertEqual(sender.decide(p, sender.NOT_CHECKED, clear_below=6, **options), policy.SECOND_LOOK)
+        self.assertEqual(sender.decide(p, sender.NOT_CHECKED, clear_below=11, **options), policy.LEGITIMATE)
+        self.assertEqual(sender.decide(p, sender.ELSEWHERE, clear_below=11, **options), policy.SECOND_LOOK)
 
     def test_counts_by_label_respect_the_mask(self):
         gold = np.array(["ham", "ham", "spam"])
@@ -204,6 +215,21 @@ class EarlierStudyCallTests(unittest.TestCase):
         self.assertEqual((body["model"], body["store"], body["max_output_tokens"]), (prior.MODEL, False, 1400))
         self.assertEqual(body["text"]["format"]["name"], "smishx_decision")
         self.assertEqual(response.data, {"category": "legitimate"})
+
+    def test_the_same_model_arm_keeps_the_reasoning_setting(self):
+        seen = []
+
+        def handler(request):
+            seen.append(json.loads(request.content))
+            return httpx.Response(200, json={"status": "completed", "model": "m", "usage": {}, "output": []})
+
+        with mock.patch.dict("os.environ", {"OPENAI_API_KEY": "not-a-real-key"}):
+            provider = prior.EarlierProvider(prior.config(prior.SAME_MODEL), transport=httpx.MockTransport(handler), reasoning=True)
+            provider.complete(llm_base.LLMRequest(stage="s", system="", user="PROMPT", schema={"type": "object"}, schema_name="n",
+                                                  max_tokens=6000, effort="low"))
+        self.assertEqual(seen[0]["reasoning"], {"effort": "low"})
+        self.assertEqual(seen[0]["input"], [{"role": "user", "content": "PROMPT"}])
+        self.assertNotIn("instructions", seen[0])
 
     def test_the_comparison_model_is_priced_apart_from_the_detectors(self):
         settings = prior.config()
@@ -238,7 +264,8 @@ class EarlierStudyPromptTests(unittest.TestCase):
 
     def test_the_three_prompts_are_text_only(self):
         prompts, has_evidence = prior.prompts_for("x", OTHER, self.b)
-        self.assertEqual(sorted(prompts), ["adopted_p0", "adopted_p1", "frozen_p0"])
+        self.assertEqual(sorted(prompts), ["adopted_p0", "adopted_p0_same_model", "adopted_p1", "frozen_p0"])
+        self.assertEqual(prompts[prior.SAME_MODEL], prompts["adopted_p0"])
         for prompt in prompts.values():
             self.assertIn(f"SMS to be analyzed: {OTHER}", prompt)
             self.assertIn("Number of URLs: 0", prompt)
@@ -253,9 +280,14 @@ class EarlierStudyPromptTests(unittest.TestCase):
         prompts, _ = prior.prompts_for("x", OTHER, self.b)
         frozen = prior.request_for("frozen_p0", "x", prompts["frozen_p0"], self.b)
         adopted = prior.request_for("adopted_p1", "x", prompts["adopted_p1"], self.b)
+        adopted_p0 = prior.request_for("adopted_p0", "x", prompts["adopted_p0"], self.b)
         self.assertEqual(frozen.schema["properties"]["category"]["enum"], ["malicious", "legitimate"])
         self.assertEqual(adopted.schema["properties"]["label"]["enum"], ["phishing", "spam", "legitimate"])
         self.assertEqual((frozen.max_tokens, frozen.system, frozen.stage), (1400, "", "prior_frozen_p0"))
+        same = prior.request_for(prior.SAME_MODEL, "x", prompts[prior.SAME_MODEL], self.b)
+        own = llm_base.load_config()
+        self.assertEqual((same.max_tokens, same.effort, same.user), (own["judgement_max_tokens"], own["effort"], adopted_p0.user))
+        self.assertEqual(prior.config(prior.SAME_MODEL)["model"], own["model"])
         self.assertEqual(prior.verdict("frozen_p0", answer(category="malicious"), self.b), ("malicious", None))
         self.assertEqual(prior.verdict("adopted_p0", answer(label="spam"), self.b), ("malicious", "spam"))
         self.assertEqual(prior.verdict("adopted_p0", answer(label="legitimate"), self.b), ("legitimate", "legitimate"))

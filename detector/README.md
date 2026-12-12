@@ -51,6 +51,7 @@ message
 | `manifests/`, `reports/` | Hashes, counts and aggregate results. No message text |
 | `v3/` | Development after the evaluation: a decision layer in which the judgement decides (`policy.py`), a single-message check with both model calls side by side (`check.py`), and a no-cost re-score on cached answers (`devscore.py`). Then the investigation of the IMC25 misreading (`investigate.py`), v3.1's doubt rule and its bar (`signals.py`, `bar.py`, `v31.json`), and the confirmation run on fresh messages (`fresh.py`, `confirm.py`, `CONFIRMATION_PLAN.md`, `freeze_v31.py`, `FREEZE_V31.json`). Not covered by the v2 freeze |
 | `external/` | A test of v3.1 on messages from outside every source used so far: three public files found online and the gateway smishing file (`ingest.py`, `xls.py`, `build.py`), with its own plan, freeze and paid pass (`PLAN.md`, `freeze.py`, `FREEZE_EXTERNAL.json`, `run.py`). Covered by neither earlier freeze |
+| `dev/` | Development after the external test, on sets already seen: other bars for the model's doubt (`bars.py`), a check of a message's link against the named organisation's own domains (`sender.py`, `v32.py`, `V32_DESIGN.md`), and the earlier study's P0 and P1 run on the outside messages from the text alone (`prior.py`). Covered by no freeze; nothing here is a held-out result |
 | `DEVIATIONS.md` | Every departure from the brief and every look at held-out data |
 | `artifacts/` | **Gitignored.** Data, text, caches, model files, per-message outputs |
 
@@ -132,6 +133,24 @@ py -m detector.external.posthoc.bars                no model call; after-the-fac
 
 Its messages, systems and pass marks are fixed in `external/PLAN.md` before it runs. The result is `reports/external_test.json`;
 `reports/external_posthoc.json` holds what was computed afterwards and is marked post hoc wherever it is shown.
+
+Development after the external test (`dev/`). Every figure it writes is a development figure.
+
+```
+py -m detector.dev.bars                             no model call; every scored set under other bars for the model's doubt
+py -m detector.dev.v32 --dry                        no model call; counts the organisation and pair lookups and estimates the cost
+py -m detector.dev.v32 --run                        paid; one lookup per organisation name, one per organisation and domain, then scores
+py -m detector.dev.v32 --score                      no model call; scores v3.2 and v3.2b from the cache
+py -m detector.dev.prior --dry                      no model call; counts the calls of the earlier study's P0 and P1, text only
+py -m detector.dev.prior --probe                    free; asks whether the key can use the earlier study's model
+py -m detector.dev.prior --run                      paid; calls gpt-4o with the earlier study's own prompts, then scores
+py -m detector.dev.prior --score                    no model call; scores from the cache
+```
+
+`dev/prior.py` loads the earlier project's prompt builders from its own files, pinned by hash, and writes nothing there.
+It calls a second model (`gpt-4o-2024-08-06`, the earlier study's) through the same cache and under the same spend cap;
+`config/llm.json` is unchanged. Results are `reports/dev_bars.json`, `reports/dev_v32.json` and `reports/dev_prior_external.json`;
+`reports/dev_findings.md` says, by hand, what they show. `--arms adopted_p0_same_model` adds a control: adopted P0's prompt on the detector's own model.
 
 A model run stops by itself after 12 failed calls in a row (a bad key, a rejected request, a model
 the account cannot use), so a broken setup cannot work through thousands of requests.

@@ -571,6 +571,280 @@ Written by hand from the tables above. The messages, the systems and the pass ma
 
 **Cost.** 1,528 calls for $4.49 of the $8 approved: about $0.006 per message for the two calls. Total spend is $34.33 of the $55 cap.
 
+## After the external test: three attempts to do better (development only)
+
+Everything in this section was done after the external test's result was known, on sets the design had already seen. None of it is a held-out result and none of it changes a frozen file. "Cleared" means the outcome "legitimate"; a spam or smishing message that is cleared is a miss.
+
+### 1. Another bar for the model's doubt
+
+`py -m detector.dev.bars`, no model call. v3.1 clears a message the model read as legitimate only when its doubt is under 6%. The matched 267 of the 283, under other bars, beside the earlier study's two systems:
+
+| System | Legitimate cleared | Spam cleared | Smishing cleared | Precision | Recall | F1 | Against adopted P0 | Against adopted P1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Adopted P0 (earlier study) | 27 of 34 | 2 of 113 | 0 of 120 | 0.971 | 0.991 | 0.981 |  |  |
+| Adopted P1 (earlier study) | 25 of 34 | 2 of 113 | 0 of 120 | 0.963 | 0.991 | 0.977 |  |  |
+| v3.1 with the bar at 6% (frozen) | 18 of 34 | 0 of 113 | 0 of 120 | 0.936 | 1.000 | 0.967 | 3 / 10, p = 0.0923 | 5 / 10, p = 0.3018 |
+| v3.1 with the bar at 8% | 19 of 34 | 0 of 113 | 0 of 120 | 0.940 | 1.000 | 0.969 | 4 / 10, p = 0.1796 | 6 / 10, p = 0.4545 |
+| v3.1 with the bar at 11% | 22 of 34 | 0 of 113 | 0 of 120 | 0.951 | 1.000 | 0.975 | 5 / 8, p = 0.5811 | 6 / 7, p = 1.0000 |
+| v3.1 with the bar at 16% | 26 of 34 | 2 of 113 | 0 of 120 | 0.967 | 0.991 | 0.979 | 4 / 5, p = 1.0000 | 7 / 6, p = 1.0000 |
+| v3.1 with the bar at 21% | 28 of 34 | 4 of 113 | 0 of 120 | 0.974 | 0.983 | 0.979 | 4 / 5, p = 1.0000 | 7 / 6, p = 1.0000 |
+| v3.1 with the bar at 31% | 31 of 34 | 8 of 113 | 1 of 120 | 0.987 | 0.961 | 0.974 | 5 / 8, p = 0.5811 | 8 / 9, p = 1.0000 |
+| v3.1 with the bar at 51% | 33 of 34 | 10 of 113 | 2 of 120 | 0.995 | 0.948 | 0.971 | 6 / 10, p = 0.4545 | 9 / 11, p = 0.8238 |
+| Judgement alone, no bar | 33 of 34 | 11 of 113 | 2 of 120 | 0.995 | 0.944 | 0.969 | 6 / 11, p = 0.3323 | 9 / 12, p = 0.6636 |
+
+The last two columns: messages only this row got right, messages only the earlier system got right, and the exact McNemar p. Spam counts as malicious; anything not cleared counts as flagged.
+
+The same bars on the other sets (cleared):
+
+| Bar | Outside: legitimate | Outside: spam | Outside: smishing | Confirmation: legitimate | Confirmation: smishing | Training, with a link: smishing |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6% | 48 of 214 | 0 of 150 | 2 of 300 | 610 of 641 | 69 of 754 | 1 of 527 |
+| 8% | 75 of 214 | 2 of 150 | 2 of 300 | 620 of 641 | 79 of 754 | 2 of 527 |
+| 11% | 109 of 214 | 5 of 150 | 2 of 300 | 629 of 641 | 97 of 754 | 13 of 527 |
+| 16% | 120 of 214 | 9 of 150 | 2 of 300 | 632 of 641 | 118 of 754 | 28 of 527 |
+| 21% | 128 of 214 | 11 of 150 | 3 of 300 | 632 of 641 | 134 of 754 | 37 of 527 |
+| 31% | 148 of 214 | 15 of 150 | 8 of 300 | 635 of 641 | 155 of 754 | 54 of 527 |
+| 51% | 170 of 214 | 24 of 150 | 17 of 300 | 639 of 641 | 185 of 754 | 73 of 527 |
+| no bar (judgement decides) | 171 of 214 | 24 of 150 | 17 of 300 | 639 of 641 | 186 of 754 |  |
+
+The training subset holds 18 legitimate messages with a link. v3.1's own convention (the lowest bar that clears 95% of the legitimate training messages) gives no bar for them, so a separate bar for messages with a link cannot be set from the training data.
+
+### 2. v3.2: is the link on the named organisation's own domain?
+
+`py -m detector.dev.v32`. The rule was written down and committed before any lookup (`dev/V32_DESIGN.md`). The messages name 534 organisations; 22 are in the frozen registry, and the model was asked once for each of the other 512, shown the name and nothing else ($0.61). 303 got a list of domains. A message read as legitimate is then cleared when every link is on the list (verified), held when a link is not (elsewhere), and left to the 6% bar otherwise.
+
+| Set | System | Legitimate cleared | Spam cleared | Smishing cleared |
+| --- | --- | --- | --- | --- |
+| The 283 | post hoc: v3.2b, verified under 21%, the rest under 11% | 18 of 34 | 0 of 116 | 0 of 133 |
+| The 283 | post hoc: v3.2b, verified under 21%, the rest under 16% | 19 of 34 | 2 of 116 | 0 of 133 |
+| The 283 | v3.1 | 18 of 34 | 0 of 116 | 0 of 133 |
+| The 283 | v3.2 | 16 of 34 | 1 of 116 | 0 of 133 |
+| The 283 | v3.2, verified only loosens | 18 of 34 | 1 of 116 | 0 of 133 |
+| The 283 | v3.2, verified under 21% doubt | 16 of 34 | 0 of 116 | 0 of 133 |
+| The 283 | v3.2b | 17 of 34 | 1 of 116 | 0 of 133 |
+| The 283 | v3.2b, verified under 21% doubt | 17 of 34 | 0 of 116 | 0 of 133 |
+| Transfer 209 | post hoc: v3.2b, verified under 21%, the rest under 11% | 100 of 100 | 0 of 37 | 0 of 72 |
+| Transfer 209 | post hoc: v3.2b, verified under 21%, the rest under 16% | 100 of 100 | 0 of 37 | 0 of 72 |
+| Transfer 209 | v3.1 | 99 of 100 | 0 of 37 | 0 of 72 |
+| Transfer 209 | v3.2 | 99 of 100 | 0 of 37 | 0 of 72 |
+| Transfer 209 | v3.2, verified only loosens | 99 of 100 | 0 of 37 | 0 of 72 |
+| Transfer 209 | v3.2, verified under 21% doubt | 99 of 100 | 0 of 37 | 0 of 72 |
+| Transfer 209 | v3.2b | 99 of 100 | 0 of 37 | 0 of 72 |
+| Transfer 209 | v3.2b, verified under 21% doubt | 99 of 100 | 0 of 37 | 0 of 72 |
+| Confirmation run's fresh messages | post hoc: v3.2b, verified under 21%, the rest under 11% | 628 of 641 | 1 of 200 | 99 of 754 |
+| Confirmation run's fresh messages | post hoc: v3.2b, verified under 21%, the rest under 16% | 631 of 641 | 3 of 200 | 118 of 754 |
+| Confirmation run's fresh messages | v3.1 | 610 of 641 | 1 of 200 | 69 of 754 |
+| Confirmation run's fresh messages | v3.2 | 612 of 641 | 1 of 200 | 72 of 754 |
+| Confirmation run's fresh messages | v3.2, verified only loosens | 613 of 641 | 1 of 200 | 72 of 754 |
+| Confirmation run's fresh messages | v3.2, verified under 21% doubt | 612 of 641 | 1 of 200 | 72 of 754 |
+| Confirmation run's fresh messages | v3.2b | 612 of 641 | 1 of 200 | 73 of 754 |
+| Confirmation run's fresh messages | v3.2b, verified under 21% doubt | 612 of 641 | 1 of 200 | 73 of 754 |
+| Outside messages | post hoc: v3.2b, verified under 21%, the rest under 11% | 104 of 214 | 5 of 150 | 1 of 300 |
+| Outside messages | post hoc: v3.2b, verified under 21%, the rest under 16% | 110 of 214 | 8 of 150 | 1 of 300 |
+| Outside messages | v3.1 | 48 of 214 | 0 of 150 | 2 of 300 |
+| Outside messages | v3.2 | 58 of 214 | 5 of 150 | 1 of 300 |
+| Outside messages | v3.2, verified only loosens | 63 of 214 | 5 of 150 | 2 of 300 |
+| Outside messages | v3.2, verified under 21% doubt | 55 of 214 | 0 of 150 | 1 of 300 |
+| Outside messages | v3.2b | 83 of 214 | 5 of 150 | 1 of 300 |
+| Outside messages | v3.2b, verified under 21% doubt | 76 of 214 | 0 of 150 | 1 of 300 |
+
+Where the check put each message (all messages, whatever the model read):
+
+| Set | True label | Verified | Elsewhere | Not checked |
+| --- | --- | --- | --- | --- |
+| The 283 | legitimate | 11 | 11 | 12 |
+| The 283 | spam | 1 | 12 | 103 |
+| The 283 | smishing | 0 | 53 | 80 |
+| Confirmation run's fresh messages | legitimate | 4 | 1 | 636 |
+| Confirmation run's fresh messages | spam | 0 | 0 | 200 |
+| Confirmation run's fresh messages | smishing | 3 | 81 | 670 |
+| Outside messages | legitimate | 49 | 51 | 114 |
+| Outside messages | spam | 28 | 15 | 107 |
+| Outside messages | smishing | 0 | 92 | 208 |
+
+**v3.2b.** The lists are too short: asked from the name alone, the model gives the main site and little else, so legitimate messages whose link uses the organisation's own short-link domain or country site land in "elsewhere". v3.2b (rule written down before any pair lookup) asks once about each organisation and each plain domain not on its list, showing the name and the domain and nothing else. 399 pairs were looked up ($0.42): 30 answered yes, 74 no, 295 unknown. Only a yes counts. With the pairs:
+
+| Set | True label | Verified | Elsewhere | Not checked |
+| --- | --- | --- | --- | --- |
+| The 283 | legitimate | 13 | 10 | 11 |
+| The 283 | spam | 1 | 12 | 103 |
+| The 283 | smishing | 0 | 53 | 80 |
+| Confirmation run's fresh messages | legitimate | 6 | 1 | 634 |
+| Confirmation run's fresh messages | spam | 1 | 0 | 199 |
+| Confirmation run's fresh messages | smishing | 4 | 81 | 669 |
+| Outside messages | legitimate | 75 | 32 | 107 |
+| Outside messages | spam | 36 | 10 | 104 |
+| Outside messages | smishing | 0 | 92 | 208 |
+
+The control. The pair lookup is shown a domain taken from the message, so the links of the smishing messages test whether a look-alike is ever answered yes. Pair answers, counted once per message and link domain:
+
+| Set | True label of the message | Yes | No | Unknown |
+| --- | --- | --- | --- | --- |
+| The 283 | legitimate | 2 | 7 | 5 |
+| The 283 | spam | 0 | 3 | 23 |
+| The 283 | smishing | 0 | 19 | 44 |
+| Confirmation run's fresh messages | legitimate | 2 | 3 | 1 |
+| Confirmation run's fresh messages | spam | 1 | 0 | 0 |
+| Confirmation run's fresh messages | smishing | 2 | 17 | 96 |
+| Outside messages | legitimate | 26 | 10 | 34 |
+| Outside messages | spam | 8 | 5 | 9 |
+| Outside messages | smishing | 0 | 18 | 131 |
+
+Why the outside legitimate messages were not checked (with the pairs): a link is shortened or redacted, so where it goes is unknown, 27; names no organisation, 70; no list of domains for the organisation it names, 10.
+
+Outside messages the model read as legitimate, by the check's result (with the pairs) and by the model's doubt:
+
+| Check | True label | Doubt 0-5% | Doubt 6-10% | Doubt 11-20% | Doubt 21+% |
+| --- | --- | --- | --- | --- | --- |
+| Elsewhere | legitimate | 3 | 8 | 4 | 10 |
+| Elsewhere | spam | 0 | 0 | 1 | 1 |
+| Elsewhere | smishing | 1 | 0 | 1 | 3 |
+| Not checked | legitimate | 11 | 28 | 9 | 26 |
+| Not checked | spam | 0 | 5 | 5 | 7 |
+| Not checked | smishing | 1 | 0 | 0 | 11 |
+| Verified | legitimate | 34 | 25 | 6 | 7 |
+| Verified | spam | 0 | 0 | 0 | 5 |
+| Verified | smishing | 0 | 0 | 0 | 0 |
+
+The matched 267, spam counted as malicious, second look counted as flagged:
+
+| System | Malicious flagged | Legitimate flagged | Malicious cleared | Legitimate cleared | Precision | Recall | Specificity | F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| adopted_p0 | 231 | 7 | 2 | 27 | 0.971 | 0.991 | 0.794 | 0.981 |
+| adopted_p1 | 231 | 9 | 2 | 25 | 0.963 | 0.991 | 0.735 | 0.977 |
+| post hoc: v3.2b, verified under 21%, the rest under 11% | 233 | 16 | 0 | 18 | 0.936 | 1.000 | 0.529 | 0.967 |
+| post hoc: v3.2b, verified under 21%, the rest under 16% | 231 | 15 | 2 | 19 | 0.939 | 0.991 | 0.559 | 0.965 |
+| v3.1 | 233 | 16 | 0 | 18 | 0.936 | 1.000 | 0.529 | 0.967 |
+| v3.2 | 232 | 18 | 1 | 16 | 0.928 | 0.996 | 0.471 | 0.961 |
+| v3.2, verified only loosens | 232 | 16 | 1 | 18 | 0.935 | 0.996 | 0.529 | 0.965 |
+| v3.2, verified under 21% doubt | 233 | 18 | 0 | 16 | 0.928 | 1.000 | 0.471 | 0.963 |
+| v3.2b | 232 | 17 | 1 | 17 | 0.932 | 0.996 | 0.500 | 0.963 |
+| v3.2b, verified under 21% doubt | 233 | 17 | 0 | 17 | 0.932 | 1.000 | 0.500 | 0.965 |
+
+| Pair | Only the first right | Only the second right | Exact McNemar p |
+| --- | --- | --- | --- |
+| v3.1 against adopted_p0 | 3 | 10 | 0.0923 |
+| v3.1 against adopted_p1 | 5 | 10 | 0.3018 |
+| v3.2 against adopted_p0 | 3 | 13 | 0.0213 |
+| v3.2 against adopted_p1 | 5 | 13 | 0.0963 |
+| v3.2b against adopted_p0 | 4 | 13 | 0.0490 |
+| v3.2b against adopted_p1 | 5 | 12 | 0.1435 |
+
+### 3. The earlier study's P0 and P1 on the outside messages, text only
+
+`py -m detector.dev.prior`. The earlier study's own prompt builders, model (gpt-4o-2024-08-06), output schema and token limit, run the way the earlier project ran them on its transfer set: no link is opened, no brand search, and one line says so. P1's evidence is the earlier project's frozen snapshot of first-party pages, which matched 21 of the 664 messages. **These are not the systems scored on the 283**, which read link evidence, a brand search and, for P1, a live first-party search. One more row is a control for the model: adopted P0's prompt, unchanged, sent to the detector's own model (gpt-6.2-sol, same reasoning setting as the detector). Cleared means the answer "legitimate".
+
+| System | Legitimate cleared | Spam cleared | Smishing cleared | Precision | Recall | Specificity | F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Frozen P0, text only (gpt-4o) | 106 of 214 | 19 of 150 | 5 of 300 | 0.798 | 0.947 | 0.495 | 0.866 |
+| Adopted P0, text only (gpt-4o) | 118 of 214 | 10 of 150 | 10 of 300 | 0.817 | 0.956 | 0.551 | 0.881 |
+| Adopted P1, text only (gpt-4o) | 126 of 214 | 15 of 150 | 13 of 300 | 0.827 | 0.938 | 0.589 | 0.879 |
+| Adopted P0's prompt on the detector's model, text only | 175 of 214 | 38 of 150 | 41 of 300 | 0.905 | 0.824 | 0.818 | 0.863 |
+| v3.1 | 48 of 214 | 0 of 150 | 2 of 300 | 0.730 | 0.996 | 0.224 | 0.842 |
+| v3.2 | 58 of 214 | 5 of 150 | 1 of 300 | 0.740 | 0.987 | 0.271 | 0.846 |
+| v3.2b | 83 of 214 | 5 of 150 | 1 of 300 | 0.772 | 0.987 | 0.388 | 0.866 |
+| v3.2b, verified under 21% doubt | 76 of 214 | 0 of 150 | 1 of 300 | 0.765 | 0.998 | 0.355 | 0.866 |
+| Judgement alone, no bar | 171 of 214 | 24 of 150 | 17 of 300 | 0.905 | 0.909 | 0.799 | 0.907 |
+
+| Pair | Only the first right | Only the second right | Exact McNemar p |
+| --- | --- | --- | --- |
+| judgement alone against adopted_p0 | 61 | 29 | 0.0010 |
+| judgement alone against adopted_p0_same_model | 45 | 11 | < 0.0001 |
+| judgement alone against adopted_p1 | 57 | 25 | 0.0005 |
+| judgement alone against frozen_p0 | 80 | 32 | < 0.0001 |
+| v3.1 against adopted_p0 | 20 | 72 | < 0.0001 |
+| v3.1 against adopted_p0_same_model | 77 | 127 | 0.0006 |
+| v3.1 against adopted_p1 | 28 | 80 | < 0.0001 |
+| v3.1 against frozen_p0 | 25 | 61 | 0.0001 |
+| v3.2 against adopted_p0 | 23 | 69 | < 0.0001 |
+| v3.2 against adopted_p0_same_model | 74 | 118 | 0.0018 |
+| v3.2 against adopted_p1 | 33 | 79 | < 0.0001 |
+| v3.2 against frozen_p0 | 28 | 58 | 0.0016 |
+| v3.2b against adopted_p0 | 32 | 53 | 0.0295 |
+| v3.2b against adopted_p0_same_model | 74 | 93 | 0.1635 |
+| v3.2b against adopted_p1 | 37 | 58 | 0.0396 |
+| v3.2b against frozen_p0 | 39 | 44 | 0.6609 |
+| v3.2b, verified under 21% doubt against adopted_p0 | 28 | 51 | 0.0128 |
+| v3.2b, verified under 21% doubt against adopted_p0_same_model | 78 | 99 | 0.1325 |
+| v3.2b, verified under 21% doubt against adopted_p1 | 34 | 57 | 0.0206 |
+| v3.2b, verified under 21% doubt against frozen_p0 | 35 | 42 | 0.4944 |
+
+Post hoc, like for like: the detector with other bars for the model's doubt, on the same messages. For each earlier system the last columns give the messages only the detector got right, the messages only that system got right, and the exact McNemar p:
+
+| Detector's bar | Legitimate cleared | Spam cleared | Smishing cleared | F1 | Against: Adopted P0, text only (gpt-4o) | Against: Adopted P0's prompt on the detector's model, text only |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6% | 48 of 214 | 0 of 150 | 2 of 300 | 0.842 | 20 / 72, p < 0.0001 | 77 / 127, p = 0.0006 |
+| 8% | 75 of 214 | 2 of 150 | 2 of 300 | 0.862 | 19 / 46, p = 0.0011 | 75 / 100, p = 0.0693 |
+| 11% | 109 of 214 | 5 of 150 | 2 of 300 | 0.888 | 24 / 20, p = 0.6516 | 72 / 66, p = 0.6705 |
+| 16% | 120 of 214 | 9 of 150 | 2 of 300 | 0.893 | 26 / 15, p = 0.1173 | 68 / 55, p = 0.2792 |
+| 21% | 128 of 214 | 11 of 150 | 3 of 300 | 0.897 | 29 / 13, p = 0.0195 | 65 / 47, p = 0.1078 |
+| 31% | 148 of 214 | 15 of 150 | 8 of 300 | 0.906 | 41 / 14, p = 0.0004 | 57 / 28, p = 0.0022 |
+
+What the two three-way systems answered:
+
+| System | True label | Legitimate | Spam | Phishing | No answer |
+| --- | --- | --- | --- | --- | --- |
+| Adopted P0, text only (gpt-4o) | legitimate | 118 | 72 | 24 | 0 |
+| Adopted P0, text only (gpt-4o) | spam | 10 | 138 | 2 | 0 |
+| Adopted P0, text only (gpt-4o) | smishing | 10 | 56 | 234 | 0 |
+| Adopted P0's prompt on the detector's model, text only | legitimate | 175 | 38 | 1 | 0 |
+| Adopted P0's prompt on the detector's model, text only | spam | 38 | 112 | 0 | 0 |
+| Adopted P0's prompt on the detector's model, text only | smishing | 41 | 37 | 222 | 0 |
+| Adopted P1, text only (gpt-4o) | legitimate | 126 | 70 | 18 | 0 |
+| Adopted P1, text only (gpt-4o) | spam | 15 | 134 | 1 | 0 |
+| Adopted P1, text only (gpt-4o) | smishing | 13 | 58 | 229 | 0 |
+
+### What the three attempts show
+
+Written by hand from the tables above. All of it is development work on messages the design had already seen. The two rules (v3.2 and v3.2b) were written down and committed before their lookups, but nothing here is a held-out result. Rows marked *post hoc* were added after a result had been seen.
+
+**1. Another bar**
+
+1. *The 6% bar is what separates v3.1 from the earlier systems on the 283, and it is a safety setting.* On the matched 267, v3.1 clears 18 of 34 legitimate messages and no malicious one. With the bar at 16% it clears 26 of 34 and 2 spam messages. Adopted P0 cleared 27 and 2; adopted P1 cleared 25 and 2. F1 is 0.979 against 0.981 and 0.977, and the paired tests find no difference (4 against 5, and 7 against 6; p = 1.0 both).
+2. *No bar beats P0 on the 283, and the bars that match it cost elsewhere.* At 16%, 118 of the 754 fresh smishing messages of the confirmation run are cleared (69 at 6%), and 28 of the 527 training smishing messages with a link (1 at 6%).
+3. *The training data cannot set a separate bar for messages with a link.* It holds 18 legitimate messages with a link.
+
+**2. Is the link on the named organisation's own domain? (v3.2, v3.2b)**
+
+4. *From the name alone, the model's lists are too short.* The median list has one domain. A legitimate message that uses the organisation's own short-link domain or country site lands in "elsewhere" and is held. v3.2 clears 58 of 214 outside legitimate messages (v3.1: 48), 5 spam and 1 smishing; on the 283 it clears 16 of 34 (v3.1: 18).
+5. *Asking about one organisation and one domain at a time (v3.2b) recovers about half of what the lists miss.* Of 399 pairs, 30 were answered yes. Outside legitimate messages: verified goes from 49 to 75, elsewhere from 51 to 32.
+6. *The best version found: v3.2b with a verified message cleared only when the model's doubt is under 21%.* Outside messages: 76 of 214 legitimate cleared (36%; v3.1: 22%), no spam, 1 smishing (v3.1: none and 2). The 283: 17 of 34, nothing malicious (v3.1: 18). Transfer 209: unchanged. Confirmation messages: 612 of 641 (v3.1: 610), and 73 smishing against 69; the 4 extra are the verified messages of point 7. Without the 21% limit it clears 83 of 214 outside, and 5 spam.
+7. *A verified message was never true smishing where the labels can be relied on.* None of the 133 smishing messages of the 283 was verified, and none of the 300 outside ones, with or without the pairs. On the confirmation messages 4 "smishing" messages were verified. All four were read: they read as first-party messages (a carrier's bill reminder, two messages from one app on its own domain, a payment company's marketing opt-in) that their source labelled smishing. The labels were not changed.
+8. *The control.* The pair lookup is shown a domain taken from the message, so a fraudster's domain could be answered yes. Over the link domains of the smishing messages it answered yes 0 times of 63 (the 283), 0 of 149 (outside) and 2 of 115 (confirmation). One of the two is the payment company's short-link domain of point 7. The other is probably a wrong yes: a sender prefix that imitates a postal service, which the parser read as a link; a web search found no sign that the postal service owns that name (its suffix is run by the Universal Postal Union). That message was still called smishing, because its real link goes elsewhere. So: one probable wrong yes in 327, and no smishing message cleared by one.
+9. *The lists and the yes answers are the model's memory, not verified evidence.* A web search confirmed the main domain for 7 of 8 sampled organisations from the lists (the eighth was not found; one list also holds a whole state government's domain, wider than the organisation). Short-link domains are mostly undocumented: of 5 yes pairs searched, none could be confirmed, and one is the probable wrong yes of point 8. A deployed system needs a reviewed registry or a live check of where a link goes.
+10. *Verified does not mean "not spam".* 36 of the 150 outside spam messages are verified: real companies' promotions on their own domains. The 5 spam messages v3.2 and v3.2b clear are such promotions that the model read as legitimate with a doubt of 21% or more, which is why the 21% limit stops all 5.
+11. *Coverage is the limit.* Even with the pairs, 107 of the 214 outside legitimate messages cannot be checked: 70 name no organisation, 27 have a shortened or redacted link, 10 name an organisation the model gave no list for. On the confirmation and transfer messages almost nothing can be checked, because the links are redacted or absent.
+12. *Post hoc: a higher bar for what the check cannot settle.* "Verified under 21%, the rest under 11%" clears 104 of 214 outside legitimate messages, 5 spam and 1 smishing, and 18 of 34 on the 283 with nothing malicious. On the confirmation messages it clears 99 smishing (v3.1: 69). The gain beyond point 6 is bought the way point 2 describes.
+
+**3. The earlier study's P0 and P1 on the outside messages, text only**
+
+13. *These are not the systems the paper scored.* No link was opened and no brand search was run, for either side. P1 had first-party evidence for 21 of the 664 messages.
+14. *Text only, the earlier systems clear more legitimate messages than v3.1 and ten times as many malicious ones.* Adopted P0 clears 118 of 214 legitimate messages (55%) and 20 of 450 malicious ones (10 spam, 10 smishing). v3.1 clears 48 (22%) and 2. Counting every message, adopted P0 is right more often (72 against 20, p < 0.0001), because v3.1 holds or flags 166 legitimate messages.
+15. *P1's evidence did not help here.* Adopted P1 clears 126 legitimate messages, 15 spam and 13 smishing. F1 is 0.879 against P0's 0.881.
+16. *At the same operating point the detector is at least as good.* Post hoc, with the bar at 16% the detector clears 120 legitimate messages, 9 spam and 2 smishing: as many legitimate as adopted P0 with 11 malicious cleared against 20 (26 against 15, p = 0.12). At 21%: 128, 11 and 3 (29 against 13, p = 0.02). The judgement alone has F1 0.907 against 0.881 (61 against 29, p = 0.001).
+17. *It is the design, not the model.* Adopted P0's prompt, unchanged, on the detector's own model clears 175 of 214 legitimate messages and 79 of 450 malicious ones (38 spam, 41 smishing). The detector's judgement alone, on the same model and the same messages, clears 171 and 41 (24 spam, 17 smishing); it is right where the prompt is wrong 45 times against 11 (p < 0.0001). With the 6% bar it clears 48 and 2. The newer model is also more lenient with that prompt than gpt-4o was (79 malicious cleared against 20).
+18. *The own-domain check narrows the gap but does not close it at the frozen bar.* v3.2b with the 21% limit is right where text-only adopted P0 is wrong 28 times against 51 (p = 0.013), because it still holds 138 legitimate messages. Against P0's prompt on the same model the difference is not significant (78 against 99, p = 0.13), and it clears 1 malicious message where that clears 79.
+
+**What it adds up to**
+
+19. *The detector reads a message at least as well as the earlier prompts do. What makes it clear fewer legitimate messages is the 6% bar.* On the 283 a 16% bar gives the same result as adopted P0 (point 1). On the outside messages, on the same model and with no link evidence for either, its judgement beats P0's prompt (point 17).
+20. *Its advantage is on the malicious side.* At the frozen bar 2 of 450 outside malicious messages are cleared. Text-only adopted P0 clears 20, and P0's prompt on the detector's model clears 79.
+21. *The own-domain check is a real gain that costs nothing in safety on these sets:* 22% to 36% of the outside legitimate notices cleared, with one malicious message cleared instead of two. It needs a test on fresh messages and a source for who owns a domain that can be trusted.
+22. *No version that keeps v3.1's safety clears half of the outside legitimate notices,* the pass mark the external test missed. The versions that reach 49% to 51% do it with a higher bar, which lets more smishing through on the confirmation messages.
+23. *What is still missing is evidence about the link.* On the 283, where the judgement was given the link evidence the earlier study had collected, v3.1 cleared 53% of the legitimate messages; on the outside messages, with none, 22%. The messages differ, so this is a hint and not a measurement. Testing it needs links to be opened, which this build does not do.
+
+**Limits**
+
+- Every figure in this section is on messages already seen. v3.2b with the 21% limit is the candidate for a new test; it has not had one. No unused legitimate messages with links remain on disk.
+- The outside legitimate messages are mostly Indian, and their "ham" label means "not spam" by the collectors' judgement.
+- The own-domain check rests on the model's memory of who owns a domain (point 9).
+- The text-only P0 and P1 are the earlier study's prompts without the evidence they were built to read. They say what those prompts do on a bare message, not what the earlier systems would do with links opened.
+- No message link was opened in any of this.
+
+**Cost**
+
+512 organisation lookups, $0.61. 399 organisation-and-domain lookups, $0.42. 1,992 calls to gpt-4o-2024-08-06 for the three text-only arms, $10.46. 664 calls for the same-model control, $3.61. $15.09 in all; total spend $49.43 of the $55 cap. The bar check cost nothing.
+
 ## What was built
 
 A detector in which the language model reports facts and gives a judgement, and code decides.

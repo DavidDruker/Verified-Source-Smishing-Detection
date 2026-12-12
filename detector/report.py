@@ -498,12 +498,21 @@ def _external_posthoc(posthoc: dict) -> list[str]:
 DEV_SETS = (("test_283", "The 283"), ("transfer_209", "Transfer 209"), ("confirmation_fresh", "Confirmation run's fresh messages"),
             ("external", "Outside messages"))
 DEV_PRIOR_NAMES = (("frozen_p0", "Frozen P0, text only (gpt-4o)"), ("adopted_p0", "Adopted P0, text only (gpt-4o)"),
-                   ("adopted_p1", "Adopted P1, text only (gpt-4o)"), ("v3.1", "v3.1"), ("v3.2", "v3.2"),
+                   ("adopted_p1", "Adopted P1, text only (gpt-4o)"),
+                   ("adopted_p0_same_model", "Adopted P0's prompt on the detector's model, text only"), ("v3.1", "v3.1"), ("v3.2", "v3.2"),
+                   ("v3.2b", "v3.2b"), ("v3.2b, verified under 21% doubt", "v3.2b, verified under 21% doubt"),
                    ("judgement alone", "Judgement alone, no bar"))
 
 
 def _cell(block: dict) -> str:
     return f"{block['cleared']} of {block['of']}"
+
+
+def _p_is(value: float) -> str:
+    """'p = 0.0123', or 'p < 0.0001' for a value too small to print."""
+
+    shown = _p(value)
+    return f"p {shown}" if shown.startswith("<") else f"p = {shown}"
 
 
 def _dev_section(dev_bars: dict | None, dev_v32: dict | None, dev_prior: dict | None) -> list[str]:
@@ -520,13 +529,20 @@ def _dev_section(dev_bars: dict | None, dev_v32: dict | None, dev_prior: dict | 
         lines += ["### 1. Another bar for the model's doubt", "",
                   f"`py -m detector.dev.bars`, no model call. v3.1 clears a message the model read as legitimate only when its "
                   f"doubt is under {frozen}%. The matched 267 of the 283, under other bars, beside the earlier study's two systems:", ""]
-        rows = [[name, _cell(block["legitimate"]), _cell(block["spam"]), _cell(block["smishing"])]
+        scores = lambda block: [_f(block["binary"][k]) for k in ("precision", "recall", "f1")] if "binary" in block else ["", "", ""]
+        versus = lambda row, system: (f"{row['against'][system]['only_ours_right']} / {row['against'][system]['only_theirs_right']}, "
+                                      f"{_p_is(row['against'][system]['p_value'])}") if "against" in row else ""
+        rows = [[name, _cell(block["legitimate"]), _cell(block["spam"]), _cell(block["smishing"]), *scores(block), "", ""]
                 for name, block in (("Adopted P0 (earlier study)", matched["earlier_systems"]["adopted_p0"]),
                                     ("Adopted P1 (earlier study)", matched["earlier_systems"]["adopted_p1"]))]
         rows += [[("Judgement alone, no bar" if row["clear_below"] is None else f"v3.1 with the bar at {row['clear_below']}%")
                   + (" (frozen)" if row["clear_below"] == frozen else ""),
-                  _cell(row["legitimate"]), _cell(row["spam"]), _cell(row["smishing"])] for row in matched["one_bar"]]
-        lines += _table(["System", "Legitimate cleared", "Spam cleared", "Smishing cleared"], rows)
+                  _cell(row["legitimate"]), _cell(row["spam"]), _cell(row["smishing"]), *scores(row),
+                  versus(row, "adopted_p0"), versus(row, "adopted_p1")] for row in matched["one_bar"]]
+        lines += _table(["System", "Legitimate cleared", "Spam cleared", "Smishing cleared", "Precision", "Recall", "F1",
+                         "Against adopted P0", "Against adopted P1"], rows)
+        lines += ["The last two columns: messages only this row got right, messages only the earlier system got right, and the exact "
+                  "McNemar p. Spam counts as malicious; anything not cleared counts as flagged.", ""]
         ext, conf = dev_bars["sets"]["external"], dev_bars["sets"]["confirmation_fresh"]
         train = dev_bars.get("training_subset_by_link", {}).get("with a link")
         header = ["Bar", "Outside: legitimate", "Outside: spam", "Outside: smishing", "Confirmation: legitimate", "Confirmation: smishing"]
@@ -574,14 +590,44 @@ def _dev_section(dev_bars: dict | None, dev_v32: dict | None, dev_prior: dict | 
         lines += ["Where the check put each message (all messages, whatever the model read):", ""]
         lines += _table(["Set", "True label", "Verified", "Elsewhere", "Not checked"], rows)
         outside = dev_v32["sets"]["external"]
+        pairs = dev_v32.get("pairs")
+        if pairs:
+            answers = pairs["answers"]
+            lines += [f"**v3.2b.** The lists are too short: asked from the name alone, the model gives the main site and little else, so "
+                      f"legitimate messages whose link uses the organisation's own short-link domain or country site land in "
+                      f"\"elsewhere\". v3.2b (rule written down before any pair lookup) asks once about each organisation and each plain "
+                      f"domain not on its list, showing the name and the domain and nothing else. {pairs['looked_up']} pairs were looked "
+                      f"up (${pairs['cost_usd']:.2f}): {answers.get('yes', 0)} answered yes, {answers.get('no', 0)} no, "
+                      f"{answers.get('unknown', 0)} unknown. Only a yes counts. With the pairs:", ""]
+            rows = []
+            for key, title in DEV_SETS:
+                if key == "transfer_209":
+                    continue
+                states = dev_v32["sets"][key]["with_pairs"]["state_by_label"]
+                for label, name in (("ham", "legitimate"), ("spam", "spam"), ("smishing", "smishing")):
+                    rows.append([title, name, states[label]["verified"], states[label]["elsewhere"], states[label]["not checked"]])
+            lines += _table(["Set", "True label", "Verified", "Elsewhere", "Not checked"], rows)
+            rows = []
+            for key, title in DEV_SETS:
+                if key == "transfer_209":
+                    continue
+                by = dev_v32["sets"][key]["with_pairs"]["pair_answers_by_label"]
+                for label, name in (("ham", "legitimate"), ("spam", "spam"), ("smishing", "smishing")):
+                    rows.append([title, name, by[label].get("yes", 0), by[label].get("no", 0), by[label].get("unknown", 0)])
+            lines += ["The control. The pair lookup is shown a domain taken from the message, so the links of the smishing messages test "
+                      "whether a look-alike is ever answered yes. Pair answers, counted once per message and link domain:", ""]
+            lines += _table(["Set", "True label of the message", "Yes", "No", "Unknown"], rows)
+            outside = outside["with_pairs"]
         why = outside["not_checked_reasons_for_legitimate"]
-        lines += ["Why the outside legitimate messages were not checked: " + "; ".join(f"{reason}, {n}" for reason, n in why.items()) + ".", ""]
+        lines += ["Why the outside legitimate messages were not checked" + (" (with the pairs)" if pairs else "") + ": "
+                  + "; ".join(f"{reason}, {n}" for reason, n in why.items()) + ".", ""]
         bands = ("0-5", "6-10", "11-20", "21+")
         rows = []
         for state, by in outside["read_as_legitimate_by_state_and_doubt"].items():
             for label, name in (("ham", "legitimate"), ("spam", "spam"), ("smishing", "smishing")):
                 rows.append([state.capitalize(), name, *(by[label][band] for band in bands)])
-        lines += ["Outside messages the model read as legitimate, by the check's result and by the model's doubt:", ""]
+        lines += ["Outside messages the model read as legitimate, by the check's result" + (" (with the pairs)" if pairs else "")
+                  + " and by the model's doubt:", ""]
         lines += _table(["Check", "True label", *(f"Doubt {band}%" for band in bands)], rows)
         matched = dev_v32["sets"]["test_283"]["matched_267"]
         rows = [[name, b["tp"], b["fp"], b["fn"], b["tn"], _f(b["precision"]), _f(b["recall"]), _f(b["specificity"]), _f(b["f1"])]
@@ -598,7 +644,11 @@ def _dev_section(dev_bars: dict | None, dev_v32: dict | None, dev_prior: dict | 
                   f"token limit, run the way the earlier project ran them on its transfer set: no link is opened, no brand search, "
                   f"and one line says so. P1's evidence is the earlier project's frozen snapshot of first-party pages, which matched "
                   f"{sum(given.values())} of the {dev_prior['messages']} messages. **These are not the systems scored on the 283**, "
-                  f"which read link evidence, a brand search and, for P1, a live first-party search.", ""]
+                  f"which read link evidence, a brand search and, for P1, a live first-party search. "
+                  + ("One more row is a control for the model: adopted P0's prompt, unchanged, sent to the detector's own model "
+                     f"({dev_prior['arms']['adopted_p0_same_model']['model']}, same reasoning setting as the detector). "
+                     if "adopted_p0_same_model" in dev_prior["arms"] else "")
+                  + "Cleared means the answer \"legitimate\".", ""]
         rows = []
         for key, title in DEV_PRIOR_NAMES:
             block = dev_prior["systems"].get(key)
@@ -609,6 +659,19 @@ def _dev_section(dev_bars: dict | None, dev_v32: dict | None, dev_prior: dict | 
         lines += _table(["System", "Legitimate cleared", "Spam cleared", "Smishing cleared", "Precision", "Recall", "Specificity", "F1"], rows)
         lines += _table(["Pair", "Only the first right", "Only the second right", "Exact McNemar p"],
                         [[pair, row["only_ours_right"], row["only_theirs_right"], _p(row["p_value"])] for pair, row in dev_prior["paired"].items()])
+        other = dev_prior.get("detector_at_other_bars")
+        if other:
+            arms_shown = [arm for arm in ("adopted_p0", "adopted_p0_same_model") if arm in dev_prior["systems"]]
+            names = dict(DEV_PRIOR_NAMES)
+            lines += ["Post hoc, like for like: the detector with other bars for the model's doubt, on the same messages. For each "
+                      "earlier system the last columns give the messages only the detector got right, the messages only that system "
+                      "got right, and the exact McNemar p:", ""]
+            lines += _table(["Detector's bar", "Legitimate cleared", "Spam cleared", "Smishing cleared", "F1",
+                             *(f"Against: {names[arm]}" for arm in arms_shown)],
+                            [[f"{row['clear_below']}%", _cell(row["cleared_by_label"]["ham"]), _cell(row["cleared_by_label"]["spam"]),
+                              _cell(row["cleared_by_label"]["smishing"]), _f(row["binary"]["f1"]),
+                              *(f"{row['against'][arm]['only_ours_right']} / {row['against'][arm]['only_theirs_right']}, {_p_is(row['against'][arm]['p_value'])}"
+                                for arm in arms_shown)] for row in other])
         rows = []
         for arm, block in dev_prior["arms"].items():
             for gold, name in (("ham", "legitimate"), ("spam", "spam"), ("smishing", "smishing")):

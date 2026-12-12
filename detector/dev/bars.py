@@ -19,7 +19,7 @@ import json
 
 import numpy as np
 
-from .. import llm_run, testsets
+from .. import llm_run, stats, testsets
 from .. import registry as registry_mod
 from ..external import run as external_run
 from ..llm import base as llm_base
@@ -74,6 +74,19 @@ def counts(gold: np.ndarray, cleared: np.ndarray, mask: np.ndarray | None = None
     return {"legitimate": cell("ham"), "spam": cell("spam"), "smishing": cell("smishing")}
 
 
+def binary(gold: np.ndarray, cleared: np.ndarray, mask: np.ndarray) -> dict:
+    """Spam and smishing are malicious; anything not cleared is flagged."""
+
+    malicious = (gold != "ham")[mask]
+    flagged = ~cleared[mask]
+    tp, fp = int((malicious & flagged).sum()), int((~malicious & flagged).sum())
+    fn, tn = int((malicious & ~flagged).sum()), int((~malicious & ~flagged).sum())
+    precision, recall = (tp / (tp + fp) if tp + fp else 0.0), (tp / (tp + fn) if tp + fn else 0.0)
+    return {"tp": tp, "fp": fp, "fn": fn, "tn": tn, "precision": precision, "recall": recall,
+            "specificity": tn / (tn + fp) if tn + fp else 0.0,
+            "f1": 2 * precision * recall / (precision + recall) if precision + recall else 0.0}
+
+
 def analyse(sets: dict) -> dict:
     frozen = bar_mod.clear_below()
     out = {"schema": "detector.dev_bars/1", "development_only": True, "frozen_clear_below": frozen, "sets": {}}
@@ -94,11 +107,22 @@ def analyse(sets: dict) -> dict:
             matched = np.array([case.in_267 for case in block["cases"]])
             entry["matched_267"] = {"messages": int(matched.sum()), "earlier_systems": {}, "one_bar": [],
                                     "bar_for_messages_with_a_link": []}
+            earlier = {}
             for system in ("adopted_p0", "adopted_p1"):
                 answer = np.array([PRIOR.get(getattr(case, system)) or "none" for case in block["cases"]])
-                entry["matched_267"]["earlier_systems"][system] = counts(gold, answer == "ham", matched)
+                earlier[system] = answer == "ham"
+                entry["matched_267"]["earlier_systems"][system] = {**counts(gold, earlier[system], matched),
+                                                                   "binary": binary(gold, earlier[system], matched)}
+            right = lambda cleared: (cleared == (gold == "ham"))[matched]  # spam counts as malicious; not cleared counts as flagged
             for bar in BARS:
-                entry["matched_267"]["one_bar"].append({"clear_below": bar, **counts(gold, by_bar[bar] == policy.LEGITIMATE, matched)})
+                cleared = by_bar[bar] == policy.LEGITIMATE
+                against = {}
+                for system, theirs in earlier.items():
+                    test = stats.mcnemar_exact(right(cleared), right(theirs))
+                    against[system] = {"only_ours_right": test["only_a_correct"], "only_theirs_right": test["only_b_correct"],
+                                       "p_value": test["p_value"]}
+                entry["matched_267"]["one_bar"].append({"clear_below": bar, **counts(gold, cleared, matched),
+                                                        "binary": binary(gold, cleared, matched), "against": against})
                 mixed = np.where(has_link, by_bar[bar], by_bar[frozen]) == policy.LEGITIMATE
                 entry["matched_267"]["bar_for_messages_with_a_link"].append({"clear_below_with_link": bar, **counts(gold, mixed, matched)})
         out["sets"][name] = entry

@@ -37,6 +37,9 @@ SYSTEMS = {  # name -> how a verified / elsewhere message that the model read as
     "v3.2, verified under 21% doubt": {"verified_below": 21, "hold_elsewhere": True},
     "v3.2b": {"pairs": True, "verified_below": None, "hold_elsewhere": True},
     "v3.2b, verified under 21% doubt": {"pairs": True, "verified_below": 21, "hold_elsewhere": True},
+    # Post hoc, added after v3.2b's result was seen: the same, with a higher bar for what the check could not settle.
+    "post hoc: v3.2b, verified under 21%, the rest under 11%": {"pairs": True, "verified_below": 21, "hold_elsewhere": True, "clear_below": 11},
+    "post hoc: v3.2b, verified under 21%, the rest under 16%": {"pairs": True, "verified_below": 21, "hold_elsewhere": True, "clear_below": 16},
 }
 MALICIOUS = ("spam", "smishing")
 PRIOR = bars.PRIOR
@@ -125,12 +128,13 @@ def score(sets: dict, lists: dict, answers: dict | None = None) -> dict:
                 outcomes[system] = np.array([policy.decide(p, None, clear_below=frozen).outcome for p in processed])
                 continue
             options = dict(options)
+            bar = options.pop("clear_below", frozen)
             if options.pop("pairs", False):
                 if answers is None:
                     continue
-                outcomes[system] = np.array([sender.decide(p, s, clear_below=frozen, **options) for p, s in zip(processed, states_b)])
+                outcomes[system] = np.array([sender.decide(p, s, clear_below=bar, **options) for p, s in zip(processed, states_b)])
             else:
-                outcomes[system] = np.array([sender.decide(p, s, clear_below=frozen, **options) for p, s in zip(processed, states)])
+                outcomes[system] = np.array([sender.decide(p, s, clear_below=bar, **options) for p, s in zip(processed, states)])
         entry = {
             "messages": int(len(gold)),
             "state_by_label": {label: {state: int(((gold == label) & (states == state)).sum()) for state in sender.STATES}

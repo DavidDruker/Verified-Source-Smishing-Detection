@@ -61,3 +61,13 @@ The pair lookup is shown a domain taken from the message, so a look-alike domain
 ### What is reported
 
 The same tables as for v3.2, for "v3.2b" and for "v3.2b, verified under 21% doubt", and the pair answers by the true label of the message.
+
+## Added after v3.2b's result (2026-12-11): post hoc rows
+
+Two rows in `v32.py` are marked "post hoc". They were added after v3.2b had been scored and are not part of either rule above:
+v3.2b with a verified message cleared only under 21% doubt, and a bar of 11% or 16% (in place of the frozen 6%) for every message
+the check did not verify. A message whose link goes elsewhere is still held. They show what a higher bar buys and costs; they are
+not candidates fixed in advance.
+
+`prior.py` also scores the detector at other bars on the outside messages (`detector_at_other_bars`) and runs adopted P0's prompt
+on the detector's own model (`adopted_p0_same_model`). Both were added after the first text-only results had been seen.

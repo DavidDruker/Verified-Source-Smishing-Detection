@@ -52,6 +52,7 @@ message
 | `v3/` | Development after the evaluation: a decision layer in which the judgement decides (`policy.py`), a single-message check with both model calls side by side (`check.py`), and a no-cost re-score on cached answers (`devscore.py`). Then the investigation of the IMC25 misreading (`investigate.py`), v3.1's doubt rule and its bar (`signals.py`, `bar.py`, `v31.json`), and the confirmation run on fresh messages (`fresh.py`, `confirm.py`, `CONFIRMATION_PLAN.md`, `freeze_v31.py`, `FREEZE_V31.json`). Not covered by the v2 freeze |
 | `external/` | A test of v3.1 on messages from outside every source used so far: three public files found online and the gateway smishing file (`ingest.py`, `xls.py`, `build.py`), with its own plan, freeze and paid pass (`PLAN.md`, `freeze.py`, `FREEZE_EXTERNAL.json`, `run.py`). Covered by neither earlier freeze |
 | `dev/` | Development after the external test, on sets already seen: other bars for the model's doubt (`bars.py`), a check of a message's link against the named organisation's own domains (`sender.py`, `v32.py`, `V32_DESIGN.md`), and the earlier study's P0 and P1 run on the outside messages from the text alone (`prior.py`). Covered by no freeze; nothing here is a held-out result |
+| `outside2/` | A second outside test, prepared and not yet run: v3.2b (with the 21% limit) against v3.1 on legitimate messages from the full Hugging Face file, which is behind an access request, plus smishing and spam families the first outside test did not draw (`ingest.py`, `build.py`), with its own plan, freeze and paid pass (`PLAN.md`, `freeze.py`, `run.py`). The plan and its pass marks were committed before the file was downloaded |
 | `DEVIATIONS.md` | Every departure from the brief and every look at held-out data |
 | `artifacts/` | **Gitignored.** Data, text, caches, model files, per-message outputs |
 
@@ -151,6 +152,21 @@ py -m detector.dev.prior --score                    no model call; scores from t
 It calls a second model (`gpt-4o-2024-08-06`, the earlier study's) through the same cache and under the same spend cap;
 `config/llm.json` is unchanged. Results are `reports/dev_bars.json`, `reports/dev_v32.json` and `reports/dev_prior_external.json`;
 `reports/dev_findings.md` says, by hand, what they show. `--arms adopted_p0_same_model` adds a control: adopted P0's prompt on the detector's own model.
+
+The second outside test (`outside2/`). Prepared; it waits for the file, which its author must release.
+
+```
+py -m detector.outside2.ingest                      no model call; reads the downloaded file with the standard library only
+py -m detector.outside2.build                       no model call; selects, screens against everything used before, draws the sample
+py -m detector.outside2.run --dry                   no model call; counts the calls and estimates the cost
+py -m detector.outside2.run --rehearse              free; the whole path with the stand-in model
+py -m detector.outside2.freeze write                hashes the plan, the code, the v3.2b rule, the manifest and the messages
+py -m detector.outside2.run --run                   the paid pass; runs once, held to the approved amount
+py -m detector.outside2.run --analyse               no model call; recomputes the result from the cache
+```
+
+The file goes by hand into `artifacts/external_full/hf_full/` (its name and origin are in `outside2/ingest.py`).
+The systems and the eight pass marks are fixed in `outside2/PLAN.md`. The result will be `reports/outside2_test.json`.
 
 A model run stops by itself after 12 failed calls in a row (a bad key, a rejected request, a model
 the account cannot use), so a broken setup cannot work through thousands of requests.

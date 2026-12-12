@@ -102,7 +102,7 @@ class PairTests(unittest.TestCase):
         request = sender.pair_request("Acme Bank", self.OFF, {"effort": "low"})
         self.assertEqual(request.user, f"<organisation_name>\nAcme Bank\n</organisation_name>\n<domain>\n{self.OFF}\n</domain>")
         self.assertEqual(request.stage, sender.PAIR_STAGE)
-        self.assertNotIn("statement", request.user + request.system)
+        self.assertNotIn("is ready", request.user + request.system)  # nothing else of the message
 
     def test_only_plain_domains_off_the_list_are_looked_up(self):
         pairs = lambda text, org=ACME, lists=LISTS: sender.pairs_in([processed_for(text, "legitimate", org=org)], lists)

@@ -1,0 +1,134 @@
+"""Could any bar for the model's doubt bring v3.1 to P0's level on the 283? No model call.
+
+    py -m detector.dev.bars
+
+Replays the cached answers of every set scored so far (the 283, the transfer
+209, the confirmation run's fresh messages, the external test) under other
+bars: one bar for every message, and a separate bar for messages that show a
+link with the frozen 6% kept elsewhere.
+
+This reads the held-out labels again (logged). Every number is a development
+figure: a bar chosen here is tuned on these messages.
+
+Writes ``reports/dev_bars.json`` (counts only).
+"""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+
+from .. import llm_run, testsets
+from .. import registry as registry_mod
+from ..external import run as external_run
+from ..llm import base as llm_base
+from ..paths import PACKAGE_ROOT
+from ..v3 import bar as bar_mod
+from ..v3 import check, confirm, policy
+
+OUT = PACKAGE_ROOT / "reports" / "dev_bars.json"
+REASON = "development check after the external test: other bars for the model's doubt (not a held-out result)"
+BARS = (6, 8, 11, 16, 21, 31, 51, None)  # None: no bar, the judgement decides outright
+PRIOR = {"phishing": "smishing", "spam": "spam", "legitimate": "ham"}
+
+
+def _quiet(*_args, **_kwargs) -> None:
+    return None
+
+
+def load_sets(llm, registry) -> dict[str, dict]:
+    """``{set: {gold, processed, extra}}`` from cached answers only."""
+
+    sets = {}
+    for name, loader, with_evidence in (("test_283", testsets.load_test_labelled, True),
+                                        ("transfer_209", testsets.load_transfer_labelled, False)):
+        cases = loader(REASON)
+        items = llm_run.held_out_items({case.case_id: case.text for case in cases}, with_evidence=with_evidence)
+        processed = llm_run.process(items, llm, plain=False, registry=registry, log=_quiet)
+        sets[name] = {"gold": [case.label for case in cases], "processed": processed, "cases": cases}
+    fresh = [record for record in confirm.load_records() if record["group"] == "fresh"]
+    sets["confirmation_fresh"] = {"gold": [record["gold"] for record in fresh],
+                                  "processed": llm_run.process([record["item"] for record in fresh], llm, plain=False,
+                                                               registry=registry, log=_quiet),
+                                  "strata": [record["stratum"] for record in fresh]}
+    outside = external_run.load_records()
+    sets["external"] = {"gold": [record["gold"] for record in outside],
+                        "processed": llm_run.process([record["item"] for record in outside], llm, plain=False,
+                                                     registry=registry, log=_quiet),
+                        "strata": [record["stratum"] for record in outside]}
+    for name, block in sets.items():
+        missing = sum(not (p.facts.available and p.judgement.available) for p in block["processed"])
+        if missing > 0.02 * len(block["processed"]):
+            raise SystemExit(f"{name}: {missing} messages have no cached answer; this check makes no model call")
+    return sets
+
+
+def outcomes_by_bar(processed) -> dict:
+    return {bar: np.array([t.outcome for t in check.triage_many(processed, clear_below=bar)]) for bar in BARS}
+
+
+def counts(gold: np.ndarray, cleared: np.ndarray, mask: np.ndarray | None = None) -> dict:
+    mask = np.ones(len(gold), dtype=bool) if mask is None else mask
+    cell = lambda label: {"cleared": int((cleared & mask & (gold == label)).sum()), "of": int((mask & (gold == label)).sum())}
+    return {"legitimate": cell("ham"), "spam": cell("spam"), "smishing": cell("smishing")}
+
+
+def analyse(sets: dict) -> dict:
+    frozen = bar_mod.clear_below()
+    out = {"schema": "detector.dev_bars/1", "development_only": True, "frozen_clear_below": frozen, "sets": {}}
+    for name, block in sets.items():
+        gold = np.array(block["gold"])
+        processed = block["processed"]
+        by_bar = outcomes_by_bar(processed)
+        has_link = np.array([p.det.has_link for p in processed])
+        entry = {"messages": int(len(gold)), "with_a_link": counts(gold, np.ones(len(gold), dtype=bool), has_link),
+                 "one_bar": [], "bar_for_messages_with_a_link": []}
+        for bar in BARS:
+            cleared = by_bar[bar] == policy.LEGITIMATE
+            entry["one_bar"].append({"clear_below": bar, **counts(gold, cleared)})
+            mixed = np.where(has_link, by_bar[bar], by_bar[frozen]) == policy.LEGITIMATE
+            entry["bar_for_messages_with_a_link"].append({"clear_below_with_link": bar, "clear_below_without_link": frozen,
+                                                          **counts(gold, mixed)})
+        if "cases" in block and any(case.adopted_p0 for case in block["cases"]):
+            matched = np.array([case.in_267 for case in block["cases"]])
+            entry["matched_267"] = {"messages": int(matched.sum()), "earlier_systems": {}, "one_bar": [],
+                                    "bar_for_messages_with_a_link": []}
+            for system in ("adopted_p0", "adopted_p1"):
+                answer = np.array([PRIOR.get(getattr(case, system)) or "none" for case in block["cases"]])
+                entry["matched_267"]["earlier_systems"][system] = counts(gold, answer == "ham", matched)
+            for bar in BARS:
+                entry["matched_267"]["one_bar"].append({"clear_below": bar, **counts(gold, by_bar[bar] == policy.LEGITIMATE, matched)})
+                mixed = np.where(has_link, by_bar[bar], by_bar[frozen]) == policy.LEGITIMATE
+                entry["matched_267"]["bar_for_messages_with_a_link"].append({"clear_below_with_link": bar, **counts(gold, mixed, matched)})
+        out["sets"][name] = entry
+    return out
+
+
+def main() -> None:
+    registry = registry_mod.default()
+    llm = llm_base.build(offline=True)
+    spent = llm.meter.spent()
+    result = analyse(load_sets(llm, registry))
+    if llm.meter.spent() != spent:
+        raise SystemExit("spend changed during an offline replay")
+    OUT.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    show = lambda c: f"legit {c['legitimate']['cleared']}/{c['legitimate']['of']}  spam {c['spam']['cleared']}/{c['spam']['of']}  smishing {c['smishing']['cleared']}/{c['smishing']['of']}"
+    for name, entry in result["sets"].items():
+        print(f"== {name} ({entry['messages']} messages) -- cleared, by one bar")
+        for row in entry["one_bar"]:
+            print(f"   bar {str(row['clear_below']):>4}: {show(row)}")
+        print("   -- bar only for messages with a link (6% elsewhere)")
+        for row in entry["bar_for_messages_with_a_link"]:
+            print(f"   bar {str(row['clear_below_with_link']):>4}: {show(row)}")
+        if "matched_267" in entry:
+            m = entry["matched_267"]
+            print("   -- matched 267")
+            for system, c in m["earlier_systems"].items():
+                print(f"   {system}: {show(c)}")
+            for row in m["one_bar"]:
+                print(f"   bar {str(row['clear_below']):>4}: {show(row)}")
+
+
+if __name__ == "__main__":
+    main()

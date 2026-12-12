@@ -105,11 +105,46 @@ def analyse(sets: dict) -> dict:
     return out
 
 
+def training_by_link(llm, registry) -> dict:
+    """v3.1's own convention for the bar, applied apart to training messages with and without a link.
+
+    The convention: the lowest bar at which 95% of the legitimate training messages are cleared. Only the
+    training subset is read.
+    """
+
+    from .. import rules as rules_mod
+    from ..pipeline import _subset_rows
+    from ..v3 import signals
+
+    rows, chosen = _subset_rows()
+    processed = llm_run.process(llm_run.train_items(rows), llm, plain=False, registry=registry, log=_quiet)
+    readings = [policy.judgement_label(p) for p in processed]
+    doubts = [signals.doubt_percent(p) for p in processed]
+    against = [rules_mod.staff_verdict(p.rules)[0] == rules_mod.VERDICT_CONTRADICTS for p in processed]
+    labels = np.array([row["label"] for row in rows])
+    weights = np.array([entry["weight"] for entry in chosen], dtype=np.float64)
+    has_link = np.array([p.det.has_link for p in processed])
+    out = {}
+    for name, part in (("with a link", has_link), ("without a link", ~has_link)):
+        index = np.where(part)[0]
+        take = lambda values: [values[i] for i in index]
+        gold = labels[index]
+        entry = {"messages": counts(gold, np.ones(len(index), dtype=bool)),
+                 "bar_by_the_convention": {str(target): bar_mod.choose(take(readings), take(doubts), take(against), gold == "ham", weights[index], target)
+                                           for target in (0.90, 0.95, 0.98)},
+                 "cleared_by_bar": []}
+        for bar in BARS[:-1]:
+            entry["cleared_by_bar"].append({"clear_below": bar, **counts(gold, bar_mod.cleared(take(readings), take(doubts), take(against), bar))})
+        out[name] = entry
+    return out
+
+
 def main() -> None:
     registry = registry_mod.default()
     llm = llm_base.build(offline=True)
     spent = llm.meter.spent()
     result = analyse(load_sets(llm, registry))
+    result["training_subset_by_link"] = training_by_link(llm, registry)
     if llm.meter.spent() != spent:
         raise SystemExit("spend changed during an offline replay")
     OUT.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
@@ -128,6 +163,10 @@ def main() -> None:
                 print(f"   {system}: {show(c)}")
             for row in m["one_bar"]:
                 print(f"   bar {str(row['clear_below']):>4}: {show(row)}")
+    for name, entry in result["training_subset_by_link"].items():
+        print(f"== training subset, {name}: bar by the convention {entry['bar_by_the_convention']}")
+        for row in entry["cleared_by_bar"]:
+            print(f"   bar {str(row['clear_below']):>4}: {show(row)}")
 
 
 if __name__ == "__main__":

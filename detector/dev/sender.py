@@ -46,6 +46,24 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
+PAIR_STAGE = "org_domain_pair"
+PAIR_SYSTEM = """You help check whether a web domain belongs to an organisation.
+
+You are given the name of an organisation as it was written in a text message, and one web domain. You are not shown the message.
+
+Answer from what you know. Say "yes" only if you are confident that this organisation itself operates this domain for its customers: one of its own websites, including a country site, or a short-link domain that it owns and uses in its own messages. A domain that merely contains the organisation's name, or resembles one of its domains, is not evidence: fraudsters register look-alike domains. Say "no" if you know the domain belongs to someone else, or is a general service that anyone can use, such as a public link shortener, a form or site builder, or a file host. Say "unknown" if you do not recognise the domain or are not sure. A wrong "yes" is much worse than an "unknown"."""
+
+PAIR_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "operated_by_the_organisation": {"type": "string", "enum": ["yes", "no", "unknown"]},
+        "organisation": {"type": "string", "description": "the organisation you take the name to mean, or empty"},
+        "what_the_domain_is": {"type": "string", "description": "a few words, or empty when you do not recognise it"},
+    },
+    "required": ["operated_by_the_organisation", "organisation", "what_the_domain_is"],
+    "additionalProperties": False,
+}
+
 _DOMAIN_IN_NAME = re.compile(r"[a-z0-9-]+\.[a-z]{2,}", re.IGNORECASE)
 _SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*://", re.IGNORECASE)
 
@@ -129,8 +147,52 @@ def lists_from(names: dict[str, str], responses: dict[str, llm_base.LLMResponse 
     return out
 
 
-def state_of(p: Processed, lists: dict[str, OrgDomains]) -> tuple[str, str]:
-    """``(state, reason)`` for one message."""
+def pair_request(name: str, domain: str, config: dict) -> llm_base.LLMRequest:
+    user = f"<organisation_name>\n{name.strip()}\n</organisation_name>\n<domain>\n{domain}\n</domain>"
+    return llm_base.LLMRequest(stage=PAIR_STAGE, system=PAIR_SYSTEM, user=user, schema=PAIR_SCHEMA, schema_name="organisation_domain_pair",
+                               max_tokens=2000, effort=config.get("effort", "low"), item_id=f"{org_key(name)}|{domain}")
+
+
+def checked_links(p: Processed) -> list[tuple]:
+    """The message's links without the bare "word.word" pieces that may not be links at all."""
+
+    return [(url, link) for url, link in zip(p.det.urls, p.det.links) if not url.low_confidence]
+
+
+def pairs_in(processed: list[Processed], lists: dict[str, OrgDomains]) -> dict[tuple[str, str], str]:
+    """``{(organisation key, domain): name as written}`` for every plain-domain link not already on its organisation's list.
+
+    Reads no label. A link whose end point is unknown (public shortener, address, redacted) gives no pair.
+    """
+
+    out: dict[tuple[str, str], str] = {}
+    for p in processed:
+        name = p.facts.claimed_org_name if p.facts.available else ""
+        if not usable_name(name):
+            continue
+        org = lists.get(org_key(name))
+        for url, link in checked_links(p):
+            domain, _ = rules_mod.destination(url, link)
+            if domain is not None and not (org is not None and domain in org.domains):
+                out.setdefault((org_key(name), domain), name.strip())
+    return out
+
+
+def pair_answer(response: llm_base.LLMResponse | None) -> str:
+    data = response.data if response is not None else None
+    answer = (data or {}).get("operated_by_the_organisation")
+    return answer if answer in ("yes", "no", "unknown") else "no answer"
+
+
+def state_of(p: Processed, lists: dict[str, OrgDomains], yes: frozenset[tuple[str, str]] | None = None) -> tuple[str, str]:
+    """``(state, reason)`` for one message.
+
+    ``yes`` holds the (organisation key, domain) pairs the pair lookup answered "yes" (v3.2b). With ``yes=None`` this is
+    v3.2: only the organisation's list counts.
+    """
+
+    if yes is not None:
+        return _state_with_pairs(p, lists, yes)
 
     name = p.facts.claimed_org_name if p.facts.available else ""
     if not usable_name(name):
@@ -156,6 +218,38 @@ def state_of(p: Processed, lists: dict[str, OrgDomains]) -> tuple[str, str]:
     if unknown:
         return NOT_CHECKED, "a link is shortened or redacted, so where it goes is unknown"
     return VERIFIED, "every link goes to a domain on the organisation's list"
+
+
+def _state_with_pairs(p: Processed, lists: dict[str, OrgDomains], yes: frozenset[tuple[str, str]]) -> tuple[str, str]:
+    name = p.facts.claimed_org_name if p.facts.available else ""
+    if not usable_name(name):
+        return NOT_CHECKED, "names no organisation"
+    key = org_key(name)
+    org = lists.get(key)
+    listed = org.domains if org is not None else frozenset()
+    links = checked_links(p)
+    if not links and not p.det.placeholders.get("url", 0):
+        return NOT_CHECKED, "no link"
+    unknown = bool(p.det.placeholders.get("url", 0))
+    off = False
+    for url, link in links:
+        domain, _ = rules_mod.destination(url, link)
+        if domain is None and url.is_shortener and url.registered_domain in listed:
+            domain = url.registered_domain
+        if domain is None:
+            if url.is_ip:
+                off = True
+            else:
+                unknown = True
+        elif domain not in listed and (key, domain) not in yes:
+            off = True
+    if off:
+        if listed:
+            return ELSEWHERE, "a link goes to a domain that is not the organisation's"
+        return NOT_CHECKED, "no list of domains for the organisation it names"
+    if unknown:
+        return NOT_CHECKED, "a link is shortened or redacted, so where it goes is unknown"
+    return VERIFIED, "every link goes to a domain of the organisation"
 
 
 def decide(p: Processed, state: str, *, clear_below: int, verified_below: int | None = None, hold_elsewhere: bool = True) -> str:

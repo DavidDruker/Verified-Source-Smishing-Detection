@@ -39,3 +39,25 @@ Because the model lists the domains without seeing the message, nothing written 
 - A list from a model's memory is not first-party evidence. It can be wrong or out of date.
 - Spam from a real business that links to its own site will be *verified*. If the model also reads it as legitimate it is cleared, and the binary view counts that as a miss.
 - Every figure is a development figure. Confirming v3.2 needs legitimate messages with links that have not been used.
+
+## v3.2b: asking about one organisation and one domain (added 2026-12-11, after v3.2's result, before any pair lookup)
+
+### Why
+
+v3.2's lists turned out too short. Asked for an organisation's domains from the name alone, the model gives the main site and little else. Legitimate messages then land in *elsewhere* because their link uses the organisation's own short-link domain or country site, which the list lacks. On the outside messages 51 of 214 legitimate messages are *elsewhere* and 28 name an organisation with no list.
+
+### The rule
+
+Fixed before any pair lookup. It has no tuned number.
+
+1. **Pairs.** For every message that names an organisation and shows a link to a plain domain that is not already on that organisation's list, the pair (organisation name, registered domain) is looked up once. The model is shown **the name and the domain and nothing else**, and answers *yes*, *no* or *unknown* to "does this organisation itself operate this domain". Only *yes* counts. Links through a public shortener, links to an address and redacted links are not looked up: where they go is unknown.
+2. **State.** A domain is the organisation's own when it is on the list or its pair was answered *yes*. *Verified* and *elsewhere* are then decided as in v3.2. An organisation with no list can now be *verified*, when every link's pair is *yes*; otherwise it stays *not checked*.
+3. **Decision.** Unchanged from v3.2.
+
+### The control
+
+The pair lookup is shown a domain taken from the message, so a look-alike domain could in principle be answered *yes*. The messages labelled smishing and spam are the control: every one of their pairs is looked up by the same rule, and the report counts how many malicious messages become *verified*. The pairs are collected without reading any label.
+
+### What is reported
+
+The same tables as for v3.2, for "v3.2b" and for "v3.2b, verified under 21% doubt", and the pair answers by the true label of the message.

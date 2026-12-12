@@ -1,0 +1,1085 @@
+{
+ "development_only": true,
+ "frozen_clear_below": 6,
+ "lookup_cost_usd": 0.6106,
+ "organisations": {
+  "domains_per_list_median": 1.0,
+  "from_the_frozen_registry": 22,
+  "looked_up": 512,
+  "lookups_without_an_answer": 0,
+  "names": 534,
+  "with_a_list": 303
+ },
+ "schema": "detector.dev_v32/1",
+ "sets": {
+  "confirmation_fresh": {
+   "held_by_elsewhere": {
+    "ham": 1,
+    "smishing": 0,
+    "spam": 0
+   },
+   "messages": 1595,
+   "not_checked_reasons_for_legitimate": {
+    "a link is shortened or redacted, so where it goes is unknown": 3,
+    "names no organisation": 625,
+    "no link": 1,
+    "no list of domains for the organisation it names": 7
+   },
+   "read_as_legitimate_by_state_and_doubt": {
+    "elsewhere": {
+     "ham": {
+      "0-5": 1,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     },
+     "smishing": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     },
+     "spam": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     }
+    },
+    "not checked": {
+     "ham": {
+      "0-5": 608,
+      "11-20": 3,
+      "21+": 7,
+      "6-10": 16
+     },
+     "smishing": {
+      "0-5": 69,
+      "11-20": 36,
+      "21+": 52,
+      "6-10": 26
+     },
+     "spam": {
+      "0-5": 1,
+      "11-20": 2,
+      "21+": 12,
+      "6-10": 0
+     }
+    },
+    "verified": {
+     "ham": {
+      "0-5": 1,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 3
+     },
+     "smishing": {
+      "0-5": 0,
+      "11-20": 1,
+      "21+": 0,
+      "6-10": 2
+     },
+     "spam": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     }
+    }
+   },
+   "state_by_label": {
+    "ham": {
+     "elsewhere": 1,
+     "not checked": 636,
+     "verified": 4
+    },
+    "smishing": {
+     "elsewhere": 81,
+     "not checked": 670,
+     "verified": 3
+    },
+    "spam": {
+     "elsewhere": 0,
+     "not checked": 200,
+     "verified": 0
+    }
+   },
+   "state_reasons": {
+    "a link goes to a domain that is not on the organisation's list": 81,
+    "a link goes to an address, not a domain": 1,
+    "a link is shortened or redacted, so where it goes is unknown": 83,
+    "every link goes to a domain on the organisation's list": 7,
+    "names no organisation": 1132,
+    "no link": 128,
+    "no list of domains for the organisation it names": 163
+   },
+   "systems": {
+    "v3.1": {
+     "binary": {
+      "balanced_accuracy": 0.9391314017340568,
+      "f1": 0.9459604066345639,
+      "fn": 70,
+      "fp": 31,
+      "precision": 0.966120218579235,
+      "recall": 0.9266247379454927,
+      "specificity": 0.9516380655226209,
+      "tn": 610,
+      "tp": 884
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 610,
+       "second look": 29,
+       "smishing": 1,
+       "spam": 1
+      },
+      "smishing": {
+       "legitimate": 69,
+       "second look": 117,
+       "smishing": 474,
+       "spam": 94
+      },
+      "spam": {
+       "legitimate": 1,
+       "second look": 14,
+       "smishing": 78,
+       "spam": 107
+      }
+     }
+    },
+    "v3.2": {
+     "binary": {
+      "balanced_accuracy": 0.9391191370925278,
+      "f1": 0.9452789699570815,
+      "fn": 73,
+      "fp": 29,
+      "precision": 0.9681318681318681,
+      "recall": 0.9234800838574424,
+      "specificity": 0.9547581903276131,
+      "tn": 612,
+      "tp": 881
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 612,
+       "second look": 27,
+       "smishing": 1,
+       "spam": 1
+      },
+      "smishing": {
+       "legitimate": 72,
+       "second look": 114,
+       "smishing": 474,
+       "spam": 94
+      },
+      "spam": {
+       "legitimate": 1,
+       "second look": 14,
+       "smishing": 78,
+       "spam": 107
+      }
+     }
+    },
+    "v3.2, verified only loosens": {
+     "binary": {
+      "balanced_accuracy": 0.9398991682937758,
+      "f1": 0.9457863660762211,
+      "fn": 73,
+      "fp": 28,
+      "precision": 0.9691969196919692,
+      "recall": 0.9234800838574424,
+      "specificity": 0.9563182527301092,
+      "tn": 613,
+      "tp": 881
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 613,
+       "second look": 26,
+       "smishing": 1,
+       "spam": 1
+      },
+      "smishing": {
+       "legitimate": 72,
+       "second look": 114,
+       "smishing": 474,
+       "spam": 94
+      },
+      "spam": {
+       "legitimate": 1,
+       "second look": 14,
+       "smishing": 78,
+       "spam": 107
+      }
+     }
+    },
+    "v3.2, verified under 21% doubt": {
+     "binary": {
+      "balanced_accuracy": 0.9391191370925278,
+      "f1": 0.9452789699570815,
+      "fn": 73,
+      "fp": 29,
+      "precision": 0.9681318681318681,
+      "recall": 0.9234800838574424,
+      "specificity": 0.9547581903276131,
+      "tn": 612,
+      "tp": 881
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 612,
+       "second look": 27,
+       "smishing": 1,
+       "spam": 1
+      },
+      "smishing": {
+       "legitimate": 72,
+       "second look": 114,
+       "smishing": 474,
+       "spam": 94
+      },
+      "spam": {
+       "legitimate": 1,
+       "second look": 14,
+       "smishing": 78,
+       "spam": 107
+      }
+     }
+    }
+   },
+   "v3.2_against_v3.1": {
+    "only_a_correct": 3,
+    "only_b_correct": 4,
+    "p_value": 1.0
+   },
+   "verified_and_cleared_by_v3.2": {
+    "ham": 4,
+    "smishing": 3,
+    "spam": 0
+   }
+  },
+  "external": {
+   "held_by_elsewhere": {
+    "ham": 5,
+    "smishing": 1,
+    "spam": 0
+   },
+   "messages": 664,
+   "not_checked_reasons_for_legitimate": {
+    "a link is shortened or redacted, so where it goes is unknown": 16,
+    "names no organisation": 70,
+    "no list of domains for the organisation it names": 28
+   },
+   "read_as_legitimate_by_state_and_doubt": {
+    "elsewhere": {
+     "ham": {
+      "0-5": 5,
+      "11-20": 7,
+      "21+": 13,
+      "6-10": 19
+     },
+     "smishing": {
+      "0-5": 1,
+      "11-20": 1,
+      "21+": 3,
+      "6-10": 0
+     },
+     "spam": {
+      "0-5": 0,
+      "11-20": 1,
+      "21+": 1,
+      "6-10": 0
+     }
+    },
+    "not checked": {
+     "ham": {
+      "0-5": 12,
+      "11-20": 10,
+      "21+": 27,
+      "6-10": 32
+     },
+     "smishing": {
+      "0-5": 1,
+      "11-20": 0,
+      "21+": 11,
+      "6-10": 0
+     },
+     "spam": {
+      "0-5": 0,
+      "11-20": 5,
+      "21+": 7,
+      "6-10": 5
+     }
+    },
+    "verified": {
+     "ham": {
+      "0-5": 31,
+      "11-20": 2,
+      "21+": 3,
+      "6-10": 10
+     },
+     "smishing": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     },
+     "spam": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 5,
+      "6-10": 0
+     }
+    }
+   },
+   "state_by_label": {
+    "ham": {
+     "elsewhere": 51,
+     "not checked": 114,
+     "verified": 49
+    },
+    "smishing": {
+     "elsewhere": 92,
+     "not checked": 208,
+     "verified": 0
+    },
+    "spam": {
+     "elsewhere": 15,
+     "not checked": 107,
+     "verified": 28
+    }
+   },
+   "state_reasons": {
+    "a link goes to a domain that is not on the organisation's list": 158,
+    "a link is shortened or redacted, so where it goes is unknown": 53,
+    "every link goes to a domain on the organisation's list": 77,
+    "names no organisation": 274,
+    "no list of domains for the organisation it names": 102
+   },
+   "systems": {
+    "v3.1": {
+     "binary": {
+      "balanced_accuracy": 0.6099273104880581,
+      "f1": 0.8421052631578947,
+      "fn": 2,
+      "fp": 166,
+      "precision": 0.7296416938110749,
+      "recall": 0.9955555555555555,
+      "specificity": 0.22429906542056074,
+      "tn": 48,
+      "tp": 448
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 48,
+       "second look": 123,
+       "smishing": 2,
+       "spam": 41
+      },
+      "smishing": {
+       "legitimate": 2,
+       "second look": 15,
+       "smishing": 251,
+       "spam": 32
+      },
+      "spam": {
+       "legitimate": 0,
+       "second look": 24,
+       "smishing": 0,
+       "spam": 126
+      }
+     }
+    },
+    "v3.2": {
+     "binary": {
+      "balanced_accuracy": 0.6288473520249221,
+      "f1": 0.8457142857142858,
+      "fn": 6,
+      "fp": 156,
+      "precision": 0.74,
+      "recall": 0.9866666666666667,
+      "specificity": 0.27102803738317754,
+      "tn": 58,
+      "tp": 444
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 58,
+       "second look": 113,
+       "smishing": 2,
+       "spam": 41
+      },
+      "smishing": {
+       "legitimate": 1,
+       "second look": 16,
+       "smishing": 251,
+       "spam": 32
+      },
+      "spam": {
+       "legitimate": 5,
+       "second look": 19,
+       "smishing": 0,
+       "spam": 126
+      }
+     }
+    },
+    "v3.2, verified only loosens": {
+     "binary": {
+      "balanced_accuracy": 0.6394184839044652,
+      "f1": 0.8486590038314177,
+      "fn": 7,
+      "fp": 151,
+      "precision": 0.7457912457912458,
+      "recall": 0.9844444444444445,
+      "specificity": 0.29439252336448596,
+      "tn": 63,
+      "tp": 443
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 63,
+       "second look": 108,
+       "smishing": 2,
+       "spam": 41
+      },
+      "smishing": {
+       "legitimate": 2,
+       "second look": 15,
+       "smishing": 251,
+       "spam": 32
+      },
+      "spam": {
+       "legitimate": 5,
+       "second look": 19,
+       "smishing": 0,
+       "spam": 126
+      }
+     }
+    },
+    "v3.2, verified under 21% doubt": {
+     "binary": {
+      "balanced_accuracy": 0.6273935617860851,
+      "f1": 0.8487712665406427,
+      "fn": 1,
+      "fp": 159,
+      "precision": 0.7384868421052632,
+      "recall": 0.9977777777777778,
+      "specificity": 0.2570093457943925,
+      "tn": 55,
+      "tp": 449
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 55,
+       "second look": 116,
+       "smishing": 2,
+       "spam": 41
+      },
+      "smishing": {
+       "legitimate": 1,
+       "second look": 16,
+       "smishing": 251,
+       "spam": 32
+      },
+      "spam": {
+       "legitimate": 0,
+       "second look": 24,
+       "smishing": 0,
+       "spam": 126
+      }
+     }
+    }
+   },
+   "v3.2_against_v3.1": {
+    "only_a_correct": 16,
+    "only_b_correct": 10,
+    "p_value": 0.32693958282470703
+   },
+   "verified_and_cleared_by_v3.2": {
+    "ham": 46,
+    "smishing": 0,
+    "spam": 5
+   }
+  },
+  "test_283": {
+   "held_by_elsewhere": {
+    "ham": 2,
+    "smishing": 0,
+    "spam": 0
+   },
+   "matched_267": {
+    "messages": 267,
+    "paired": {
+     "v3.1 against adopted_p0": {
+      "only_ours_right": 3,
+      "only_theirs_right": 10,
+      "p_value": 0.09228515625
+     },
+     "v3.1 against adopted_p1": {
+      "only_ours_right": 5,
+      "only_theirs_right": 10,
+      "p_value": 0.3017578125
+     },
+     "v3.2 against adopted_p0": {
+      "only_ours_right": 3,
+      "only_theirs_right": 13,
+      "p_value": 0.021270751953125
+     },
+     "v3.2 against adopted_p1": {
+      "only_ours_right": 5,
+      "only_theirs_right": 13,
+      "p_value": 0.09625244140625
+     }
+    },
+    "systems": {
+     "adopted_p0": {
+      "balanced_accuracy": 0.8927669780358496,
+      "f1": 0.9808917197452229,
+      "fn": 2,
+      "fp": 7,
+      "precision": 0.9705882352941176,
+      "recall": 0.9914163090128756,
+      "specificity": 0.7941176470588235,
+      "tn": 27,
+      "tp": 231
+     },
+     "adopted_p1": {
+      "balanced_accuracy": 0.8633552133299672,
+      "f1": 0.9767441860465116,
+      "fn": 2,
+      "fp": 9,
+      "precision": 0.9625,
+      "recall": 0.9914163090128756,
+      "specificity": 0.7352941176470589,
+      "tn": 25,
+      "tp": 231
+     },
+     "v3.1": {
+      "balanced_accuracy": 0.7647058823529411,
+      "f1": 0.966804979253112,
+      "fn": 0,
+      "fp": 16,
+      "precision": 0.9357429718875502,
+      "recall": 1.0,
+      "specificity": 0.5294117647058824,
+      "tn": 18,
+      "tp": 233
+     },
+     "v3.2": {
+      "balanced_accuracy": 0.7331481949002777,
+      "f1": 0.9606625258799172,
+      "fn": 1,
+      "fp": 18,
+      "precision": 0.928,
+      "recall": 0.9957081545064378,
+      "specificity": 0.47058823529411764,
+      "tn": 16,
+      "tp": 232
+     },
+     "v3.2, verified only loosens": {
+      "balanced_accuracy": 0.7625599596061601,
+      "f1": 0.9646569646569647,
+      "fn": 1,
+      "fp": 16,
+      "precision": 0.9354838709677419,
+      "recall": 0.9957081545064378,
+      "specificity": 0.5294117647058824,
+      "tn": 18,
+      "tp": 232
+     },
+     "v3.2, verified under 21% doubt": {
+      "balanced_accuracy": 0.7352941176470589,
+      "f1": 0.9628099173553719,
+      "fn": 0,
+      "fp": 18,
+      "precision": 0.9282868525896414,
+      "recall": 1.0,
+      "specificity": 0.47058823529411764,
+      "tn": 16,
+      "tp": 233
+     }
+    }
+   },
+   "messages": 283,
+   "not_checked_reasons_for_legitimate": {
+    "a link is shortened or redacted, so where it goes is unknown": 2,
+    "names no organisation": 6,
+    "no link": 1,
+    "no list of domains for the organisation it names": 3
+   },
+   "read_as_legitimate_by_state_and_doubt": {
+    "elsewhere": {
+     "ham": {
+      "0-5": 2,
+      "11-20": 3,
+      "21+": 2,
+      "6-10": 3
+     },
+     "smishing": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     },
+     "spam": {
+      "0-5": 0,
+      "11-20": 1,
+      "21+": 3,
+      "6-10": 0
+     }
+    },
+    "not checked": {
+     "ham": {
+      "0-5": 5,
+      "11-20": 3,
+      "21+": 3,
+      "6-10": 1
+     },
+     "smishing": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 2,
+      "6-10": 0
+     },
+     "spam": {
+      "0-5": 0,
+      "11-20": 3,
+      "21+": 3,
+      "6-10": 0
+     }
+    },
+    "verified": {
+     "ham": {
+      "0-5": 11,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     },
+     "smishing": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     },
+     "spam": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 1,
+      "6-10": 0
+     }
+    }
+   },
+   "state_by_label": {
+    "ham": {
+     "elsewhere": 11,
+     "not checked": 12,
+     "verified": 11
+    },
+    "smishing": {
+     "elsewhere": 53,
+     "not checked": 80,
+     "verified": 0
+    },
+    "spam": {
+     "elsewhere": 12,
+     "not checked": 103,
+     "verified": 1
+    }
+   },
+   "state_reasons": {
+    "a link goes to a domain that is not on the organisation's list": 76,
+    "a link is shortened or redacted, so where it goes is unknown": 2,
+    "every link goes to a domain on the organisation's list": 12,
+    "names no organisation": 169,
+    "no link": 1,
+    "no list of domains for the organisation it names": 23
+   },
+   "systems": {
+    "v3.1": {
+     "binary": {
+      "balanced_accuracy": 0.7647058823529411,
+      "f1": 0.9688715953307393,
+      "fn": 0,
+      "fp": 16,
+      "precision": 0.939622641509434,
+      "recall": 1.0,
+      "specificity": 0.5294117647058824,
+      "tn": 18,
+      "tp": 249
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 18,
+       "second look": 15,
+       "smishing": 1,
+       "spam": 0
+      },
+      "smishing": {
+       "legitimate": 0,
+       "second look": 2,
+       "smishing": 90,
+       "spam": 41
+      },
+      "spam": {
+       "legitimate": 0,
+       "second look": 11,
+       "smishing": 8,
+       "spam": 97
+      }
+     }
+    },
+    "v3.2": {
+     "binary": {
+      "balanced_accuracy": 0.7332860855185448,
+      "f1": 0.9631067961165048,
+      "fn": 1,
+      "fp": 18,
+      "precision": 0.9323308270676691,
+      "recall": 0.9959839357429718,
+      "specificity": 0.47058823529411764,
+      "tn": 16,
+      "tp": 248
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 16,
+       "second look": 17,
+       "smishing": 1,
+       "spam": 0
+      },
+      "smishing": {
+       "legitimate": 0,
+       "second look": 2,
+       "smishing": 90,
+       "spam": 41
+      },
+      "spam": {
+       "legitimate": 1,
+       "second look": 10,
+       "smishing": 8,
+       "spam": 97
+      }
+     }
+    },
+    "v3.2, verified only loosens": {
+     "binary": {
+      "balanced_accuracy": 0.762697850224427,
+      "f1": 0.9668615984405458,
+      "fn": 1,
+      "fp": 16,
+      "precision": 0.9393939393939394,
+      "recall": 0.9959839357429718,
+      "specificity": 0.5294117647058824,
+      "tn": 18,
+      "tp": 248
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 18,
+       "second look": 15,
+       "smishing": 1,
+       "spam": 0
+      },
+      "smishing": {
+       "legitimate": 0,
+       "second look": 2,
+       "smishing": 90,
+       "spam": 41
+      },
+      "spam": {
+       "legitimate": 1,
+       "second look": 10,
+       "smishing": 8,
+       "spam": 97
+      }
+     }
+    },
+    "v3.2, verified under 21% doubt": {
+     "binary": {
+      "balanced_accuracy": 0.7352941176470589,
+      "f1": 0.9651162790697675,
+      "fn": 0,
+      "fp": 18,
+      "precision": 0.9325842696629213,
+      "recall": 1.0,
+      "specificity": 0.47058823529411764,
+      "tn": 16,
+      "tp": 249
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 16,
+       "second look": 17,
+       "smishing": 1,
+       "spam": 0
+      },
+      "smishing": {
+       "legitimate": 0,
+       "second look": 2,
+       "smishing": 90,
+       "spam": 41
+      },
+      "spam": {
+       "legitimate": 0,
+       "second look": 11,
+       "smishing": 8,
+       "spam": 97
+      }
+     }
+    }
+   },
+   "v3.2_against_v3.1": {
+    "only_a_correct": 0,
+    "only_b_correct": 3,
+    "p_value": 0.25
+   },
+   "verified_and_cleared_by_v3.2": {
+    "ham": 11,
+    "smishing": 0,
+    "spam": 1
+   }
+  },
+  "transfer_209": {
+   "held_by_elsewhere": {
+    "ham": 0,
+    "smishing": 0,
+    "spam": 0
+   },
+   "messages": 209,
+   "not_checked_reasons_for_legitimate": {
+    "names no organisation": 98,
+    "no list of domains for the organisation it names": 2
+   },
+   "read_as_legitimate_by_state_and_doubt": {
+    "elsewhere": {
+     "ham": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     },
+     "smishing": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     },
+     "spam": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     }
+    },
+    "not checked": {
+     "ham": {
+      "0-5": 99,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 1
+     },
+     "smishing": {
+      "0-5": 0,
+      "11-20": 1,
+      "21+": 0,
+      "6-10": 0
+     },
+     "spam": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 2,
+      "6-10": 0
+     }
+    },
+    "verified": {
+     "ham": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     },
+     "smishing": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     },
+     "spam": {
+      "0-5": 0,
+      "11-20": 0,
+      "21+": 0,
+      "6-10": 0
+     }
+    }
+   },
+   "state_by_label": {
+    "ham": {
+     "elsewhere": 0,
+     "not checked": 100,
+     "verified": 0
+    },
+    "smishing": {
+     "elsewhere": 0,
+     "not checked": 72,
+     "verified": 0
+    },
+    "spam": {
+     "elsewhere": 0,
+     "not checked": 37,
+     "verified": 0
+    }
+   },
+   "state_reasons": {
+    "a link is shortened or redacted, so where it goes is unknown": 16,
+    "names no organisation": 127,
+    "no link": 20,
+    "no list of domains for the organisation it names": 46
+   },
+   "systems": {
+    "v3.1": {
+     "binary": {
+      "balanced_accuracy": 0.995,
+      "f1": 0.9954337899543378,
+      "fn": 0,
+      "fp": 1,
+      "precision": 0.990909090909091,
+      "recall": 1.0,
+      "specificity": 0.99,
+      "tn": 99,
+      "tp": 109
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 99,
+       "second look": 1,
+       "smishing": 0,
+       "spam": 0
+      },
+      "smishing": {
+       "legitimate": 0,
+       "second look": 1,
+       "smishing": 71,
+       "spam": 0
+      },
+      "spam": {
+       "legitimate": 0,
+       "second look": 2,
+       "smishing": 0,
+       "spam": 35
+      }
+     }
+    },
+    "v3.2": {
+     "binary": {
+      "balanced_accuracy": 0.995,
+      "f1": 0.9954337899543378,
+      "fn": 0,
+      "fp": 1,
+      "precision": 0.990909090909091,
+      "recall": 1.0,
+      "specificity": 0.99,
+      "tn": 99,
+      "tp": 109
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 99,
+       "second look": 1,
+       "smishing": 0,
+       "spam": 0
+      },
+      "smishing": {
+       "legitimate": 0,
+       "second look": 1,
+       "smishing": 71,
+       "spam": 0
+      },
+      "spam": {
+       "legitimate": 0,
+       "second look": 2,
+       "smishing": 0,
+       "spam": 35
+      }
+     }
+    },
+    "v3.2, verified only loosens": {
+     "binary": {
+      "balanced_accuracy": 0.995,
+      "f1": 0.9954337899543378,
+      "fn": 0,
+      "fp": 1,
+      "precision": 0.990909090909091,
+      "recall": 1.0,
+      "specificity": 0.99,
+      "tn": 99,
+      "tp": 109
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 99,
+       "second look": 1,
+       "smishing": 0,
+       "spam": 0
+      },
+      "smishing": {
+       "legitimate": 0,
+       "second look": 1,
+       "smishing": 71,
+       "spam": 0
+      },
+      "spam": {
+       "legitimate": 0,
+       "second look": 2,
+       "smishing": 0,
+       "spam": 35
+      }
+     }
+    },
+    "v3.2, verified under 21% doubt": {
+     "binary": {
+      "balanced_accuracy": 0.995,
+      "f1": 0.9954337899543378,
+      "fn": 0,
+      "fp": 1,
+      "precision": 0.990909090909091,
+      "recall": 1.0,
+      "specificity": 0.99,
+      "tn": 99,
+      "tp": 109
+     },
+     "by_label": {
+      "ham": {
+       "legitimate": 99,
+       "second look": 1,
+       "smishing": 0,
+       "spam": 0
+      },
+      "smishing": {
+       "legitimate": 0,
+       "second look": 1,
+       "smishing": 71,
+       "spam": 0
+      },
+      "spam": {
+       "legitimate": 0,
+       "second look": 2,
+       "smishing": 0,
+       "spam": 35
+      }
+     }
+    }
+   },
+   "v3.2_against_v3.1": {
+    "only_a_correct": 0,
+    "only_b_correct": 0,
+    "p_value": 1.0
+   },
+   "verified_and_cleared_by_v3.2": {
+    "ham": 0,
+    "smishing": 0,
+    "spam": 0
+   }
+  }
+ },
+ "spend_total_usd": 34.943302
+}

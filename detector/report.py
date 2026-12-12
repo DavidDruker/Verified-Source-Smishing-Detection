@@ -27,6 +27,10 @@ EXTERNAL_RESULTS = PACKAGE_ROOT / "reports" / "external_test.json"
 EXTERNAL_FINDINGS = PACKAGE_ROOT / "reports" / "external_findings.md"
 EXTERNAL_MANIFEST = MANIFESTS / "external_manifest.json"
 EXTERNAL_POSTHOC = PACKAGE_ROOT / "reports" / "external_posthoc.json"
+DEV_BARS = PACKAGE_ROOT / "reports" / "dev_bars.json"
+DEV_V32 = PACKAGE_ROOT / "reports" / "dev_v32.json"
+DEV_PRIOR = PACKAGE_ROOT / "reports" / "dev_prior_external.json"
+DEV_FINDINGS = PACKAGE_ROOT / "reports" / "dev_findings.md"
 
 
 def _load(path):
@@ -491,6 +495,134 @@ def _external_posthoc(posthoc: dict) -> list[str]:
     return lines
 
 
+DEV_SETS = (("test_283", "The 283"), ("transfer_209", "Transfer 209"), ("confirmation_fresh", "Confirmation run's fresh messages"),
+            ("external", "Outside messages"))
+DEV_PRIOR_NAMES = (("frozen_p0", "Frozen P0, text only (gpt-4o)"), ("adopted_p0", "Adopted P0, text only (gpt-4o)"),
+                   ("adopted_p1", "Adopted P1, text only (gpt-4o)"), ("v3.1", "v3.1"), ("v3.2", "v3.2"),
+                   ("judgement alone", "Judgement alone, no bar"))
+
+
+def _cell(block: dict) -> str:
+    return f"{block['cleared']} of {block['of']}"
+
+
+def _dev_section(dev_bars: dict | None, dev_v32: dict | None, dev_prior: dict | None) -> list[str]:
+    """Work done after the external test's result was known. Development figures only."""
+
+    lines = ["## After the external test: three attempts to do better (development only)", "",
+             "Everything in this section was done after the external test's result was known, on sets the design had already "
+             "seen. None of it is a held-out result and none of it changes a frozen file. \"Cleared\" means the outcome "
+             "\"legitimate\"; a spam or smishing message that is cleared is a miss.", ""]
+    bar_name = lambda bar: "no bar (judgement decides)" if bar is None else f"{bar}%"
+    if dev_bars:
+        frozen = dev_bars["frozen_clear_below"]
+        matched = dev_bars["sets"]["test_283"]["matched_267"]
+        lines += ["### 1. Another bar for the model's doubt", "",
+                  f"`py -m detector.dev.bars`, no model call. v3.1 clears a message the model read as legitimate only when its "
+                  f"doubt is under {frozen}%. The matched 267 of the 283, under other bars, beside the earlier study's two systems:", ""]
+        rows = [[name, _cell(block["legitimate"]), _cell(block["spam"]), _cell(block["smishing"])]
+                for name, block in (("Adopted P0 (earlier study)", matched["earlier_systems"]["adopted_p0"]),
+                                    ("Adopted P1 (earlier study)", matched["earlier_systems"]["adopted_p1"]))]
+        rows += [[("Judgement alone, no bar" if row["clear_below"] is None else f"v3.1 with the bar at {row['clear_below']}%")
+                  + (" (frozen)" if row["clear_below"] == frozen else ""),
+                  _cell(row["legitimate"]), _cell(row["spam"]), _cell(row["smishing"])] for row in matched["one_bar"]]
+        lines += _table(["System", "Legitimate cleared", "Spam cleared", "Smishing cleared"], rows)
+        ext, conf = dev_bars["sets"]["external"], dev_bars["sets"]["confirmation_fresh"]
+        train = dev_bars.get("training_subset_by_link", {}).get("with a link")
+        header = ["Bar", "Outside: legitimate", "Outside: spam", "Outside: smishing", "Confirmation: legitimate", "Confirmation: smishing"]
+        if train:
+            header.append("Training, with a link: smishing")
+        rows = []
+        for i, row in enumerate(ext["one_bar"]):
+            cells = [bar_name(row["clear_below"]), _cell(row["legitimate"]), _cell(row["spam"]), _cell(row["smishing"]),
+                     _cell(conf["one_bar"][i]["legitimate"]), _cell(conf["one_bar"][i]["smishing"])]
+            if train:
+                match = [r for r in train["cleared_by_bar"] if r["clear_below"] == row["clear_below"]]
+                cells.append(_cell(match[0]["smishing"]) if match else "")
+            rows.append(cells)
+        lines += ["The same bars on the other sets (cleared):", ""]
+        lines += _table(header, rows)
+        if train:
+            lines += [f"The training subset holds {train['messages']['legitimate']['of']} legitimate messages with a link. v3.1's own "
+                      f"convention (the lowest bar that clears 95% of the legitimate training messages) gives "
+                      f"{'no bar' if train['bar_by_the_convention']['0.95'] is None else str(train['bar_by_the_convention']['0.95']) + '%'} "
+                      f"for them, so a separate bar for messages with a link cannot be set from the training data.", ""]
+    if dev_v32:
+        org = dev_v32["organisations"]
+        lines += ["### 2. v3.2: is the link on the named organisation's own domain?", "",
+                  f"`py -m detector.dev.v32`. The rule was written down and committed before any lookup (`dev/V32_DESIGN.md`). "
+                  f"The messages name {org['names']} organisations; {org['from_the_frozen_registry']} are in the frozen registry, and "
+                  f"the model was asked once for each of the other {org['looked_up']}, shown the name and nothing else "
+                  f"(${dev_v32['lookup_cost_usd']:.2f}). {org['with_a_list']} got a list of domains. A message read as legitimate is "
+                  f"then cleared when every link is on the list (verified), held when a link is not (elsewhere), and left to the "
+                  f"{dev_v32['frozen_clear_below']}% bar otherwise.", ""]
+        rows = []
+        for key, title in DEV_SETS:
+            for system, block in dev_v32["sets"][key]["systems"].items():
+                by = block["by_label"]
+                total = lambda label: sum(by[label].values())
+                rows.append([title, system, f"{by['ham']['legitimate']} of {total('ham')}", f"{by['spam']['legitimate']} of {total('spam')}",
+                             f"{by['smishing']['legitimate']} of {total('smishing')}"])
+        lines += _table(["Set", "System", "Legitimate cleared", "Spam cleared", "Smishing cleared"], rows)
+        rows = []
+        for key, title in DEV_SETS:
+            if key == "transfer_209":
+                continue
+            states = dev_v32["sets"][key]["state_by_label"]
+            for label, name in (("ham", "legitimate"), ("spam", "spam"), ("smishing", "smishing")):
+                rows.append([title, name, states[label]["verified"], states[label]["elsewhere"], states[label]["not checked"]])
+        lines += ["Where the check put each message (all messages, whatever the model read):", ""]
+        lines += _table(["Set", "True label", "Verified", "Elsewhere", "Not checked"], rows)
+        outside = dev_v32["sets"]["external"]
+        why = outside["not_checked_reasons_for_legitimate"]
+        lines += ["Why the outside legitimate messages were not checked: " + "; ".join(f"{reason}, {n}" for reason, n in why.items()) + ".", ""]
+        bands = ("0-5", "6-10", "11-20", "21+")
+        rows = []
+        for state, by in outside["read_as_legitimate_by_state_and_doubt"].items():
+            for label, name in (("ham", "legitimate"), ("spam", "spam"), ("smishing", "smishing")):
+                rows.append([state.capitalize(), name, *(by[label][band] for band in bands)])
+        lines += ["Outside messages the model read as legitimate, by the check's result and by the model's doubt:", ""]
+        lines += _table(["Check", "True label", *(f"Doubt {band}%" for band in bands)], rows)
+        matched = dev_v32["sets"]["test_283"]["matched_267"]
+        rows = [[name, b["tp"], b["fp"], b["fn"], b["tn"], _f(b["precision"]), _f(b["recall"]), _f(b["specificity"]), _f(b["f1"])]
+                for name, b in matched["systems"].items()]
+        lines += ["The matched 267, spam counted as malicious, second look counted as flagged:", ""]
+        lines += _table(["System", "Malicious flagged", "Legitimate flagged", "Malicious cleared", "Legitimate cleared", "Precision",
+                         "Recall", "Specificity", "F1"], rows)
+        lines += _table(["Pair", "Only the first right", "Only the second right", "Exact McNemar p"],
+                        [[pair, row["only_ours_right"], row["only_theirs_right"], _p(row["p_value"])] for pair, row in matched["paired"].items()])
+    if dev_prior:
+        given = dev_prior["p1_messages_given_first_party_evidence"]
+        lines += ["### 3. The earlier study's P0 and P1 on the outside messages, text only", "",
+                  f"`py -m detector.dev.prior`. The earlier study's own prompt builders, model ({dev_prior['model']}), output schema and "
+                  f"token limit, run the way the earlier project ran them on its transfer set: no link is opened, no brand search, "
+                  f"and one line says so. P1's evidence is the earlier project's frozen snapshot of first-party pages, which matched "
+                  f"{sum(given.values())} of the {dev_prior['messages']} messages. **These are not the systems scored on the 283**, "
+                  f"which read link evidence, a brand search and, for P1, a live first-party search.", ""]
+        rows = []
+        for key, title in DEV_PRIOR_NAMES:
+            block = dev_prior["systems"].get(key)
+            if block:
+                b, c = block["binary"], block["cleared_by_label"]
+                rows.append([title, _cell(c["ham"]), _cell(c["spam"]), _cell(c["smishing"]), _f(b["precision"]), _f(b["recall"]),
+                             _f(b["specificity"]), _f(b["f1"])])
+        lines += _table(["System", "Legitimate cleared", "Spam cleared", "Smishing cleared", "Precision", "Recall", "Specificity", "F1"], rows)
+        lines += _table(["Pair", "Only the first right", "Only the second right", "Exact McNemar p"],
+                        [[pair, row["only_ours_right"], row["only_theirs_right"], _p(row["p_value"])] for pair, row in dev_prior["paired"].items()])
+        rows = []
+        for arm, block in dev_prior["arms"].items():
+            for gold, name in (("ham", "legitimate"), ("spam", "spam"), ("smishing", "smishing")):
+                three = (block.get("three_way_by_gold") or {}).get(gold)
+                if three:
+                    rows.append([dict(DEV_PRIOR_NAMES)[arm], name, three["legitimate"], three["spam"], three["phishing"], three["none"]])
+        if rows:
+            lines += ["What the two three-way systems answered:", ""]
+            lines += _table(["System", "True label", "Legitimate", "Spam", "Phishing", "No answer"], rows)
+    if DEV_FINDINGS.exists():  # written by hand
+        lines += [DEV_FINDINGS.read_text(encoding="utf-8").strip(), ""]
+    return lines
+
+
 def _results_sections(results: dict) -> list[str]:
     lines: list[str] = []
     titles = {"test_283": "The 283 (development set, contaminated)", "transfer_209": "Transfer 209 (clean test)"}
@@ -635,6 +767,9 @@ def render() -> str:
         external = _load(EXTERNAL_RESULTS)
         if external:
             lines += _external_section(external, _load(EXTERNAL_MANIFEST))
+        dev = [_load(DEV_BARS), _load(DEV_V32), _load(DEV_PRIOR)]
+        if any(dev):
+            lines += _dev_section(*dev)
 
     lines += ["## What was built", "",
               "A detector in which the language model reports facts and gives a judgement, and code decides.", "",

@@ -1356,5 +1356,263 @@
     }
    }
   }
+ },
+ "training_subset_by_link": {
+  "with a link": {
+   "bar_by_the_convention": {
+    "0.9": 16,
+    "0.95": null,
+    "0.98": null
+   },
+   "cleared_by_bar": [
+    {
+     "clear_below": 6,
+     "legitimate": {
+      "cleared": 15,
+      "of": 18
+     },
+     "smishing": {
+      "cleared": 1,
+      "of": 527
+     },
+     "spam": {
+      "cleared": 0,
+      "of": 201
+     }
+    },
+    {
+     "clear_below": 8,
+     "legitimate": {
+      "cleared": 16,
+      "of": 18
+     },
+     "smishing": {
+      "cleared": 2,
+      "of": 527
+     },
+     "spam": {
+      "cleared": 0,
+      "of": 201
+     }
+    },
+    {
+     "clear_below": 11,
+     "legitimate": {
+      "cleared": 16,
+      "of": 18
+     },
+     "smishing": {
+      "cleared": 13,
+      "of": 527
+     },
+     "spam": {
+      "cleared": 0,
+      "of": 201
+     }
+    },
+    {
+     "clear_below": 16,
+     "legitimate": {
+      "cleared": 17,
+      "of": 18
+     },
+     "smishing": {
+      "cleared": 28,
+      "of": 527
+     },
+     "spam": {
+      "cleared": 5,
+      "of": 201
+     }
+    },
+    {
+     "clear_below": 21,
+     "legitimate": {
+      "cleared": 17,
+      "of": 18
+     },
+     "smishing": {
+      "cleared": 37,
+      "of": 527
+     },
+     "spam": {
+      "cleared": 8,
+      "of": 201
+     }
+    },
+    {
+     "clear_below": 31,
+     "legitimate": {
+      "cleared": 17,
+      "of": 18
+     },
+     "smishing": {
+      "cleared": 54,
+      "of": 527
+     },
+     "spam": {
+      "cleared": 12,
+      "of": 201
+     }
+    },
+    {
+     "clear_below": 51,
+     "legitimate": {
+      "cleared": 17,
+      "of": 18
+     },
+     "smishing": {
+      "cleared": 73,
+      "of": 527
+     },
+     "spam": {
+      "cleared": 24,
+      "of": 201
+     }
+    }
+   ],
+   "messages": {
+    "legitimate": {
+     "cleared": 18,
+     "of": 18
+    },
+    "smishing": {
+     "cleared": 527,
+     "of": 527
+    },
+    "spam": {
+     "cleared": 201,
+     "of": 201
+    }
+   }
+  },
+  "without a link": {
+   "bar_by_the_convention": {
+    "0.9": 4,
+    "0.95": 5,
+    "0.98": 13
+   },
+   "cleared_by_bar": [
+    {
+     "clear_below": 6,
+     "legitimate": {
+      "cleared": 871,
+      "of": 926
+     },
+     "smishing": {
+      "cleared": 67,
+      "of": 473
+     },
+     "spam": {
+      "cleared": 16,
+      "of": 503
+     }
+    },
+    {
+     "clear_below": 8,
+     "legitimate": {
+      "cleared": 886,
+      "of": 926
+     },
+     "smishing": {
+      "cleared": 82,
+      "of": 473
+     },
+     "spam": {
+      "cleared": 17,
+      "of": 503
+     }
+    },
+    {
+     "clear_below": 11,
+     "legitimate": {
+      "cleared": 897,
+      "of": 926
+     },
+     "smishing": {
+      "cleared": 91,
+      "of": 473
+     },
+     "spam": {
+      "cleared": 20,
+      "of": 503
+     }
+    },
+    {
+     "clear_below": 16,
+     "legitimate": {
+      "cleared": 906,
+      "of": 926
+     },
+     "smishing": {
+      "cleared": 103,
+      "of": 473
+     },
+     "spam": {
+      "cleared": 28,
+      "of": 503
+     }
+    },
+    {
+     "clear_below": 21,
+     "legitimate": {
+      "cleared": 911,
+      "of": 926
+     },
+     "smishing": {
+      "cleared": 115,
+      "of": 473
+     },
+     "spam": {
+      "cleared": 32,
+      "of": 503
+     }
+    },
+    {
+     "clear_below": 31,
+     "legitimate": {
+      "cleared": 916,
+      "of": 926
+     },
+     "smishing": {
+      "cleared": 138,
+      "of": 473
+     },
+     "spam": {
+      "cleared": 51,
+      "of": 503
+     }
+    },
+    {
+     "clear_below": 51,
+     "legitimate": {
+      "cleared": 922,
+      "of": 926
+     },
+     "smishing": {
+      "cleared": 167,
+      "of": 473
+     },
+     "spam": {
+      "cleared": 68,
+      "of": 503
+     }
+    }
+   ],
+   "messages": {
+    "legitimate": {
+     "cleared": 926,
+     "of": 926
+    },
+    "smishing": {
+     "cleared": 473,
+     "of": 473
+    },
+    "spam": {
+     "cleared": 503,
+     "of": 503
+    }
+   }
+  }
  }
 }

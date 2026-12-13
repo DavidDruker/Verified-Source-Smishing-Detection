@@ -1,6 +1,13 @@
 {
  "clear_below": 6,
  "development_only": true,
+ "organisation_lists": {
+  "model_or_registry_list": 330,
+  "names": 559,
+  "wikidata_item_found": 354,
+  "wikidata_or_registry_list": 286,
+  "wikidata_without_an_answer": 0
+ },
  "pairs": {
   "answers": {
    "no": 106,
@@ -16,7 +23,9 @@
     "cleared": {
      "v3.1": 28,
      "v3.2b, verified under 21% doubt": 30,
-     "v3.3 (v3.2b with short links followed)": 31
+     "v3.3 (v3.2b with short links followed)": 31,
+     "v3.3U (v3.3 with Wikidata's websites added)": 31,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 29
     },
     "label": "ham",
     "messages": 41,
@@ -33,6 +42,11 @@
      "not checked": 31,
      "verified": 9
     },
+    "state_v3.3W": {
+     "elsewhere": 4,
+     "not checked": 33,
+     "verified": 4
+    },
     "v3.3_against_v3.2b": {
      "only_v3.2b_right": 0,
      "only_v3.3_right": 1,
@@ -44,7 +58,9 @@
     "cleared": {
      "v3.1": 387,
      "v3.2b, verified under 21% doubt": 387,
-     "v3.3 (v3.2b with short links followed)": 387
+     "v3.3 (v3.2b with short links followed)": 387,
+     "v3.3U (v3.3 with Wikidata's websites added)": 387,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 387
     },
     "label": "ham",
     "messages": 400,
@@ -55,6 +71,11 @@
      "verified": 0
     },
     "state_v3.3": {
+     "elsewhere": 0,
+     "not checked": 400,
+     "verified": 0
+    },
+    "state_v3.3W": {
      "elsewhere": 0,
      "not checked": 400,
      "verified": 0
@@ -70,7 +91,9 @@
     "cleared": {
      "v3.1": 195,
      "v3.2b, verified under 21% doubt": 195,
-     "v3.3 (v3.2b with short links followed)": 195
+     "v3.3 (v3.2b with short links followed)": 195,
+     "v3.3U (v3.3 with Wikidata's websites added)": 195,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 195
     },
     "label": "ham",
     "messages": 200,
@@ -81,6 +104,11 @@
      "verified": 0
     },
     "state_v3.3": {
+     "elsewhere": 0,
+     "not checked": 200,
+     "verified": 0
+    },
+    "state_v3.3W": {
      "elsewhere": 0,
      "not checked": 200,
      "verified": 0
@@ -96,7 +124,9 @@
     "cleared": {
      "v3.1": 5,
      "v3.2b, verified under 21% doubt": 9,
-     "v3.3 (v3.2b with short links followed)": 9
+     "v3.3 (v3.2b with short links followed)": 9,
+     "v3.3U (v3.3 with Wikidata's websites added)": 9,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 7
     },
     "label": "smishing",
     "messages": 354,
@@ -113,6 +143,11 @@
      "not checked": 261,
      "verified": 4
     },
+    "state_v3.3W": {
+     "elsewhere": 95,
+     "not checked": 257,
+     "verified": 2
+    },
     "v3.3_against_v3.2b": {
      "only_v3.2b_right": 0,
      "only_v3.3_right": 0,
@@ -124,7 +159,9 @@
     "cleared": {
      "v3.1": 64,
      "v3.2b, verified under 21% doubt": 64,
-     "v3.3 (v3.2b with short links followed)": 64
+     "v3.3 (v3.2b with short links followed)": 64,
+     "v3.3U (v3.3 with Wikidata's websites added)": 64,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 64
     },
     "label": "smishing",
     "messages": 400,
@@ -135,6 +172,11 @@
      "verified": 0
     },
     "state_v3.3": {
+     "elsewhere": 0,
+     "not checked": 400,
+     "verified": 0
+    },
+    "state_v3.3W": {
      "elsewhere": 0,
      "not checked": 400,
      "verified": 0
@@ -150,7 +192,9 @@
     "cleared": {
      "v3.1": 1,
      "v3.2b, verified under 21% doubt": 1,
-     "v3.3 (v3.2b with short links followed)": 1
+     "v3.3 (v3.2b with short links followed)": 1,
+     "v3.3U (v3.3 with Wikidata's websites added)": 1,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 1
     },
     "label": "spam",
     "messages": 200,
@@ -165,6 +209,11 @@
      "not checked": 199,
      "verified": 1
     },
+    "state_v3.3W": {
+     "elsewhere": 0,
+     "not checked": 200,
+     "verified": 0
+    },
     "v3.3_against_v3.2b": {
      "only_v3.2b_right": 0,
      "only_v3.3_right": 0,
@@ -178,7 +227,9 @@
     "cleared": {
      "v3.1": 1,
      "v3.2b, verified under 21% doubt": 2,
-     "v3.3 (v3.2b with short links followed)": 2
+     "v3.3 (v3.2b with short links followed)": 2,
+     "v3.3U (v3.3 with Wikidata's websites added)": 2,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 1
     },
     "label": "ham",
     "messages": 19,
@@ -195,6 +246,11 @@
      "not checked": 14,
      "verified": 5
     },
+    "state_v3.3W": {
+     "elsewhere": 2,
+     "not checked": 13,
+     "verified": 4
+    },
     "v3.3_against_v3.2b": {
      "only_v3.2b_right": 0,
      "only_v3.3_right": 0,
@@ -206,7 +262,9 @@
     "cleared": {
      "v3.1": 15,
      "v3.2b, verified under 21% doubt": 18,
-     "v3.3 (v3.2b with short links followed)": 19
+     "v3.3 (v3.2b with short links followed)": 19,
+     "v3.3U (v3.3 with Wikidata's websites added)": 19,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 12
     },
     "label": "ham",
     "messages": 35,
@@ -223,6 +281,11 @@
      "not checked": 4,
      "verified": 18
     },
+    "state_v3.3W": {
+     "elsewhere": 17,
+     "not checked": 10,
+     "verified": 8
+    },
     "v3.3_against_v3.2b": {
      "only_v3.2b_right": 0,
      "only_v3.3_right": 1,
@@ -234,7 +297,9 @@
     "cleared": {
      "v3.1": 32,
      "v3.2b, verified under 21% doubt": 56,
-     "v3.3 (v3.2b with short links followed)": 56
+     "v3.3 (v3.2b with short links followed)": 56,
+     "v3.3U (v3.3 with Wikidata's websites added)": 57,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 38
     },
     "label": "ham",
     "messages": 160,
@@ -252,6 +317,11 @@
      "not checked": 76,
      "verified": 58
     },
+    "state_v3.3W": {
+     "elsewhere": 40,
+     "not checked": 94,
+     "verified": 26
+    },
     "v3.3_against_v3.2b": {
      "only_v3.2b_right": 0,
      "only_v3.3_right": 0,
@@ -263,7 +333,9 @@
     "cleared": {
      "v3.1": 2,
      "v3.2b, verified under 21% doubt": 1,
-     "v3.3 (v3.2b with short links followed)": 1
+     "v3.3 (v3.2b with short links followed)": 1,
+     "v3.3U (v3.3 with Wikidata's websites added)": 1,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 2
     },
     "label": "smishing",
     "messages": 300,
@@ -280,6 +352,11 @@
      "not checked": 205,
      "verified": 0
     },
+    "state_v3.3W": {
+     "elsewhere": 102,
+     "not checked": 198,
+     "verified": 0
+    },
     "v3.3_against_v3.2b": {
      "only_v3.2b_right": 0,
      "only_v3.3_right": 0,
@@ -291,7 +368,9 @@
     "cleared": {
      "v3.1": 0,
      "v3.2b, verified under 21% doubt": 0,
-     "v3.3 (v3.2b with short links followed)": 0
+     "v3.3 (v3.2b with short links followed)": 0,
+     "v3.3U (v3.3 with Wikidata's websites added)": 0,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 0
     },
     "label": "spam",
     "messages": 150,
@@ -309,6 +388,11 @@
      "not checked": 80,
      "verified": 55
     },
+    "state_v3.3W": {
+     "elsewhere": 23,
+     "not checked": 93,
+     "verified": 34
+    },
     "v3.3_against_v3.2b": {
      "only_v3.2b_right": 0,
      "only_v3.3_right": 0,
@@ -322,7 +406,9 @@
     "cleared": {
      "v3.1": 38,
      "v3.2b, verified under 21% doubt": 47,
-     "v3.3 (v3.2b with short links followed)": 52
+     "v3.3 (v3.2b with short links followed)": 52,
+     "v3.3U (v3.3 with Wikidata's websites added)": 51,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 31
     },
     "label": "ham",
     "messages": 103,
@@ -340,6 +426,11 @@
      "not checked": 19,
      "verified": 45
     },
+    "state_v3.3W": {
+     "elsewhere": 40,
+     "not checked": 48,
+     "verified": 15
+    },
     "v3.3_against_v3.2b": {
      "only_v3.2b_right": 0,
      "only_v3.3_right": 5,
@@ -351,7 +442,9 @@
     "cleared": {
      "v3.1": 0,
      "v3.2b, verified under 21% doubt": 0,
-     "v3.3 (v3.2b with short links followed)": 0
+     "v3.3 (v3.2b with short links followed)": 0,
+     "v3.3U (v3.3 with Wikidata's websites added)": 0,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 0
     },
     "label": "smishing",
     "messages": 200,
@@ -366,6 +459,11 @@
      "not checked": 138,
      "verified": 0
     },
+    "state_v3.3W": {
+     "elsewhere": 74,
+     "not checked": 126,
+     "verified": 0
+    },
     "v3.3_against_v3.2b": {
      "only_v3.2b_right": 0,
      "only_v3.3_right": 0,
@@ -377,7 +475,9 @@
     "cleared": {
      "v3.1": 0,
      "v3.2b, verified under 21% doubt": 1,
-     "v3.3 (v3.2b with short links followed)": 1
+     "v3.3 (v3.2b with short links followed)": 1,
+     "v3.3U (v3.3 with Wikidata's websites added)": 1,
+     "v3.3W (short links followed; Wikidata's websites, no model memory)": 0
     },
     "label": "spam",
     "messages": 100,
@@ -395,6 +495,11 @@
      "not checked": 63,
      "verified": 31
     },
+    "state_v3.3W": {
+     "elsewhere": 14,
+     "not checked": 69,
+     "verified": 17
+    },
     "v3.3_against_v3.2b": {
      "only_v3.2b_right": 0,
      "only_v3.3_right": 0,
@@ -406,8 +511,8 @@
  },
  "short_links": {
   "asked_between_utc": [
-   "2026-12-13T02:59:24Z",
-   "2026-12-13T03:05:14Z"
+   "2026-12-13T04:18:38Z",
+   "2026-12-13T04:22:03Z"
   ],
   "by_group": {
    "confirmation run, fresh": {
@@ -418,8 +523,8 @@
     "smishing/core": {
      "dead": 9,
      "not a redirect": 4,
-     "refused": 2,
-     "resolved": 17
+     "resolved": 17,
+     "unreadable": 2
     }
    },
    "first outside test": {
@@ -458,25 +563,25 @@
     },
     "spam/revised_indian": {
      "dead": 25,
-     "error": 1,
      "not a redirect": 2,
-     "resolved": 32
+     "resolved": 33
     }
    }
   },
   "different_links": 249,
   "outcomes": {
    "dead": 83,
-   "error": 1,
    "not a redirect": 11,
-   "refused": 2,
-   "resolved": 152
+   "resolved": 153,
+   "unreadable": 2
   }
  },
  "systems": [
   "v3.1",
   "v3.2b, verified under 21% doubt",
-  "v3.3 (v3.2b with short links followed)"
+  "v3.3 (v3.2b with short links followed)",
+  "v3.3W (short links followed; Wikidata's websites, no model memory)",
+  "v3.3U (v3.3 with Wikidata's websites added)"
  ],
  "verified_below": 21
 }

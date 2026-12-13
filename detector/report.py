@@ -34,6 +34,12 @@ DEV_FINDINGS = PACKAGE_ROOT / "reports" / "dev_findings.md"
 OUTSIDE2_RESULTS = PACKAGE_ROOT / "reports" / "outside2_test.json"
 OUTSIDE2_FINDINGS = PACKAGE_ROOT / "reports" / "outside2_findings.md"
 OUTSIDE2_MANIFEST = MANIFESTS / "outside2_manifest.json"
+DEV_LIVE = PACKAGE_ROOT / "reports" / "dev_live.json"
+DEV_LIVE_FINDINGS = PACKAGE_ROOT / "reports" / "dev_live_findings.md"
+OUTSIDE3_MANIFEST = MANIFESTS / "outside3_manifest.json"
+OUTSIDE3_LABELLING = MANIFESTS / "outside3_labelling_manifest.json"
+OUTSIDE3_RESULTS = PACKAGE_ROOT / "reports" / "outside3_test.json"
+OUTSIDE3_FREEZE = PACKAGE_ROOT / "outside3" / "FREEZE_OUTSIDE3.json"
 
 
 def _load(path):
@@ -911,6 +917,76 @@ def _combiner_section(combiner: dict) -> list[str]:
     return lines
 
 
+LIVE_OUTCOMES = (("resolved", "Points to another site"), ("dead", "Dead"), ("not a redirect", "A page of the shortener itself"),
+                 ("unreadable", "An address programs could read in different ways; nothing concluded"),
+                 ("refused", "Refused (unusual port, or not a public address)"), ("too many hops", "Too long a chain of shorteners"),
+                 ("error", "Could not be asked (a network fault)"), ("not asked", "Not asked"))
+
+
+def _live_section(live: dict) -> list[str]:
+    """Development after the second outside test: short links followed, and a public source for an organisation's websites."""
+
+    links, systems = live["short_links"], live["systems"]
+    short = ["v3.1", "v3.2b", "v3.3", "v3.3W", "v3.3U"][:len(systems)]
+    public = len(systems) > 3
+    lines = ["## After the second outside test: live checks (development)", "",
+             "v3.2b cannot check a message whose link is a public short link, because the link does not show where it goes. v3.3 asks "
+             "the shortening service where the link points and then treats that destination as if it had been written in the message "
+             "(`live/resolve.py`, `live/check.py`). A host is contacted only if it, or the registered domain it belongs to, is on the "
+             "detector's list of public shorteners, and only for the status and the address pointed to. The site a link leads to is "
+             "never contacted, and an ordinary link is never opened. An address that a browser could read differently from the check "
+             "is not used. "
+             "Everything in this section is a development figure: v3.3 was built while looking at these messages.", "",
+             f"The {links['different_links']} different short links in the three sets, asked between {links['asked_between_utc'][0]} and "
+             f"{links['asked_between_utc'][1]}:", ""]
+    lines += _table(["What the shortener answered", "Links"],
+                    [[title, links["outcomes"].get(key, 0)] for key, title in LIVE_OUTCOMES if links["outcomes"].get(key, 0)])
+    lines += ["Cleared messages by system, and how many messages the sender check called \"verified\" before and after the short links "
+              "were followed" + (" (and from Wikidata's lists alone)" if public else "") + ":", ""]
+    rows = []
+    for name, groups in live["sets"].items():
+        for group, block in groups.items():
+            verified = [block["state_v3.2b"]["verified"], block["state_v3.3"]["verified"]]
+            if public:
+                verified.append(block["state_v3.3W"]["verified"])
+            rows.append([name, group, "legitimate" if block["label"] == "ham" else block["label"], block["messages"],
+                         block["with_a_short_link_to_follow"],
+                         *(block["cleared"][system] for system in systems), " / ".join(str(v) for v in verified)])
+    lines += _table(["Set", "Group", "Label", "Messages", "With a short link", *(f"Cleared by {name}" for name in short), "Verified"], rows)
+    if public:
+        lists = live["organisation_lists"]
+        lines += [f"v3.3W uses no model memory for who operates a domain: an organisation's list is the frozen registry's or the official "
+                  f"websites that Wikidata holds for an item of exactly that name, and no pair lookup counts. Of the {lists['names']} "
+                  f"organisation names in the three sets, Wikidata has an item for {lists['wikidata_item_found']}, and "
+                  f"{lists['wikidata_or_registry_list']} get a list that way; the model's memory gives {lists['model_or_registry_list']} "
+                  "a list. v3.3U is v3.3 with Wikidata's websites added to each list.", ""]
+    if DEV_LIVE_FINDINGS.exists():
+        lines += [DEV_LIVE_FINDINGS.read_text(encoding="utf-8").strip(), ""]
+    return lines
+
+
+def _outside3_prepared(manifest: dict, labelling: dict | None) -> list[str]:
+    """The third outside test before it has run: what is fixed and what it waits for."""
+
+    strata = manifest["strata"]
+    new = sum(block["sampled"] for group, block in strata.items() if group.startswith("new/"))
+    lines = ["## Third outside test: prepared, waiting for a person's labels", "",
+             f"v3.3 will be scored against v3.1 on {manifest['messages']} messages nothing has been run on: {new} messages from the full "
+             f"Hugging Face file whose label will be a person's, and {strata['smishing/ncsu']['sampled']} gateway smishing messages, one "
+             "from every template family that neither earlier outside test drew. The systems, nine pass marks and the rule that turns "
+             "the person's sheet into one label per message are fixed in `outside3/PLAN.md`. The paid pass refuses to start before the "
+             "labels are stored, so no output of the detector on these messages exists when the labels are given."]
+    if OUTSIDE3_FREEZE.exists():
+        lines[-1] += (f" The plan, the code, the messages and the sheet's key were frozen on "
+                      f"{_load(OUTSIDE3_FREEZE)['frozen_at_utc'][:10]} (`outside3/FREEZE_OUTSIDE3.json`), after two independent reviews of "
+                      "the code; what they found and what was changed is deviation 36.")
+    if labelling:
+        lines[-1] += (f" The sheet holds {labelling['messages']} messages on {labelling['sheet_rows']} rows: the {new} new ones, the "
+                      f"{labelling['review']['review/second_test_legit']} legitimate messages of the second outside test (so that test can "
+                      f"be scored again on a person's labels), and {labelling['shown_twice']} messages shown twice.")
+    return lines + [""]
+
+
 def render() -> str:
     corpus, leak = _load(MANIFESTS / "corpus_manifest.json"), _load(MANIFESTS / "leakage_report.json")
     folds, subset = _load(MANIFESTS / "folds_manifest.json"), _load(MANIFESTS / "subset_manifest.json")
@@ -958,6 +1034,12 @@ def render() -> str:
         outside2 = _load(OUTSIDE2_RESULTS)
         if outside2:
             lines += _outside2_section(outside2, _load(OUTSIDE2_MANIFEST))
+        live = _load(DEV_LIVE)
+        if live:
+            lines += _live_section(live)
+        outside3 = _load(OUTSIDE3_MANIFEST)
+        if outside3 and not OUTSIDE3_RESULTS.exists():
+            lines += _outside3_prepared(outside3, _load(OUTSIDE3_LABELLING))
 
     lines += ["## What was built", "",
               "A detector in which the language model reports facts and gives a judgement, and code decides.", "",

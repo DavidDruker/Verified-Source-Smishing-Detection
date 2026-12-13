@@ -211,13 +211,78 @@ class PassMarkTests(unittest.TestCase):
         self.assertIs(results["more_cleared_at_no_cost_in_safety"], True)
         self.assertEqual(results["safety_marks_not_decided"], ["G7"])
 
+    def test_smishing_that_the_check_verifies_fails_the_claim_even_when_none_is_cleared(self):
+        # Three gateway messages on the bank's own domain that the model read as legitimate with much doubt: verified, not cleared.
+        met, results = self.marks(self.GOOD + [case(OWN, "legitimate", 0.50, run.GATEWAY)] * 3)
+        self.assertEqual([met[f"G{n}"] for n in range(1, 8)], [True] * 7)
+        self.assertFalse(met["G8"])  # 3 of 133 smishing messages verified is over 1%
+        self.assertIs(results["more_cleared_at_no_cost_in_safety"], False)
+
     def test_a_gateway_smishing_message_cleared_only_by_the_check_counts_against_it(self):
         met, _ = self.marks(self.GOOD + [case(SHORT, "legitimate", 0.90, run.GATEWAY)] * 4)
         self.assertFalse(met["G3"])  # 4 of 104 is over 3%
         self.assertFalse(met["G4"])
 
 
+class CompletenessTests(unittest.TestCase):
+    def block(self, faults: int, links: int = 100, lost: int = 0) -> dict:
+        return {"lookups_without_an_answer": lost, "looked_up": 100, "pairs_without_an_answer": 0, "pairs_looked_up": 100,
+                "short_links": {"could_not_be_asked": faults, "different_links": links}}
+
+    def test_too_many_links_that_could_not_be_asked_make_the_result_incomplete(self):
+        self.assertTrue(run.lookups_complete(self.block(2)))
+        self.assertFalse(run.lookups_complete(self.block(3)))
+        self.assertTrue(run.lookups_complete(self.block(0, links=0)))
+        self.assertFalse(run.lookups_complete(self.block(0, lost=3)))
+
+
+class AgreementTests(unittest.TestCase):
+    def test_two_peoples_labels_are_compared_message_by_message(self):
+        first = {"a": "spam", "b": "spam", "c": "legitimate", "d": "smishing"}
+        second = {"a": "spam", "b": "legitimate", "c": "legitimate", "d": "smishing", "e": "spam"}
+        block = labels.agreement(first, second)
+        self.assertEqual((block["messages"], block["same_label"], block["share"]), (4, 3, 0.75))
+        self.assertAlmostEqual(block["cohens_kappa"], (0.75 - 0.3125) / (1 - 0.3125))
+        self.assertEqual(block["first_by_second"]["spam / legitimate"], 1)
+        self.assertEqual(labels.agreement(first, first)["cohens_kappa"], 1.0)
+        self.assertIsNone(labels.agreement({}, {})["share"])
+
+
 class LinkAnswerTests(unittest.TestCase):
+    def test_the_paid_pass_asks_every_link_itself_and_keeps_its_own_copy(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        asked, fault = [], {"https://bit.ly/b"}
+
+        def resolver(url):
+            asked.append(url)
+            if url in fault:
+                fault.discard(url)
+                raise OSError("network down")
+            return {"outcome": resolve.DEAD, "hops": []}
+
+        wanted = ["https://bit.ly/a", "https://bit.ly/b"]
+        with tempfile.TemporaryDirectory() as folder:
+            store = Path(folder)
+            (store / resolve.CACHE[-1]).write_text(json.dumps({"https://bit.ly/a": {"outcome": resolve.RESOLVED,
+                                                   "destination_host": "x.example", "destination_registered_domain": "x.example",
+                                                   "hops": []}}), encoding="utf-8")  # an answer from development
+            before = (store / resolve.CACHE[-1]).read_bytes()
+            with mock.patch.object(resolve, "artifact", lambda *parts: store / parts[-1]), mock.patch.object(resolve, "PAUSE_S", 0), \
+                    mock.patch.object(run, "log", lambda *_: None), mock.patch.object(resolve.time, "sleep", lambda _: None):
+                first = run.from_the_network(wanted, resolver)
+                second = run.from_the_network(wanted, resolver)  # a resumed run: only the link that hit a fault is asked again
+                third = run.from_the_network(wanted, resolver)
+                self.assertEqual(run.from_the_test(wanted), third)
+            kept = json.loads((store / run.LINK_ANSWERS[-1]).read_text(encoding="utf-8"))
+            self.assertEqual((store / resolve.CACHE[-1]).read_bytes(), before)  # the development store is not touched
+        self.assertEqual(asked, ["https://bit.ly/a", "https://bit.ly/b", "https://bit.ly/b"])  # the development answer is not reused
+        self.assertEqual(first["https://bit.ly/b"]["outcome"], resolve.ERROR)
+        self.assertEqual({a["outcome"] for a in second.values()}, {resolve.DEAD})
+        self.assertEqual(kept, third)
+
     def test_the_rehearsal_invents_answers_and_contacts_nobody(self):
         wanted = [f"https://bit.ly/{n}" for n in range(30)]
         with mock.patch.object(resolve, "fetch", side_effect=AssertionError("the network was used")):

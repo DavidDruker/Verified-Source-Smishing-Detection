@@ -2,6 +2,7 @@
 
     py -m detector.live.dev --links      no network, no model call: counts the short links
     py -m detector.live.dev --resolve    network: asks the public shorteners where those links point
+                                         (add --fresh to ask about every link again, after the resolver has changed)
     py -m detector.live.dev --pairs      paid: pair lookups for the destinations found (--dry first prints the count and estimate)
     py -m detector.live.dev --wikidata   network: asks Wikidata for each named organisation's official websites
     py -m detector.live.dev --score      no network, no model call: v3.3 against v3.2b and v3.1, from stored answers
@@ -172,7 +173,8 @@ def main() -> None:
     if mode == "--resolve":
         raws = all_short_links(sets)
         log(f"{len(set(resolve.normalise(r) for r in raws))} different short links; only the shorteners are contacted")
-        answers = resolve.resolve_many(raws, log=log, again=(resolve.ERROR,))  # a network fault is asked about again
+        fresh = "--fresh" in sys.argv[2:]
+        answers = resolve.resolve_many(raws, log=log, again=resolve.OUTCOMES if fresh else (resolve.ERROR,))  # a fault is asked again
         print(json.dumps({"outcomes": dict(sorted(collections.Counter(a["outcome"] for a in answers.values()).items())),
                           "by_group": resolution_summary(sets, answers)}, indent=1))
         return

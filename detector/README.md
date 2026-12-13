@@ -180,7 +180,8 @@ py -m detector.outside3.build                       no model call; the test's me
 py -m detector.outside3.run --dry                   no model call; counts the calls and estimates the cost
 py -m detector.outside3.run --rehearse              free; the whole path with the stand-in model, made-up labels, no network
 py -m detector.outside3.freeze write                hashes the plan, the code, v3.3, the manifests, the messages and the sheet's key
-py -m detector.outside3.sheet read <filled file>    checks a filled-in sheet and stores the labels
+py -m detector.outside3.sheet read <filled file>    checks a filled-in sheet and stores the labels; the first sheet stored is kept
+py -m detector.outside3.sheet read --second <file>  a second person's sheet, stored beside it and used only for agreement
 py -m detector.outside3.run --run                   the paid pass and the link requests; runs once, after the labels are stored
 py -m detector.outside3.run --analyse               no model call, no network; recomputes the result from stored answers
 ```
@@ -195,6 +196,7 @@ The live checks (`live/`), on messages already run. Development figures only.
 ```
 py -m detector.live.dev --links                     no network, no model call; counts the short links
 py -m detector.live.dev --resolve                   network; asks the public shorteners where those links point
+                                                    (--fresh asks about every link again)
 py -m detector.live.dev --pairs --dry               no model call; counts the new pair lookups and estimates the cost
 py -m detector.live.dev --pairs                     paid; the pair lookups for the destinations found
 py -m detector.live.dev --wikidata                  network; asks Wikidata for each named organisation's websites (about an hour)

@@ -7,10 +7,12 @@ Run:  py -m unittest discover -s detector/tests -t .
 
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 from xml.sax.saxutils import escape
 
 from detector.outside3 import sample, sheet
@@ -223,6 +225,58 @@ class ReadLabelsTests(unittest.TestCase):
             labels, problems = sheet.read_labels(path, key_for([row]))
         self.assertEqual(problems, [])
         self.assertEqual(labels["M001"]["label"], "legitimate")
+
+
+class StoreTests(ReadLabelsTests):
+    """``sheet.read`` with the key and the stored labels in a temporary folder."""
+
+    def read(self, folder: str, labels: list[str | None] | None, name: str = "filled.xlsx", second: bool = False,
+             copy_of: str | None = None) -> dict:
+        store = Path(folder) / "store"
+        store.mkdir(exist_ok=True)
+        (store / "key.json").write_text(json.dumps(key_for(ROWS)), encoding="utf-8")
+        path = Path(folder) / name
+        if copy_of:  # the very same file, byte for byte (a workbook written twice differs in its time stamps)
+            path.write_bytes((Path(folder) / copy_of).read_bytes())
+        else:
+            made = self.filled(folder, labels)
+            if made != path:
+                made.replace(path)
+        with mock.patch.object(sheet, "artifact", lambda *parts: store / parts[-1]), mock.patch.object(sheet, "MAX_EMPTY", 0.34):
+            return sheet.read(path, second=second)
+
+    def test_the_first_sheet_stored_is_never_replaced(self):
+        with tempfile.TemporaryDirectory() as folder:
+            stored_file = Path(folder) / "store" / "labels.json"
+            first = self.read(folder, ["legitimate", "spam", "smishing"])
+            before = stored_file.read_bytes()
+            again = self.read(folder, None, name="copy.xlsx", copy_of="filled.xlsx")  # the same file under another name
+            unchanged = stored_file.read_bytes() == before
+            other = self.read(folder, ["spam", "spam", "smishing"], name="edited.xlsx")
+            stored = json.loads(stored_file.read_text(encoding="utf-8"))
+        self.assertEqual((first["stored_as"], again["stored_as"], other["stored_as"]), ("labels.json", "labels.json", None))
+        self.assertTrue(unchanged)  # the stored file is what the paid pass records the hash of
+        self.assertIn("not replaced", other["problems"][0])
+        self.assertEqual(stored["labels"]["M001"]["label"], "legitimate")
+
+    def test_a_second_persons_sheet_is_stored_beside_the_first(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.read(folder, ["legitimate", "spam", "smishing"])
+            same = self.read(folder, None, name="copy.xlsx", second=True, copy_of="filled.xlsx")
+            second = self.read(folder, ["spam", "spam", "smishing"], name="second.xlsx", second=True)
+            names = sorted(path.name for path in (Path(folder) / "store").iterdir())
+        self.assertIsNone(same["stored_as"])  # the first person's file is not a second person's
+        self.assertIn("first sheet", same["problems"][0])
+        self.assertEqual(second["stored_as"], "labels_second.json")
+        self.assertEqual(names, ["key.json", "labels.json", "labels_second.json"])
+
+    def test_a_sheet_that_is_not_finished_is_not_stored(self):
+        with tempfile.TemporaryDirectory() as folder:
+            mostly_empty = self.read(folder, [None, None, "smishing"], name="two.xlsx")
+            one_empty = self.read(folder, ["legitimate", None, "smishing"], name="one.xlsx")
+        self.assertIsNone(mostly_empty["stored_as"])
+        self.assertIn("not finished", mostly_empty["problems"][0])
+        self.assertEqual(one_empty["stored_as"], "labels.json")  # one row in three is under the limit set for this test
 
 
 if __name__ == "__main__":

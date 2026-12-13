@@ -1,7 +1,8 @@
 """The sheet a person fills in, and how its labels are read back. Standard library only; no model call.
 
     py -m detector.outside3.sheet write           writes artifacts/labelling/labelling_sheet.xlsx and its key
-    py -m detector.outside3.sheet read <file>     checks a filled-in sheet and stores its labels
+    py -m detector.outside3.sheet read <file>     checks a filled-in sheet and stores its labels (the first one stored is kept)
+    py -m detector.outside3.sheet read --second <file>    the same for a second person's sheet, used only for agreement
 
 The sheet shows, per message, a running number, the sender the phone showed
 (when the collection kept it), the message, and two cells to fill in: the label
@@ -38,6 +39,8 @@ NO_SENDER = "(not recorded)"
 SHEET = ("labelling", "labelling_sheet.xlsx")
 KEY = ("labelling", "key.json")
 LABELS_OUT = ("labelling", "labels.json")
+SECOND_OUT = ("labelling", "labels_second.json")  # a second person's labels, for agreement only
+MAX_EMPTY = 0.05  # a sheet with more of its rows left empty than this is not finished and is not stored
 MAX_PART_BYTES = 50_000_000  # a filled-in sheet is well under a megabyte; anything this large is not one
 
 _MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -349,8 +352,13 @@ def write() -> dict:
     return {"sheet": str(path), "rows": len(rows), "with_a_sender": sum(bool(row["sender"]) for row in rows)}
 
 
-def read(path: Path) -> dict:
-    """Check a filled-in sheet and store its labels (``artifacts/labelling/labels.json``). Returns counts only."""
+def read(path: Path, second: bool = False) -> dict:
+    """Check a filled-in sheet and store its labels. Returns counts only.
+
+    The first sheet stored (``artifacts/labelling/labels.json``) is the one the test is decided on, and it is never
+    replaced: reading another sheet in its place is refused. A second person's sheet is stored beside it
+    (``labels_second.json``) with ``second=True`` and is used only to report how often two people agree.
+    """
 
     key = json.loads(artifact(*KEY).read_text(encoding="utf-8"))
     labels, problems = read_labels(path, key)
@@ -358,9 +366,24 @@ def read(path: Path) -> dict:
     summary = {"file": Path(path).name, "sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(), "rows_on_the_sheet": len(key),
                "rows_read": len(labels), "labels": dict(sorted(given.items())), "notes": sum(bool(e["note"]) for e in labels.values()),
                "problems": problems}
+    empty = given.get("(empty)", 0)
+    if empty > MAX_EMPTY * len(key):
+        problems.append(f"{empty} of {len(key)} rows have no label: the sheet is not finished")
+    target, other = (artifact(*name) for name in ((SECOND_OUT, LABELS_OUT) if second else (LABELS_OUT, SECOND_OUT)))
+    stored_hash = lambda path: json.loads(path.read_text(encoding="utf-8"))["summary"]["sha256"] if path.exists() else None
+    summary["stored_as"] = None
+    if not problems and stored_hash(target) == summary["sha256"]:
+        summary["stored_as"] = target.name  # this very file is already stored; nothing is written again
+        return summary
+    if not problems and target.exists():
+        problems.append("labels are already stored and are not replaced" + ("" if second else
+                        "; a second person's sheet is read with:  py -m detector.outside3.sheet read --second <file>"))
+    if not problems and stored_hash(other) == summary["sha256"]:
+        problems.append("this is the very file stored as the " + ("first" if second else "second") + " sheet; it is not stored twice")
     if not problems:
-        artifact(*LABELS_OUT).write_text(json.dumps({"summary": summary, "labels": labels}, indent=1, sort_keys=True) + "\n",
-                                         encoding="utf-8", newline="\n")
+        target.write_text(json.dumps({"summary": summary, "labels": labels}, indent=1, sort_keys=True) + "\n",
+                          encoding="utf-8", newline="\n")
+        summary["stored_as"] = target.name
     return summary
 
 
@@ -369,5 +392,7 @@ if __name__ == "__main__":
         print(json.dumps(write(), indent=1))
     elif len(sys.argv) == 3 and sys.argv[1] == "read":
         print(json.dumps(read(Path(sys.argv[2])), indent=1))
+    elif len(sys.argv) == 4 and sys.argv[1:3] == ["read", "--second"]:
+        print(json.dumps(read(Path(sys.argv[3]), second=True), indent=1))
     else:
         raise SystemExit(__doc__)

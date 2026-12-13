@@ -5,7 +5,10 @@
   message counts as "not sure".
 - A row left empty counts as "not sure".
 
-A "not sure" message is in no group that a pass mark is decided on.
+A "not sure" message is in none of the groups (legitimate, spam, smishing) that the marks on shares are decided on.
+
+The labels the test is decided on are the first sheet stored. A second person's
+sheet, if there is one, is used only to report how often the two agree.
 """
 
 from __future__ import annotations
@@ -51,6 +54,31 @@ def sha256() -> str:
     return hashlib.sha256(artifact(*sheet.LABELS_OUT).read_bytes()).hexdigest()
 
 
+def agreement(first: dict[str, str], second: dict[str, str]) -> dict:
+    """How often two people gave a message the same label, with Cohen's kappa. Counts only."""
+
+    uids = sorted(set(first) & set(second))
+    table = collections.Counter((first[uid], second[uid]) for uid in uids)
+    n = len(uids)
+    same = sum(count for (a, b), count in table.items() if a == b)
+    names = sorted({name for pair in table for name in pair})
+    chance = sum(sum(c for (a, _), c in table.items() if a == name) * sum(c for (_, b), c in table.items() if b == name)
+                 for name in names) / (n * n) if n else 0.0
+    kappa = ((same / n - chance) / (1 - chance)) if n and chance < 1 else None
+    return {"messages": n, "same_label": int(same), "share": (same / n if n else None), "cohens_kappa": kappa,
+            "first_by_second": {f"{a} / {b}": int(count) for (a, b), count in sorted(table.items())}}
+
+
+def second_person() -> dict | None:
+    """The second sheet's labels per message, when one was stored (``sheet read --second``)."""
+
+    path = artifact(*sheet.SECOND_OUT)
+    if not path.exists():
+        return None
+    key = json.loads(artifact(*sheet.KEY).read_text(encoding="utf-8"))
+    return per_message(json.loads(path.read_text(encoding="utf-8"))["labels"], key)[0]
+
+
 def load() -> tuple[dict[str, str], dict]:
     """The stored labels (``py -m detector.outside3.sheet read <file>`` stores them only if the sheet has no fault)."""
 
@@ -59,4 +87,6 @@ def load() -> tuple[dict[str, str], dict]:
     data = json.loads(artifact(*sheet.LABELS_OUT).read_text(encoding="utf-8"))
     key = json.loads(artifact(*sheet.KEY).read_text(encoding="utf-8"))
     out, block = per_message(data["labels"], key)
-    return out, {**block, "sheet_sha256": data["summary"]["sha256"], "labels_file_sha256": sha256()}
+    other = second_person()
+    return out, {**block, "sheet_sha256": data["summary"]["sha256"], "labels_file_sha256": sha256(),
+                 "second_person": agreement(out, other) if other is not None else None}

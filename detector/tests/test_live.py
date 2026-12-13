@@ -99,15 +99,87 @@ class ResolveTests(unittest.TestCase):
         self.assertEqual((answer["outcome"], answer["destination_registered_domain"]), (resolve.RESOLVED, "example.com"))
         self.assertEqual(net.asked, [("bit.ly", "/a"), ("bit.ly", "/b")])
 
-    def test_a_shortener_address_with_a_login_or_an_odd_port_is_refused(self):
-        for raw in ("https://user:pw@bit.ly/abc", "https://bit.ly:8443/abc"):
+    def test_a_shortener_address_with_a_login_or_an_odd_port_is_never_contacted(self):
+        for raw, outcome in (("https://user:pw@bit.ly/abc", resolve.UNREADABLE), ("https://evil.example@bit.ly/abc", resolve.UNREADABLE),
+                             ("https://bit.ly\\@evil.example/abc", resolve.UNREADABLE), ("https://bit.ly /abc", resolve.UNREADABLE),
+                             ("https://bit.ly:8443/abc", resolve.REFUSED)):
             answer, net = run(raw, {})
-            self.assertEqual(answer["outcome"], resolve.REFUSED, raw)
+            self.assertEqual(answer["outcome"], outcome, raw)
             self.assertEqual(net.asked, [], raw)
 
     def test_the_request_line_is_plain_ascii(self):
-        answer, net = run("https://bit.ly/café x", {("bit.ly", "/caf%C3%A9%20x"): (301, "https://example.com/")})
+        answer, net = run("https://bit.ly/caf\u00e9 x", {("bit.ly", "/caf%C3%A9%20x"): (301, "https://example.com/")})
         self.assertEqual(answer["outcome"], resolve.RESOLVED)
+
+    def test_a_space_after_the_host_does_not_change_which_site_is_named(self):
+        answer, _ = run("https://bit.ly/a", {("bit.ly", "/a"): (301, " https://www.acmebank.com/send?text=Hello there ")})
+        self.assertEqual((answer["outcome"], answer["destination_registered_domain"]), (resolve.RESOLVED, "acmebank.com"))
+
+    def test_a_destination_that_a_browser_could_read_differently_is_not_a_destination(self):
+        # Each of these names one site to a browser and another to a careless reader; nothing may be concluded from them.
+        for location in ("https://evil.example\\@acmebank.com/login", "https://acmebank.com\\.evil.example/", "https://user@acmebank.com/",
+                         "https://evil%2eexample/", "https://acmeba\u00dfnk.com/", "https://exa mple.com/", "http://[bad",
+                         "https://acmebank.com /x", "https://evil.example /@acmebank.com/",
+                         "https://acmebank.com\t.evil.example/"):
+            answer, net = run("https://bit.ly/a", {("bit.ly", "/a"): (301, location)})
+            self.assertEqual(answer["outcome"], resolve.UNREADABLE, location)
+            self.assertNotIn("destination_registered_domain", answer, location)
+            self.assertEqual(len(net.asked), 1, location)
+
+    def test_a_destination_with_no_registered_domain_is_no_organisations_domain(self):
+        for location in ("http://3232235777/", "https://localhost/x", "https://[2001:db8::1]/", "http://203.0.113.7/"):
+            answer, _ = run("https://bit.ly/a", {("bit.ly", "/a"): (301, location)})
+            self.assertEqual((answer["outcome"], answer["destination_registered_domain"]), (resolve.RESOLVED, None), location)
+
+    def test_a_redirect_is_followed_only_in_three_plain_forms(self):
+        # A browser reads "///host/x" and "https:///host" as the site "host"; Python reads them as a path on the shortener.
+        for location in ("///3627734062", "////evil.example/x", "https:///evil.example/", "https:/evil.example/", "https:evil.example",
+                         "evil.example/x", "../x", "?x=1", "HTTPS:///evil.example"):
+            answer, net = run("https://tinyurl.com/a", {("tinyurl.com", "/a"): (301, location)})
+            self.assertEqual(answer["outcome"], resolve.UNREADABLE, location)
+            self.assertEqual(net.asked, [("tinyurl.com", "/a")], location)  # the shortener is not asked for a path of the attacker's choosing
+        table = {("tinyurl.com", "/a"): (301, "/b"), ("tinyurl.com", "/b"): (302, "//bit.ly/c"), ("bit.ly", "/c"): (301, "HTTPS://www.acmebank.com?x")}
+        answer, net = run("https://tinyurl.com/a", table)
+        self.assertEqual((answer["outcome"], answer["destination_registered_domain"]), (resolve.RESOLVED, "acmebank.com"))
+        self.assertEqual(net.asked, [("tinyurl.com", "/a"), ("tinyurl.com", "/b"), ("bit.ly", "/c")])
+
+    def test_a_redirect_to_an_app_is_not_a_web_address(self):
+        for location in ("whatsapp://send?phone=15550100", "intent://scan/#Intent;scheme=zxing;end", "market://details?id=x",
+                         "mailto:someone@example.com", "javascript:alert(1)", "data:text/html,x"):
+            answer, _ = run("https://bit.ly/a", {("bit.ly", "/a"): (301, location)})
+            self.assertEqual(answer["outcome"], resolve.NOT_A_WEB_ADDRESS, location)
+            self.assertNotIn("destination_registered_domain", answer, location)
+
+    def test_an_address_in_any_spelling_is_no_organisations_domain(self):
+        # A browser opens 127.0.0.1 for "0x7f.0.0.1"; a name under no public suffix is nobody's registered domain.
+        for location in ("http://0x7f.0.0.1/", "http://0x7f000001/", "http://017700000001/", "http://acmebank.com.0x7f000001/",
+                         "https://intranet.zzunlisted/", "https://printer.local.zzunlisted/x"):
+            answer, _ = run("https://bit.ly/a", {("bit.ly", "/a"): (301, location)})
+            self.assertEqual((answer["outcome"], answer["destination_registered_domain"]), (resolve.RESOLVED, None), location)
+
+    def test_a_name_that_cannot_be_looked_up_is_never_asked_about(self):
+        def refuses_to_encode(host):
+            raise UnicodeError("label too long")
+
+        long_label = "a" * 64
+        for raw in (f"https://{long_label}.app.link/x", "https://bit.ly/\ud800", "https://" + "a." * 130 + "app.link/x"):
+            answer, net = run(raw, {})
+            self.assertEqual(answer["outcome"], resolve.UNREADABLE, raw[:30])
+            self.assertEqual(net.asked, [])
+        answer, net = run("https://bit.ly/a", {}, public=refuses_to_encode)
+        self.assertEqual((answer["outcome"], net.asked), (resolve.UNREADABLE, []))
+        self.assertFalse(resolve.public_host("a" * 64 + ".example"))  # no exception, and no lookup is possible for such a name
+
+    def test_a_link_written_so_that_it_cannot_be_clicked_is_put_back(self):
+        for raw in ("bit[.]ly/abc", "hxxps://bit[.]ly/abc", "bit[dot]ly/abc", "HXXP://bit(.)ly/abc", "http ://bit.ly/abc"):
+            self.assertEqual(resolve.normalise(raw), "https://bit.ly/abc", raw)
+        answer, net = run("hxxp://bit[.]ly/abc", {("bit.ly", "/abc"): (301, "https://example.com/")})
+        self.assertEqual((answer["outcome"], net.asked), (resolve.RESOLVED, [("bit.ly", "/abc")]))
+
+    def test_a_host_under_a_listed_shortener_is_a_shortener(self):
+        answer, net = run("https://acme.app.link/x", {("acme.app.link", "/x"): (302, "https://www.acmebank.com/app")})
+        self.assertEqual((answer["outcome"], answer["destination_registered_domain"]), (resolve.RESOLVED, "acmebank.com"))
+        self.assertEqual(net.asked, [("acme.app.link", "/x")])
 
     def test_links_are_keyed_the_same_however_they_were_written(self):
         for raw in ("bit.ly/abc", "http://bit.ly/abc", "HTTPS://bit.ly/abc", "hxxp://bit.ly/abc", "  https://bit.ly/abc "):
@@ -129,6 +201,34 @@ class StoredAnswerTests(unittest.TestCase):
         self.assertEqual(sorted(calls), ["https://bit.ly/a", "https://bit.ly/b"])
         self.assertEqual(first, again)
         self.assertTrue(all("asked_utc" in answer for answer in first.values()))
+
+    def test_a_link_that_breaks_the_code_is_stored_as_a_fault_and_does_not_stop_the_rest(self):
+        def resolver(url):
+            if url.endswith("/a"):
+                raise RuntimeError("unexpected")
+            return {"outcome": resolve.DEAD, "hops": []}
+
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(resolve, "artifact", lambda *parts: Path(folder) / parts[-1]):
+                answers = resolve.resolve_many(["bit.ly/a", "bit.ly/b"], log=lambda _: None, resolver=resolver, pause=0)
+        self.assertEqual((answers["https://bit.ly/a"]["outcome"], answers["https://bit.ly/a"]["detail"]), (resolve.ERROR, "RuntimeError"))
+        self.assertEqual(answers["https://bit.ly/b"]["outcome"], resolve.DEAD)
+
+    def test_a_link_with_brackets_gets_an_answer_like_any_other(self):
+        # Python refuses to split "https://[bad/x" at all; that must not stop the pass or leave the link without an answer.
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(resolve, "artifact", lambda *parts: Path(folder) / parts[-1]):
+                answers = resolve.resolve_many(["[bad/x", "bit[x]ly/y"], log=lambda _: None, pause=0,
+                                               resolver=lambda url: resolve.resolve_one(url, fetch=None, public=None, suffix_list=SUFFIXES))
+        self.assertEqual({a["outcome"] for a in answers.values()}, {resolve.UNREADABLE})
+
+    def test_answers_can_be_kept_in_a_file_of_their_own(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(resolve, "artifact", lambda *parts: Path(folder) / parts[-1]):
+                resolve.resolve_many(["bit.ly/a"], log=lambda _: None, resolver=lambda url: {"outcome": resolve.DEAD, "hops": []}, pause=0,
+                                     cache=("elsewhere", "own.json"), every=1)
+                self.assertEqual(list(resolve.load(("elsewhere", "own.json"))), ["https://bit.ly/a"])
+                self.assertEqual(resolve.load(), {})
 
     def test_a_stored_fault_can_be_asked_about_again(self):
         outcomes = iter([resolve.ERROR, resolve.RESOLVED])
@@ -178,8 +278,27 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(self.state(SHORT, resolved_to(None)), sender.ELSEWHERE)
 
     def test_a_short_link_that_did_not_resolve_stays_not_checked(self):
-        for outcome in (resolve.DEAD, resolve.NOT_A_REDIRECT, resolve.ERROR, resolve.TOO_MANY_HOPS, resolve.REFUSED):
+        for outcome in sorted(set(resolve.OUTCOMES) - {resolve.RESOLVED}):
             self.assertEqual(self.state(SHORT, {SHORT_KEY: {"outcome": outcome, "hops": []}}), sender.NOT_CHECKED, outcome)
+
+    def test_a_public_shortener_on_the_organisations_list_is_followed_when_it_says_where_it_leads(self):
+        # The model may list a public shortener as the organisation's own. Anyone can make a link there.
+        lists = {sender.org_key("Acme Bank"): sender.OrgDomains("Acme Bank", "model", frozenset({"acmebank.com", "bit.ly"}))}
+        p = processed_for(SHORT, "legitimate", org=ACME)
+        state = lambda answers: check.state_of(p, lists, frozenset(), answers)[0]
+        self.assertEqual(sender.state_of(p, lists)[0], sender.VERIFIED)  # v3.2b takes the link as the bank's own
+        for outcome in check.NOTHING_TO_GO_ON:  # not asked, could not be asked, dead: v3.2b's reading is kept
+            answers = {} if outcome == check.NOT_ASKED else {SHORT_KEY: {"outcome": outcome, "hops": []}}
+            self.assertEqual(state(answers), sender.VERIFIED, outcome)
+        for outcome in sorted(set(resolve.OUTCOMES) - set(check.NOTHING_TO_GO_ON) - {resolve.RESOLVED}):
+            # Answers the maker of a link can cause on purpose: nothing is concluded.
+            self.assertEqual(state({SHORT_KEY: {"outcome": outcome, "hops": []}}), sender.NOT_CHECKED, outcome)
+        self.assertEqual(state(resolved_to("acmebank.com")), sender.VERIFIED)
+        self.assertEqual(state(resolved_to("acmebank-statements.xyz")), sender.ELSEWHERE)
+        self.assertEqual(state(resolved_to(None)), sender.ELSEWHERE)
+        self.assertEqual(check.pairs_in([p], lists, resolved_to("acmebank-statements.xyz")),
+                         {(sender.org_key("Acme Bank"), "acmebank-statements.xyz"): "Acme Bank"})
+        self.assertEqual(check.short_links([p]), ["https://bit.ly/3xYzAb"])
 
     def test_only_short_links_are_listed_for_asking(self):
         processed = [processed_for(text, "legitimate", org=ACME) for text in (OWN, OTHER, SHORT, NO_LINK)]

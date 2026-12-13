@@ -50,6 +50,7 @@ from . import build as build_mod
 from . import freeze as freeze_mod
 from . import labels as labels_mod
 from . import sample as labelling
+from . import sheet as sheet_mod
 
 RESULTS = PACKAGE_ROOT / "reports" / "outside3_test.json"
 BASE = "v3.1"
@@ -87,7 +88,10 @@ CLAIMS = (
     ("G9", "The outcome is stable", "asked twice, v3.3 gives the same outcome for at least 90% of the repeated messages"),
 )
 GAIN = ("G1",)  # must be met
-SAFETY = ("G3", "G4", "G5", "G6", "G7")  # none may be failed; G5 to G7 can be undecided when their group is small
+SAFETY = ("G3", "G4", "G5", "G6", "G7", "G8")  # none may be failed; G5 to G7 can be undecided when their group is small
+MAX_LINK_FAULTS = 0.02  # above this share of short links that could not be asked (a network fault), the result is incomplete
+MAX_ROWS_EMPTY = sheet_mod.MAX_EMPTY  # a sheet with more empty rows than this is not finished; the run does not start
+LINK_ANSWERS = ("outside3", "link_answers.json")  # the shorteners' answers this test used, kept apart from the development store
 
 log = confirm.log
 _rate = confirm._rate
@@ -127,6 +131,8 @@ def lookups(processed: list[llm_run.Processed], llm: llm_base.CachedLLM, registr
     answers = {key: sender.pair_answer(response) for key, response in zip(pair_keys, pair_responses)}
     cost = lambda values: round(sum((r.cost_usd or 0.0) for r in values if r is not None), 4)
     asked = [live[url]["asked_utc"] for url in wanted if url in live and "asked_utc" in live[url]]
+    used = {url: live[url] for url in wanted if url in live}
+    faults = sum(live.get(url, {"outcome": check.NOT_ASKED})["outcome"] in (resolve.ERROR, check.NOT_ASKED) for url in wanted)
     block = {"organisation_names": len(names), "from_the_frozen_registry": len(names) - len(keys), "looked_up": len(keys),
              "lookups_without_an_answer": int(sum(r is None or r.data is None for r in responses.values())),
              "with_a_list": int(sum(o.known for o in lists.values())),
@@ -136,18 +142,43 @@ def lookups(processed: list[llm_run.Processed], llm: llm_base.CachedLLM, registr
              "short_links": {"different_links": len(wanted),
                              "outcomes": dict(sorted(collections.Counter(
                                  live.get(url, {"outcome": check.NOT_ASKED})["outcome"] for url in wanted).items())),
+                             "could_not_be_asked": int(faults), "root_certificates": resolve.root_certificates(),
+                             "answers_sha256": hashlib.sha256(json.dumps(used, sort_keys=True).encode("utf-8")).hexdigest(),
                              "asked_between_utc": [min(asked, default=None), max(asked, default=None)]},
              "cost_usd": {sender.STAGE: cost(responses.values()), sender.PAIR_STAGE: cost(pair_responses)}}
     return lists, answers, live, block
 
 
-def from_the_network(wanted: list[str]) -> dict[str, dict]:
-    """Ask the shorteners about links not asked before (a network fault is asked about again). Only shorteners are contacted."""
+def lookups_complete(block: dict) -> bool:
+    """False when too many lookups came back without an answer or too many short links could not be asked."""
 
-    return resolve.resolve_many(wanted, log=log, again=(resolve.ERROR,))
+    lost = max(block["lookups_without_an_answer"] / max(1, block["looked_up"]),
+               block["pairs_without_an_answer"] / max(1, block["pairs_looked_up"]))
+    links_lost = block["short_links"]["could_not_be_asked"] / max(1, block["short_links"]["different_links"])
+    return bool(lost <= MAX_LOOKUPS_UNANSWERED and links_lost <= MAX_LINK_FAULTS)
+
+
+def from_the_network(wanted: list[str], resolver=resolve.resolve_one) -> dict[str, dict]:
+    """Ask the shorteners about this test's links and keep the answers in the test's own file. Only shorteners are contacted.
+
+    The development store is neither read nor written: a link that also occurs in a message already run is asked again
+    here, so that every answer of this test comes from the frozen code. Answers are saved as they come, so a run that
+    stops part-way asks only about the links it has no answer for, and again about those that hit a network fault.
+    """
+
+    return resolve.resolve_many(wanted, log=log, resolver=resolver, again=(resolve.ERROR,), cache=LINK_ANSWERS, every=5)
+
+
+def from_the_test(wanted: list[str]) -> dict[str, dict]:
+    """The answers the paid pass obtained, from the test's own file. No network."""
+
+    mine = resolve.load(LINK_ANSWERS)
+    return {url: mine[url] for url in wanted if url in mine}
 
 
 def from_the_store(wanted: list[str]) -> dict[str, dict]:
+    """Answers from the development store (used for the second outside test's messages only). No network."""
+
     stored = resolve.load()
     return {url: stored[url] for url in wanted if url in stored}
 
@@ -302,7 +333,7 @@ def analyse(records, processed, repeats, lists: dict, answers: dict, live: dict,
     claims = [{"id": key, "name": name, "pass_mark": mark, "observed": observed[key],
                "met": bool(met[key]()) if observed[key] is not None else None} for key, name, mark in CLAIMS]
     verdict = {c["id"]: c["met"] for c in claims}
-    if any(verdict[key] is None for key in (*GAIN, "G3", "G4")):
+    if any(verdict[key] is None for key in (*GAIN, "G3", "G4", "G8")):
         headline = None
     else:
         headline = all(verdict[key] for key in GAIN) and all(verdict[key] is not False for key in SAFETY)
@@ -349,7 +380,8 @@ def second_test_again(person: dict[str, str], bar: int) -> dict:
     outcome, _ = outcomes(processed, lists, answers, live, bar)
     label = np.array([person.get(r["uid"], labels_mod.UNSURE) for r in records])
     out = {"messages": len(records), "the_persons_labels": dict(sorted(collections.Counter(label.tolist()).items())),
-           "cleared_by_label": {}, "v3.3_is_a_development_figure_here": True}
+           "cleared_by_label": {}, "v3.3_is_a_development_figure_here": True,
+           "short_link_answers_from_development_sha256": hashlib.sha256(json.dumps(live, sort_keys=True).encode("utf-8")).hexdigest()}
     for name in (labels_mod.LEGITIMATE, labels_mod.SPAM, labels_mod.SMISHING, labels_mod.UNSURE):
         mask = label == name
         out["cleared_by_label"][name] = {"rows": int(mask.sum()),
@@ -371,9 +403,7 @@ def execute(llm: llm_base.CachedLLM, person: dict[str, str], label_block: dict, 
     results = {"schema": "detector.outside3_test/1", "run_tag": llm_run.run_tag(llm), "systems": list(SYSTEMS), "under_test": PRIMARY,
                **analyse(records, processed, repeats, lists, answers, live, bar),
                "labels": label_block, "lookups": lookup_block, "cost": confirm._costs(processed, repeats)}
-    lost = max(lookup_block["lookups_without_an_answer"] / max(1, lookup_block["looked_up"]),
-               lookup_block["pairs_without_an_answer"] / max(1, lookup_block["pairs_looked_up"]))
-    results["complete"] = bool(results["complete"] and lost <= MAX_LOOKUPS_UNANSWERED)
+    results["complete"] = bool(results["complete"] and lookups_complete(lookup_block))
     if review:
         results["second_outside_test_on_the_persons_labels"] = second_test_again(person, bar)
     if run_block is not None:
@@ -405,6 +435,12 @@ def run_paid() -> dict:
     if RESULTS.exists() and json.loads(RESULTS.read_text(encoding="utf-8")).get("complete", True):
         raise SystemExit(f"{RESULTS.name} already exists: the test is run once. Use --analyse to recompute from stored answers.")
     person, label_block = labels_mod.load()  # stops here when no labels are stored
+    if label_block["rows_left_empty"] > MAX_ROWS_EMPTY * label_block["rows"]:
+        raise SystemExit(f"{label_block['rows_left_empty']} of {label_block['rows']} rows of the sheet have no label: it is not "
+                         "finished, so nothing is run")
+    if resolve.root_certificates() != "certifi":
+        raise SystemExit("the certifi list of root certificates is not installed; on this machine the shorteners' certificates "
+                         "cannot be checked without it, so nothing is run")
     first = artifact("outside3", "run_start.json")
     if not first.exists():
         estimate = dry()
@@ -444,13 +480,21 @@ def run_paid() -> dict:
 def analyse_again() -> dict:
     if not RESULTS.exists():
         raise SystemExit("there is no result yet; --analyse only recomputes one from stored answers")
+    problems = freeze_mod.verify()
+    if problems:
+        raise SystemExit("the third-outside-test freeze does not verify, so nothing is recomputed:\n  " + "\n  ".join(problems))
     stored = json.loads(RESULTS.read_text(encoding="utf-8"))
     person, label_block = labels_mod.load()
+    started = json.loads(artifact("outside3", "run_start.json").read_text(encoding="utf-8"))
+    if started["labels_file_sha256"] != label_block["labels_file_sha256"]:
+        raise SystemExit("the stored labels are not the ones the paid pass started with; nothing is recomputed")
     llm = llm_base.build(offline=True)
     spent = llm.meter.spent()
-    results, _ = execute(llm, person, label_block, from_the_store, run_block=stored.get("run"))
+    results, _ = execute(llm, person, label_block, from_the_test, run_block=stored.get("run"))
     if llm.meter.spent() != spent:
         raise SystemExit("spend changed during an offline replay")
+    if stored.get("complete") and not results["complete"]:
+        raise SystemExit("the replay is incomplete (stored answers are missing), so the stored result is kept as it is")
     RESULTS.write_text(json.dumps(results, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     return results
 

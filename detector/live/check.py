@@ -7,7 +7,15 @@ if it had been written in the message: on the organisation's list, confirmed by
 a pair lookup, or elsewhere. Nothing else changes. With no stored answers these
 functions give v3.2b's result for every message (a test holds that).
 
-Development only.
+One case is stricter than v3.2b. When a public shortener is itself on the
+organisation's list (the model may list goo.gl for Google), v3.2b takes the
+link as the organisation's own. But anyone can make a link on a public
+shortener, so here such a link is judged by where it leads whenever the
+shortener says where. v3.2b's reading is kept only when there is nothing to
+go on: the link was not asked about, could not be asked, or is dead. When the
+shortener answers with something that is not a destination (a page of its own,
+an unreadable address, a chain that is too long), the message is "not
+checked", because the maker of a link can cause those answers on purpose.
 """
 
 from __future__ import annotations
@@ -18,6 +26,7 @@ from ..llm_run import Processed
 from . import resolve
 
 NOT_ASKED = "not asked"
+NOTHING_TO_GO_ON = (NOT_ASKED, resolve.ERROR, resolve.DEAD)  # outcomes after which v3.2b's reading of a listed shortener is kept
 
 
 def short_links(processed: list[Processed]) -> list[str]:
@@ -36,16 +45,15 @@ def _destination(url, link, listed: frozenset, answers: dict[str, dict]) -> tupl
     """``(registered domain or None, the link is an address, outcome of the live check or None)`` for one link."""
 
     domain, _ = rules_mod.destination(url, link)
-    if domain is None and url.is_shortener and url.registered_domain in listed:
-        return url.registered_domain, False, None  # the organisation's own short-link domain
     if domain is None and url.is_shortener:
         answer = answers.get(resolve.normalise(url.raw))
-        if answer is None:
-            return None, False, NOT_ASKED
-        if answer["outcome"] == resolve.RESOLVED:
+        outcome = answer["outcome"] if answer is not None else NOT_ASKED
+        if outcome == resolve.RESOLVED:
             found = answer["destination_registered_domain"]
             return found, found is None, resolve.RESOLVED
-        return None, False, answer["outcome"]
+        if url.registered_domain in listed and outcome in NOTHING_TO_GO_ON:
+            return url.registered_domain, False, None  # a shortener on the organisation's own list, as in v3.2b
+        return None, False, outcome
     return domain, bool(domain is None and url.is_ip), None
 
 

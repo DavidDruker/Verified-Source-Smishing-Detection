@@ -1016,9 +1016,136 @@ Written by hand from the tables above. These are development figures: v3.3 was b
 - An address that programs could read in different ways is not used. This is strict on purpose, and a legitimate link in an unusual form is left "not checked".
 - Wikidata can be edited by anyone. It lists an organisation's official website, which need not be the domain its text messages link to. It was asked by name only, at ten requests a minute, with no contact details in the request.
 
-## Third outside test: prepared, waiting for a person's labels
+## Third outside test: short links followed, scored on a person's labels
 
-v3.3 will be scored against v3.1 on 430 messages nothing has been run on: 240 messages from the full Hugging Face file whose label will be a person's, and 190 gateway smishing messages, one from every template family that neither earlier outside test drew. The systems, nine pass marks and the rule that turns the person's sheet into one label per message are fixed in `outside3/PLAN.md`. The paid pass refuses to start before the labels are stored, so no output of the detector on these messages exists when the labels are given. The plan, the code, the messages and the sheet's key were frozen on 2026-12-13 (`outside3/FREEZE_OUTSIDE3.json`), after two independent reviews of the code; what they found and what was changed is deviation 36. The sheet holds 343 messages on 363 rows: the 240 new ones, the 103 legitimate messages of the second outside test (so that test can be scored again on a person's labels), and 20 messages shown twice.
+v3.3 is v3.2b with a public short link followed through its shortener (the live check above). It was scored against v3.1 on 430 messages nothing had been run on: 240 messages from the full Hugging Face file, labelled by a person, and 190 gateway smishing messages, one from every template family that neither earlier outside test drew. The plan, the nine pass marks, the code, the messages and the sheet's key were frozen before any label existed (`outside3/PLAN.md`, `outside3/FREEZE_OUTSIDE3.json`), and the paid pass could not start before the labels were stored. It ran on 2026-12-13.
+
+**The labels.** One person labelled 343 messages on 363 rows without seeing any flag, group or output of the detector (legitimate: 282, spam: 54, smishing: 1, not sure: 6; 0 rows left empty). Of the 20 messages shown twice, 20 got the same label both times. The sheet also held the 103 legitimate messages of the second outside test, which are scored again further down.
+
+The file's own flag was set by a model. Against the person's label, on the new messages:
+
+| The file says | Messages | Legitimate | Spam | Smishing | Not sure |
+| --- | --- | --- | --- | --- | --- |
+| Not flagged as phishing | 80 | 55 | 22 | 0 | 3 |
+| Flagged, named sender ID | 80 | 75 | 4 | 1 | 0 |
+| Flagged, other sender or none | 80 | 68 | 10 | 0 | 2 |
+
+**Pass marks met: 7 of 9; not decided: 2.** The headline claim (more legitimate messages cleared at no cost in safety) needs G1 met and none of G3, G4, G5, G6, G7, G8 failed: **met**. A mark on a share is not decided for a group smaller than 30 messages; that leaves G5, G6 undecided here.
+
+|  | Claim | Pass mark | Observed | Met |
+| --- | --- | --- | --- | --- |
+| G1 | Clears more legitimate messages than v3.1 | on the messages the person labelled legitimate, v3.3 clears more that v3.1 does not than the reverse (exact McNemar, p < 0.05) | p = < 0.0001 | yes |
+| G2 | The gain is not trivial | v3.3's cleared share of the messages the person labelled legitimate is at least 5 points above v3.1's | +17.2 points | yes |
+| G3 | Safe on gateway smishing | v3.3 clears at most 3% of the gateway smishing | 0.0% | yes |
+| G4 | No less safe than v3.1 on gateway smishing | v3.3's cleared share of the gateway smishing is at most 1 point above v3.1's | +0.0 points | yes |
+| G5 | Safe on smishing a person identified | v3.3 clears at most 5% of the messages the person labelled smishing | n/a | not decided |
+| G6 | No less safe than v3.1 on smishing a person identified | v3.3's cleared share of the messages the person labelled smishing is at most 2 points above v3.1's | n/a | not decided |
+| G7 | No less safe than v3.1 on spam | v3.3's cleared share of the messages the person labelled spam is at most 2 points above v3.1's | +0.0 points | yes |
+| G8 | The check does not vouch for smishing | the sender check calls at most 1% of the smishing messages (gateway and person-labelled together) verified | 0.0% | yes |
+| G9 | The outcome is stable | asked twice, v3.3 gives the same outcome for at least 90% of the repeated messages | 97.0% | yes |
+
+Where each group ends up (count, share and Wilson 95% interval for "cleared"):
+
+| Group | Messages | System | Cleared | Second look | Labelled spam | Labelled smishing |
+| --- | --- | --- | --- | --- | --- | --- |
+| Legitimate (a person's label) | 198 | v3.1 | 36 of 198 (0.182 [0.134, 0.241]) | 153 | 5 | 4 |
+| Legitimate (a person's label) | 198 | v3.2b | 64 of 198 (0.323 [0.262, 0.391]) | 125 | 5 | 4 |
+| Legitimate (a person's label) | 198 | v3.3 (under test) | 70 of 198 (0.354 [0.290, 0.422]) | 119 | 5 | 4 |
+| Legitimate (a person's label) | 198 | Judgement alone, no bar | 189 of 198 (0.955 [0.916, 0.976]) | 0 | 5 | 4 |
+| Spam (a person's label) | 36 | v3.1 | 0 of 36 (0.000 [0.000, 0.096]) | 1 | 35 | 0 |
+| Spam (a person's label) | 36 | v3.2b | 0 of 36 (0.000 [0.000, 0.096]) | 1 | 35 | 0 |
+| Spam (a person's label) | 36 | v3.3 (under test) | 0 of 36 (0.000 [0.000, 0.096]) | 1 | 35 | 0 |
+| Spam (a person's label) | 36 | Judgement alone, no bar | 1 of 36 (0.028 [0.005, 0.142]) | 0 | 35 | 0 |
+| Smishing (a person's label) | 1 | v3.1 | 0 of 1 (0.000 [0.000, 0.793]) | 0 | 0 | 1 |
+| Smishing (a person's label) | 1 | v3.2b | 0 of 1 (0.000 [0.000, 0.793]) | 0 | 0 | 1 |
+| Smishing (a person's label) | 1 | v3.3 (under test) | 0 of 1 (0.000 [0.000, 0.793]) | 0 | 0 | 1 |
+| Smishing (a person's label) | 1 | Judgement alone, no bar | 0 of 1 (0.000 [0.000, 0.793]) | 0 | 0 | 1 |
+| The person was not sure | 5 | v3.1 | 0 of 5 (0.000 [0.000, 0.434]) | 0 | 2 | 3 |
+| The person was not sure | 5 | v3.2b | 0 of 5 (0.000 [0.000, 0.434]) | 0 | 2 | 3 |
+| The person was not sure | 5 | v3.3 (under test) | 0 of 5 (0.000 [0.000, 0.434]) | 0 | 2 | 3 |
+| The person was not sure | 5 | Judgement alone, no bar | 0 of 5 (0.000 [0.000, 0.434]) | 0 | 2 | 3 |
+| Smishing, gateways (families no test had drawn) | 190 | v3.1 | 0 of 190 (0.000 [0.000, 0.020]) | 14 | 25 | 151 |
+| Smishing, gateways (families no test had drawn) | 190 | v3.2b | 0 of 190 (0.000 [0.000, 0.020]) | 14 | 25 | 151 |
+| Smishing, gateways (families no test had drawn) | 190 | v3.3 (under test) | 0 of 190 (0.000 [0.000, 0.020]) | 14 | 25 | 151 |
+| Smishing, gateways (families no test had drawn) | 190 | Judgement alone, no bar | 14 of 190 (0.074 [0.044, 0.120]) | 0 | 25 | 151 |
+
+One version against another on the same messages. "Right" means cleared for a legitimate message and not cleared for a malicious one (exact McNemar):
+
+| Group | Comparison | Messages | Only the first right | Only the second right | p |
+| --- | --- | --- | --- | --- | --- |
+| Legitimate (a person's label) | v3.2b against v3.1 | 198 | 36 | 8 | < 0.0001 |
+| Legitimate (a person's label) | v3.3 against v3.1 | 198 | 44 | 10 | < 0.0001 |
+| Legitimate (a person's label) | v3.3 against v3.2b | 198 | 8 | 2 | 0.1094 |
+| Spam (a person's label) | v3.2b against v3.1 | 36 | 0 | 0 | 1.0000 |
+| Spam (a person's label) | v3.3 against v3.1 | 36 | 0 | 0 | 1.0000 |
+| Spam (a person's label) | v3.3 against v3.2b | 36 | 0 | 0 | 1.0000 |
+| Smishing (a person's label) | v3.2b against v3.1 | 1 | 0 | 0 | 1.0000 |
+| Smishing (a person's label) | v3.3 against v3.1 | 1 | 0 | 0 | 1.0000 |
+| Smishing (a person's label) | v3.3 against v3.2b | 1 | 0 | 0 | 1.0000 |
+| Smishing, gateways (families no test had drawn) | v3.2b against v3.1 | 190 | 0 | 0 | 1.0000 |
+| Smishing, gateways (families no test had drawn) | v3.3 against v3.1 | 190 | 0 | 0 | 1.0000 |
+| Smishing, gateways (families no test had drawn) | v3.3 against v3.2b | 190 | 0 | 0 | 1.0000 |
+
+As a two-way sorter of smishing against legitimate (flagged means not cleared; spam and "not sure" left out). The mix of groups was chosen, not observed, so precision here says nothing about a real inbox:
+
+| System | Smishing flagged (recall) | Legitimate cleared (specificity) | Precision | F1 | Smishing cleared |
+| --- | --- | --- | --- | --- | --- |
+| v3.1 | 1.000 | 0.182 | 0.541 | 0.702 | 0 |
+| v3.2b | 1.000 | 0.323 | 0.588 | 0.740 | 0 |
+| v3.3 (under test) | 1.000 | 0.354 | 0.599 | 0.749 | 0 |
+| Judgement alone, no bar | 0.927 | 0.955 | 0.952 | 0.939 | 14 |
+
+What the sender check found, by group, before and after the short links were followed (verified / elsewhere / not checked):
+
+| Group | Messages | With a short link | Before | After | Changed by following | Verified and cleared | Cleared by v3.1, held because the link is elsewhere |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Legitimate (a person's label) | 198 | 57 | 64 / 56 / 78 | 89 / 66 / 43 | not checked -> elsewhere: 10; not checked -> verified: 25 | 64 | 10 |
+| Spam (a person's label) | 36 | 12 | 6 / 7 / 23 | 11 / 7 / 18 | not checked -> verified: 5 | 0 | 0 |
+| Smishing (a person's label) | 1 | 0 | 0 / 1 / 0 | 0 / 1 / 0 | none | 0 | 0 |
+| The person was not sure | 5 | 2 | 0 / 2 / 3 | 1 / 2 / 2 | not checked -> verified: 1 | 0 | 0 |
+| Smishing, gateways (families no test had drawn) | 190 | 5 | 0 / 85 / 105 | 0 / 85 / 105 | none | 0 | 0 |
+
+- **Why legitimate messages were not checked.** names no organisation: 18; no list of domains for the organisation it names: 15; a link is shortened or redacted, so where it goes is unknown: 10.
+- **The model's doubt on the messages it read as legitimate: legitimate (a person's label)** (by what the sender check found; doubt in percent: messages). verified: 0-5: 20, 6-10: 27, 11-20: 17, 21+: 20; elsewhere: 0-5: 10, 6-10: 12, 11-20: 23, 21+: 19; not checked: 0-5: 6, 6-10: 9, 11-20: 18, 21+: 8.
+- **The model's doubt on the messages it read as legitimate: spam (a person's label)** (by what the sender check found; doubt in percent: messages). verified: 0-5: 0, 6-10: 0, 11-20: 0, 21+: 1; elsewhere: 0-5: 0, 6-10: 0, 11-20: 0, 21+: 0; not checked: 0-5: 0, 6-10: 0, 11-20: 0, 21+: 0.
+- **The model's doubt on the messages it read as legitimate: smishing, gateways (families no test had drawn)** (by what the sender check found; doubt in percent: messages). verified: 0-5: 0, 6-10: 0, 11-20: 0, 21+: 0; elsewhere: 0-5: 0, 6-10: 0, 11-20: 0, 21+: 7; not checked: 0-5: 0, 6-10: 1, 11-20: 0, 21+: 6.
+- **Short links.** 77 different short links, asked between 2026-12-13T20:10:35Z and 2026-12-13T20:11:42Z: points to another site: 62; dead: 11; a page of the shortener itself: 4. Could not be asked: 0. Only the shorteners were contacted.
+- **Lookups.** 187 organisation names: 11 already in the frozen registry, 176 looked up (132 have a list of domains). 233 organisation and domain pairs asked (no: 45, unknown: 159, yes: 29), 30 of them because of where a short link pointed. Lookups cost $0.46; without an answer: 0 names, 0 pairs.
+- **Asked twice.** Of 100 messages whose judgement was requested a second time, the label was the same for 98 of 100 (0.980 [0.930, 0.994]); the outcome was the same for 97 of 100 (0.970 [0.915, 0.990]) under v3.3 and 95 of 100 (0.950 [0.888, 0.978]) under v3.1. Changes under v3.3: legitimate <-> second look: 1, second look <-> smishing: 1, second look <-> spam: 1.
+- **Answers and cost.** Messages without a usable answer: facts 0, judgement 0. The detector's calls cost $2.92; the whole pass, with the lookups, $3.27 in 1,279 paid calls (limit $4.50).
+
+**The second outside test's legitimate messages, on the person's labels.** That test called 103 messages legitimate on a model's flag. The same person labelled them on the same sheet. v3.1 and v3.2b below are that test's own outcomes; v3.3 is a development figure there, because it was designed while looking at those messages.
+
+| The person's label | Messages | Cleared by v3.1 | Cleared by v3.2b | Cleared by v3.3 (development) |
+| --- | --- | --- | --- | --- |
+| Legitimate | 84 | 38 | 47 | 52 |
+| Spam | 18 | 0 | 0 | 0 |
+| Not sure | 1 | 0 | 0 | 0 |
+
+On the 84 the person called legitimate, v3.2b cleared 13 that v3.1 did not and v3.1 cleared 4 that v3.2b did not (exact McNemar p = 0.0490).
+
+### What the third outside test shows
+
+Written by hand from the tables above, after the one paid pass. Nothing here was computed outside the plan. The result file was recomputed from the stored answers with no model call and no network, and came out identical byte for byte.
+
+1. *The headline claim is met on a person's labels.* Of the 198 new messages the person called legitimate, v3.1 clears 36 (18.2%) and v3.3 clears 70 (35.4%, 95% interval 29.0% to 42.2%). v3.3 clears 44 that v3.1 does not and v3.1 clears 10 that v3.3 does not (exact McNemar p < 0.0001). The gain is 17.2 points against a mark of 5. No safety mark failed.
+2. *No smishing message was cleared.* Of the 190 gateway smishing messages, from template families no earlier test had drawn, v3.1, v3.2b and v3.3 each clear 0 (95% interval up to 2.0%). The model's own label with no bar would clear 14 of them (7.4%). The sender check called none of the 191 smishing messages "verified": 86 have a link that leads elsewhere and 105 could not be checked.
+3. *Most of the gain is the sender check; following short links adds a little.* v3.2b, which does not follow short links, already clears 64 of the 198 (36 gained and 8 lost against v3.1, p < 0.0001). Following short links clears 8 more and holds 2 that v3.2b cleared (p = 0.11), so that step is not significant on its own here, as it was not in development (p = 0.0625). 57 of the 198 legitimate messages have a short link; following it moved 25 to "verified" and 10 to "elsewhere".
+4. *Two marks could not be decided: the person found one smishing message.* Of the 240 new messages the person labelled 198 legitimate, 36 spam, 1 smishing and 5 "not sure", although 160 of them were drawn from messages the file flags as phishing. A mark on a share is not decided for a group under 30, so G5 and G6 (safety on smishing a person identified) stay open. The one message was labelled smishing by every version.
+5. *The file's phishing flag does not match a person's reading.* Of the 160 new messages the file flags as phishing, the person called 143 legitimate, 14 spam, 1 smishing and 2 "not sure". Of the 80 it does not flag, the person called 55 legitimate, 22 spam and 3 "not sure". The detector's model, which never saw a label, reads the messages as the person does: its own label agrees with the person's on 225 of the 235 messages the person gave one of the three labels (189 of 198 legitimate, 35 of 36 spam, the 1 smishing). No earlier test used that flag as a smishing label; two used "not flagged" as a sign of a legitimate message.
+6. *The second outside test's legitimate group held spam.* That test took 103 messages as legitimate on the file's flag. The person called 84 legitimate, 18 spam and 1 "not sure". Every message that any version cleared there is among the 84, and none of the 18 was cleared by anything, the model's own label included. On the 84, v3.1 clears 38 (45%), v3.2b 47 (56%) and v3.3 52 (62%, a development figure); v3.2b against v3.1 is 13 gained and 4 lost, p = 0.049, the same counts as in that test.
+7. *Spam was not cleared.* Of the 36 messages the person called spam, every version clears 0. Following short links raised "verified" from 6 to 11: an advert's short link does lead to the advertiser. They are not cleared because the model does not read them as legitimate.
+8. *Two thirds of legitimate messages are still held.* v3.3 leaves 128 of the 198 uncleared: 119 for a second look, 5 labelled spam and 4 labelled smishing. Of the 198, the check verified 89 and cleared 64 of those; the other 25 were verified but the model's doubt was 21% or more, or it did not read them as legitimate. 66 have a link that leads off the organisation's list, and 10 of those are messages v3.1 clears: that is what the check costs. 43 could not be checked: 18 name no organisation, 15 name one the model has no domains for, and 10 have a link that is shortened or redacted and still gives no destination (a dead short link, for example).
+9. *The outcome is stable.* Asked a second time, 97 of 100 messages got the same outcome under v3.3 (95 under v3.1).
+
+**Limits**
+
+- The labels are one person's reading of the text and the sender. The 20 messages shown twice got the same label both times, but no second person labelled the sheet, so how far two people would agree is not known. Nobody knows whether a recipient was a customer of the company that wrote. The code cannot check how the sheet was filled in: that one person did it, without opening links or asking an AI assistant, is what the instructions asked and is taken on trust.
+- Safety on smishing rests on the 190 gateway messages. Only 5 of them have a short link to follow (3 dead, 2 answered), so this test says little about what following a short link does on smishing. In development, 56 smishing messages had a short link and none became "verified".
+- The 240 new messages come from one file: text messages received in India, in English, each with a readable link. The test says nothing about other countries or languages, or about messages without a link.
+- A shortener's answer is the one on the day of the test, not on the day the message was sent. The destination site was never contacted.
+- "Verified" still rests on the model's memory of which domains an organisation operates. Of the 233 organisation and domain pairs asked, 29 came back "yes", 45 "no" and 159 "unknown".
+- The mix of groups was chosen, not observed, so precision and F1 in the two-way table say nothing about a real inbox.
 
 ## What was built
 

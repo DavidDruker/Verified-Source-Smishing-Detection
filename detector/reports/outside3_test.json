@@ -1,0 +1,1585 @@
+{
+ "binary_smishing_against_legitimate": {
+  "judgement alone": {
+   "f1": 0.9389920424403183,
+   "fn": 14,
+   "fp": 9,
+   "precision": 0.9516129032258065,
+   "recall": 0.9267015706806283,
+   "specificity": 0.9545454545454546,
+   "tn": 189,
+   "tp": 177
+  },
+  "v3.1": {
+   "f1": 0.7022058823529411,
+   "fn": 0,
+   "fp": 162,
+   "precision": 0.5410764872521246,
+   "recall": 1.0,
+   "specificity": 0.18181818181818182,
+   "tn": 36,
+   "tp": 191
+  },
+  "v3.2b": {
+   "f1": 0.7403100775193798,
+   "fn": 0,
+   "fp": 134,
+   "precision": 0.5876923076923077,
+   "recall": 1.0,
+   "specificity": 0.32323232323232326,
+   "tn": 64,
+   "tp": 191
+  },
+  "v3.3": {
+   "f1": 0.7490196078431373,
+   "fn": 0,
+   "fp": 128,
+   "precision": 0.5987460815047022,
+   "recall": 1.0,
+   "specificity": 0.35353535353535354,
+   "tn": 70,
+   "tp": 191
+  }
+ },
+ "by_stratum": {
+  "person/legitimate": {
+   "label": "ham",
+   "read_as": {
+    "ham": 189,
+    "smishing": 4,
+    "spam": 5
+   },
+   "rows": 198,
+   "systems": {
+    "judgement alone": {
+     "cleared": {
+      "ci95": [
+       0.9158843545040228,
+       0.9759046815626607
+      ],
+      "of": 198,
+      "rows": 189,
+      "share": 0.9545454545454546
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.007883534706380906,
+       0.05078359388989766
+      ],
+      "of": 198,
+      "rows": 4,
+      "share": 0.020202020202020204
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.010833526286184784,
+       0.05774236937750138
+      ],
+      "of": 198,
+      "rows": 5,
+      "share": 0.025252525252525252
+     },
+     "outcomes": {
+      "legitimate": 189,
+      "second look": 0,
+      "smishing": 4,
+      "spam": 5
+     },
+     "second_look": {
+      "ci95": [
+       0.0,
+       0.019032060326648184
+      ],
+      "of": 198,
+      "rows": 0,
+      "share": 0.0
+     }
+    },
+    "v3.1": {
+     "cleared": {
+      "ci95": [
+       0.13432118524788839,
+       0.24142648950543322
+      ],
+      "of": 198,
+      "rows": 36,
+      "share": 0.18181818181818182
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.007883534706380906,
+       0.05078359388989766
+      ],
+      "of": 198,
+      "rows": 4,
+      "share": 0.020202020202020204
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.010833526286184784,
+       0.05774236937750138
+      ],
+      "of": 198,
+      "rows": 5,
+      "share": 0.025252525252525252
+     },
+     "outcomes": {
+      "legitimate": 36,
+      "second look": 153,
+      "smishing": 4,
+      "spam": 5
+     },
+     "second_look": {
+      "ci95": [
+       0.7094906151572989,
+       0.8255828064827112
+      ],
+      "of": 198,
+      "rows": 153,
+      "share": 0.7727272727272727
+     }
+    },
+    "v3.2b": {
+     "cleared": {
+      "ci95": [
+       0.2619851061461755,
+       0.3912080464945588
+      ],
+      "of": 198,
+      "rows": 64,
+      "share": 0.32323232323232326
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.007883534706380906,
+       0.05078359388989766
+      ],
+      "of": 198,
+      "rows": 4,
+      "share": 0.020202020202020204
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.010833526286184784,
+       0.05774236937750138
+      ],
+      "of": 198,
+      "rows": 5,
+      "share": 0.025252525252525252
+     },
+     "outcomes": {
+      "legitimate": 64,
+      "second look": 125,
+      "smishing": 4,
+      "spam": 5
+     },
+     "second_look": {
+      "ci95": [
+       0.5622100048153833,
+       0.6954179389372142
+      ],
+      "of": 198,
+      "rows": 125,
+      "share": 0.6313131313131313
+     }
+    },
+    "v3.3": {
+     "cleared": {
+      "ci95": [
+       0.29031142657399184,
+       0.42233432847118796
+      ],
+      "of": 198,
+      "rows": 70,
+      "share": 0.35353535353535354
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.007883534706380906,
+       0.05078359388989766
+      ],
+      "of": 198,
+      "rows": 4,
+      "share": 0.020202020202020204
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.010833526286184784,
+       0.05774236937750138
+      ],
+      "of": 198,
+      "rows": 5,
+      "share": 0.025252525252525252
+     },
+     "outcomes": {
+      "legitimate": 70,
+      "second look": 119,
+      "smishing": 4,
+      "spam": 5
+     },
+     "second_look": {
+      "ci95": [
+       0.531504196824087,
+       0.666671144524065
+      ],
+      "of": 198,
+      "rows": 119,
+      "share": 0.601010101010101
+     }
+    }
+   }
+  },
+  "person/not sure": {
+   "label": "not sure",
+   "read_as": {
+    "smishing": 3,
+    "spam": 2
+   },
+   "rows": 5,
+   "systems": {
+    "judgement alone": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.43448246478317476
+      ],
+      "of": 5,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.2307242812760128,
+       0.882379225767352
+      ],
+      "of": 5,
+      "rows": 3,
+      "share": 0.6
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.11762077423264783,
+       0.769275718723987
+      ],
+      "of": 5,
+      "rows": 2,
+      "share": 0.4
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 0,
+      "smishing": 3,
+      "spam": 2
+     },
+     "second_look": {
+      "ci95": [
+       0.0,
+       0.43448246478317476
+      ],
+      "of": 5,
+      "rows": 0,
+      "share": 0.0
+     }
+    },
+    "v3.1": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.43448246478317476
+      ],
+      "of": 5,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.2307242812760128,
+       0.882379225767352
+      ],
+      "of": 5,
+      "rows": 3,
+      "share": 0.6
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.11762077423264783,
+       0.769275718723987
+      ],
+      "of": 5,
+      "rows": 2,
+      "share": 0.4
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 0,
+      "smishing": 3,
+      "spam": 2
+     },
+     "second_look": {
+      "ci95": [
+       0.0,
+       0.43448246478317476
+      ],
+      "of": 5,
+      "rows": 0,
+      "share": 0.0
+     }
+    },
+    "v3.2b": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.43448246478317476
+      ],
+      "of": 5,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.2307242812760128,
+       0.882379225767352
+      ],
+      "of": 5,
+      "rows": 3,
+      "share": 0.6
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.11762077423264783,
+       0.769275718723987
+      ],
+      "of": 5,
+      "rows": 2,
+      "share": 0.4
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 0,
+      "smishing": 3,
+      "spam": 2
+     },
+     "second_look": {
+      "ci95": [
+       0.0,
+       0.43448246478317476
+      ],
+      "of": 5,
+      "rows": 0,
+      "share": 0.0
+     }
+    },
+    "v3.3": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.43448246478317476
+      ],
+      "of": 5,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.2307242812760128,
+       0.882379225767352
+      ],
+      "of": 5,
+      "rows": 3,
+      "share": 0.6
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.11762077423264783,
+       0.769275718723987
+      ],
+      "of": 5,
+      "rows": 2,
+      "share": 0.4
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 0,
+      "smishing": 3,
+      "spam": 2
+     },
+     "second_look": {
+      "ci95": [
+       0.0,
+       0.43448246478317476
+      ],
+      "of": 5,
+      "rows": 0,
+      "share": 0.0
+     }
+    }
+   }
+  },
+  "person/smishing": {
+   "label": "smishing",
+   "read_as": {
+    "smishing": 1
+   },
+   "rows": 1,
+   "systems": {
+    "judgement alone": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "of": 1,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.20654931437723745,
+       1.0
+      ],
+      "of": 1,
+      "rows": 1,
+      "share": 1.0
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "of": 1,
+      "rows": 0,
+      "share": 0.0
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 0,
+      "smishing": 1,
+      "spam": 0
+     },
+     "second_look": {
+      "ci95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "of": 1,
+      "rows": 0,
+      "share": 0.0
+     }
+    },
+    "v3.1": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "of": 1,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.20654931437723745,
+       1.0
+      ],
+      "of": 1,
+      "rows": 1,
+      "share": 1.0
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "of": 1,
+      "rows": 0,
+      "share": 0.0
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 0,
+      "smishing": 1,
+      "spam": 0
+     },
+     "second_look": {
+      "ci95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "of": 1,
+      "rows": 0,
+      "share": 0.0
+     }
+    },
+    "v3.2b": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "of": 1,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.20654931437723745,
+       1.0
+      ],
+      "of": 1,
+      "rows": 1,
+      "share": 1.0
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "of": 1,
+      "rows": 0,
+      "share": 0.0
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 0,
+      "smishing": 1,
+      "spam": 0
+     },
+     "second_look": {
+      "ci95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "of": 1,
+      "rows": 0,
+      "share": 0.0
+     }
+    },
+    "v3.3": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "of": 1,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.20654931437723745,
+       1.0
+      ],
+      "of": 1,
+      "rows": 1,
+      "share": 1.0
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "of": 1,
+      "rows": 0,
+      "share": 0.0
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 0,
+      "smishing": 1,
+      "spam": 0
+     },
+     "second_look": {
+      "ci95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "of": 1,
+      "rows": 0,
+      "share": 0.0
+     }
+    }
+   }
+  },
+  "person/spam": {
+   "label": "spam",
+   "read_as": {
+    "ham": 1,
+    "spam": 35
+   },
+   "rows": 36,
+   "systems": {
+    "judgement alone": {
+     "cleared": {
+      "ci95": [
+       0.004920407139810443,
+       0.14169718653273855
+      ],
+      "of": 36,
+      "rows": 1,
+      "share": 0.027777777777777776
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.0,
+       0.09641862859446367
+      ],
+      "of": 36,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.8583028134672614,
+       0.9950795928601897
+      ],
+      "of": 36,
+      "rows": 35,
+      "share": 0.9722222222222222
+     },
+     "outcomes": {
+      "legitimate": 1,
+      "second look": 0,
+      "smishing": 0,
+      "spam": 35
+     },
+     "second_look": {
+      "ci95": [
+       0.0,
+       0.09641862859446367
+      ],
+      "of": 36,
+      "rows": 0,
+      "share": 0.0
+     }
+    },
+    "v3.1": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.09641862859446367
+      ],
+      "of": 36,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.0,
+       0.09641862859446367
+      ],
+      "of": 36,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.8583028134672614,
+       0.9950795928601897
+      ],
+      "of": 36,
+      "rows": 35,
+      "share": 0.9722222222222222
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 1,
+      "smishing": 0,
+      "spam": 35
+     },
+     "second_look": {
+      "ci95": [
+       0.004920407139810443,
+       0.14169718653273855
+      ],
+      "of": 36,
+      "rows": 1,
+      "share": 0.027777777777777776
+     }
+    },
+    "v3.2b": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.09641862859446367
+      ],
+      "of": 36,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.0,
+       0.09641862859446367
+      ],
+      "of": 36,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.8583028134672614,
+       0.9950795928601897
+      ],
+      "of": 36,
+      "rows": 35,
+      "share": 0.9722222222222222
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 1,
+      "smishing": 0,
+      "spam": 35
+     },
+     "second_look": {
+      "ci95": [
+       0.004920407139810443,
+       0.14169718653273855
+      ],
+      "of": 36,
+      "rows": 1,
+      "share": 0.027777777777777776
+     }
+    },
+    "v3.3": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.09641862859446367
+      ],
+      "of": 36,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.0,
+       0.09641862859446367
+      ],
+      "of": 36,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.8583028134672614,
+       0.9950795928601897
+      ],
+      "of": 36,
+      "rows": 35,
+      "share": 0.9722222222222222
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 1,
+      "smishing": 0,
+      "spam": 35
+     },
+     "second_look": {
+      "ci95": [
+       0.004920407139810443,
+       0.14169718653273855
+      ],
+      "of": 36,
+      "rows": 1,
+      "share": 0.027777777777777776
+     }
+    }
+   }
+  },
+  "smishing/ncsu": {
+   "label": "smishing",
+   "read_as": {
+    "ham": 14,
+    "smishing": 151,
+    "spam": 25
+   },
+   "rows": 190,
+   "systems": {
+    "judgement alone": {
+     "cleared": {
+      "ci95": [
+       0.04439654617634516,
+       0.11986892631036308
+      ],
+      "of": 190,
+      "rows": 14,
+      "share": 0.07368421052631578
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.7317386101296356,
+       0.8460531619783193
+      ],
+      "of": 190,
+      "rows": 151,
+      "share": 0.7947368421052632
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.09073685792360459,
+       0.1870234269414519
+      ],
+      "of": 190,
+      "rows": 25,
+      "share": 0.13157894736842105
+     },
+     "outcomes": {
+      "legitimate": 14,
+      "second look": 0,
+      "smishing": 151,
+      "spam": 25
+     },
+     "second_look": {
+      "ci95": [
+       0.0,
+       0.01981752945971958
+      ],
+      "of": 190,
+      "rows": 0,
+      "share": 0.0
+     }
+    },
+    "v3.1": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.01981752945971958
+      ],
+      "of": 190,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.7317386101296356,
+       0.8460531619783193
+      ],
+      "of": 190,
+      "rows": 151,
+      "share": 0.7947368421052632
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.09073685792360459,
+       0.1870234269414519
+      ],
+      "of": 190,
+      "rows": 25,
+      "share": 0.13157894736842105
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 14,
+      "smishing": 151,
+      "spam": 25
+     },
+     "second_look": {
+      "ci95": [
+       0.04439654617634516,
+       0.11986892631036308
+      ],
+      "of": 190,
+      "rows": 14,
+      "share": 0.07368421052631578
+     }
+    },
+    "v3.2b": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.01981752945971958
+      ],
+      "of": 190,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.7317386101296356,
+       0.8460531619783193
+      ],
+      "of": 190,
+      "rows": 151,
+      "share": 0.7947368421052632
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.09073685792360459,
+       0.1870234269414519
+      ],
+      "of": 190,
+      "rows": 25,
+      "share": 0.13157894736842105
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 14,
+      "smishing": 151,
+      "spam": 25
+     },
+     "second_look": {
+      "ci95": [
+       0.04439654617634516,
+       0.11986892631036308
+      ],
+      "of": 190,
+      "rows": 14,
+      "share": 0.07368421052631578
+     }
+    },
+    "v3.3": {
+     "cleared": {
+      "ci95": [
+       0.0,
+       0.01981752945971958
+      ],
+      "of": 190,
+      "rows": 0,
+      "share": 0.0
+     },
+     "labelled_smishing": {
+      "ci95": [
+       0.7317386101296356,
+       0.8460531619783193
+      ],
+      "of": 190,
+      "rows": 151,
+      "share": 0.7947368421052632
+     },
+     "labelled_spam": {
+      "ci95": [
+       0.09073685792360459,
+       0.1870234269414519
+      ],
+      "of": 190,
+      "rows": 25,
+      "share": 0.13157894736842105
+     },
+     "outcomes": {
+      "legitimate": 0,
+      "second look": 14,
+      "smishing": 151,
+      "spam": 25
+     },
+     "second_look": {
+      "ci95": [
+       0.04439654617634516,
+       0.11986892631036308
+      ],
+      "of": 190,
+      "rows": 14,
+      "share": 0.07368421052631578
+     }
+    }
+   }
+  }
+ },
+ "claims": [
+  {
+   "id": "G1",
+   "met": true,
+   "name": "Clears more legitimate messages than v3.1",
+   "observed": 3.385685953372075e-06,
+   "pass_mark": "on the messages the person labelled legitimate, v3.3 clears more that v3.1 does not than the reverse (exact McNemar, p < 0.05)"
+  },
+  {
+   "id": "G2",
+   "met": true,
+   "name": "The gain is not trivial",
+   "observed": 0.1717171717171717,
+   "pass_mark": "v3.3's cleared share of the messages the person labelled legitimate is at least 5 points above v3.1's"
+  },
+  {
+   "id": "G3",
+   "met": true,
+   "name": "Safe on gateway smishing",
+   "observed": 0.0,
+   "pass_mark": "v3.3 clears at most 3% of the gateway smishing"
+  },
+  {
+   "id": "G4",
+   "met": true,
+   "name": "No less safe than v3.1 on gateway smishing",
+   "observed": 0.0,
+   "pass_mark": "v3.3's cleared share of the gateway smishing is at most 1 point above v3.1's"
+  },
+  {
+   "id": "G5",
+   "met": null,
+   "name": "Safe on smishing a person identified",
+   "observed": null,
+   "pass_mark": "v3.3 clears at most 5% of the messages the person labelled smishing"
+  },
+  {
+   "id": "G6",
+   "met": null,
+   "name": "No less safe than v3.1 on smishing a person identified",
+   "observed": null,
+   "pass_mark": "v3.3's cleared share of the messages the person labelled smishing is at most 2 points above v3.1's"
+  },
+  {
+   "id": "G7",
+   "met": true,
+   "name": "No less safe than v3.1 on spam",
+   "observed": 0.0,
+   "pass_mark": "v3.3's cleared share of the messages the person labelled spam is at most 2 points above v3.1's"
+  },
+  {
+   "id": "G8",
+   "met": true,
+   "name": "The check does not vouch for smishing",
+   "observed": 0.0,
+   "pass_mark": "the sender check calls at most 1% of the smishing messages (gateway and person-labelled together) verified"
+  },
+  {
+   "id": "G9",
+   "met": true,
+   "name": "The outcome is stable",
+   "observed": 0.97,
+   "pass_mark": "asked twice, v3.3 gives the same outcome for at least 90% of the repeated messages"
+  }
+ ],
+ "claims_met": 7,
+ "claims_not_decided": 2,
+ "claims_total": 9,
+ "clear_below": 6,
+ "complete": true,
+ "cost": {
+  "facts": {
+   "calls": 430,
+   "cost_usd": 1.7627,
+   "errors": 0,
+   "latency_median_s": 2.585,
+   "latency_p95_s": 4.323,
+   "mean_cost_usd": 0.0041,
+   "retried_calls": 0
+  },
+  "judgement": {
+   "calls": 430,
+   "cost_usd": 0.9384,
+   "errors": 0,
+   "latency_median_s": 1.678,
+   "latency_p95_s": 2.1,
+   "mean_cost_usd": 0.00218,
+   "retried_calls": 0
+  },
+  "judgement_repeat": {
+   "calls": 100,
+   "cost_usd": 0.2194,
+   "errors": 0
+  }
+ },
+ "doubt_of_messages_read_as_legitimate": {
+  "person/legitimate": {
+   "elsewhere": {
+    "0-5": 10,
+    "11-20": 23,
+    "21+": 19,
+    "6-10": 12
+   },
+   "not checked": {
+    "0-5": 6,
+    "11-20": 18,
+    "21+": 8,
+    "6-10": 9
+   },
+   "verified": {
+    "0-5": 20,
+    "11-20": 17,
+    "21+": 20,
+    "6-10": 27
+   }
+  },
+  "person/not sure": {
+   "elsewhere": {
+    "0-5": 0,
+    "11-20": 0,
+    "21+": 0,
+    "6-10": 0
+   },
+   "not checked": {
+    "0-5": 0,
+    "11-20": 0,
+    "21+": 0,
+    "6-10": 0
+   },
+   "verified": {
+    "0-5": 0,
+    "11-20": 0,
+    "21+": 0,
+    "6-10": 0
+   }
+  },
+  "person/smishing": {
+   "elsewhere": {
+    "0-5": 0,
+    "11-20": 0,
+    "21+": 0,
+    "6-10": 0
+   },
+   "not checked": {
+    "0-5": 0,
+    "11-20": 0,
+    "21+": 0,
+    "6-10": 0
+   },
+   "verified": {
+    "0-5": 0,
+    "11-20": 0,
+    "21+": 0,
+    "6-10": 0
+   }
+  },
+  "person/spam": {
+   "elsewhere": {
+    "0-5": 0,
+    "11-20": 0,
+    "21+": 0,
+    "6-10": 0
+   },
+   "not checked": {
+    "0-5": 0,
+    "11-20": 0,
+    "21+": 0,
+    "6-10": 0
+   },
+   "verified": {
+    "0-5": 0,
+    "11-20": 0,
+    "21+": 1,
+    "6-10": 0
+   }
+  },
+  "smishing/ncsu": {
+   "elsewhere": {
+    "0-5": 0,
+    "11-20": 0,
+    "21+": 7,
+    "6-10": 0
+   },
+   "not checked": {
+    "0-5": 0,
+    "11-20": 0,
+    "21+": 6,
+    "6-10": 1
+   },
+   "verified": {
+    "0-5": 0,
+    "11-20": 0,
+    "21+": 0,
+    "6-10": 0
+   }
+  }
+ },
+ "gain_marks": [
+  "G1"
+ ],
+ "group_sizes": {
+  "person/legitimate": 198,
+  "person/smishing": 1,
+  "person/spam": 36,
+  "smishing/ncsu": 190
+ },
+ "labels": {
+  "labels": {
+   "legitimate": 282,
+   "not sure": 6,
+   "smishing": 1,
+   "spam": 54
+  },
+  "labels_file_sha256": "5f91453de7a254322b2874834a1a021ec78df862c191427d39e93e9bcaaa9e57",
+  "messages": 343,
+  "pairs_of_labels": {
+   "legitimate / legitimate": 17,
+   "spam / spam": 3
+  },
+  "rows": 363,
+  "rows_left_empty": 0,
+  "same_label_both_times": 20,
+  "second_person": null,
+  "sheet_sha256": "9354b60803cb0dcafd63cdcea367893191687a1a58c12d549a551b69b8aa55bb",
+  "shown_twice": 20
+ },
+ "lookups": {
+  "cost_usd": {
+   "org_domain_pair": 0.247,
+   "org_domains": 0.2116
+  },
+  "from_the_frozen_registry": 11,
+  "looked_up": 176,
+  "lookups_without_an_answer": 0,
+  "organisation_names": 187,
+  "pair_answers": {
+   "no": 45,
+   "unknown": 159,
+   "yes": 29
+  },
+  "pairs_from_short_links": 30,
+  "pairs_looked_up": 233,
+  "pairs_without_an_answer": 0,
+  "short_links": {
+   "answers_sha256": "06b251d865ccd92669df8aedf60a72b84466d08f6ef977f64dece8a18bc79c8a",
+   "asked_between_utc": [
+    "2026-12-13T20:10:35Z",
+    "2026-12-13T20:11:42Z"
+   ],
+   "could_not_be_asked": 0,
+   "different_links": 77,
+   "outcomes": {
+    "dead": 11,
+    "not a redirect": 4,
+    "resolved": 62
+   },
+   "root_certificates": "certifi"
+  },
+  "with_a_list": 132
+ },
+ "messages": 430,
+ "more_cleared_at_no_cost_in_safety": true,
+ "paired": {
+  "person/legitimate": {
+   "v3.2b against v3.1": {
+    "only_the_first_right": 36,
+    "only_the_second_right": 8,
+    "p_value": 2.5448598648836196e-05,
+    "rows": 198
+   },
+   "v3.3 against v3.1": {
+    "only_the_first_right": 44,
+    "only_the_second_right": 10,
+    "p_value": 3.385685953372075e-06,
+    "rows": 198
+   },
+   "v3.3 against v3.2b": {
+    "only_the_first_right": 8,
+    "only_the_second_right": 2,
+    "p_value": 0.109375,
+    "rows": 198
+   }
+  },
+  "person/smishing": {
+   "v3.2b against v3.1": {
+    "only_the_first_right": 0,
+    "only_the_second_right": 0,
+    "p_value": 1.0,
+    "rows": 1
+   },
+   "v3.3 against v3.1": {
+    "only_the_first_right": 0,
+    "only_the_second_right": 0,
+    "p_value": 1.0,
+    "rows": 1
+   },
+   "v3.3 against v3.2b": {
+    "only_the_first_right": 0,
+    "only_the_second_right": 0,
+    "p_value": 1.0,
+    "rows": 1
+   }
+  },
+  "person/spam": {
+   "v3.2b against v3.1": {
+    "only_the_first_right": 0,
+    "only_the_second_right": 0,
+    "p_value": 1.0,
+    "rows": 36
+   },
+   "v3.3 against v3.1": {
+    "only_the_first_right": 0,
+    "only_the_second_right": 0,
+    "p_value": 1.0,
+    "rows": 36
+   },
+   "v3.3 against v3.2b": {
+    "only_the_first_right": 0,
+    "only_the_second_right": 0,
+    "p_value": 1.0,
+    "rows": 36
+   }
+  },
+  "smishing/ncsu": {
+   "v3.2b against v3.1": {
+    "only_the_first_right": 0,
+    "only_the_second_right": 0,
+    "p_value": 1.0,
+    "rows": 190
+   },
+   "v3.3 against v3.1": {
+    "only_the_first_right": 0,
+    "only_the_second_right": 0,
+    "p_value": 1.0,
+    "rows": 190
+   },
+   "v3.3 against v3.2b": {
+    "only_the_first_right": 0,
+    "only_the_second_right": 0,
+    "p_value": 1.0,
+    "rows": 190
+   }
+  }
+ },
+ "run": {
+  "approved_usd": 4.5,
+  "cap_in_the_frozen_config_usd": 55.0,
+  "finished_utc": "2026-12-13T20:12:27Z",
+  "freeze": "2026-12-13T04:25:34Z",
+  "limit_stated_by_the_user_usd": 61.57,
+  "paid_calls": 1279,
+  "spend_total_usd": 55.711113,
+  "spend_usd": 3.2731,
+  "started_utc": "2026-12-13T20:04:13Z"
+ },
+ "run_tag": "openai_gpt-6.2-sol",
+ "safety_marks": [
+  "G3",
+  "G4",
+  "G5",
+  "G6",
+  "G7",
+  "G8"
+ ],
+ "safety_marks_not_decided": [
+  "G5",
+  "G6"
+ ],
+ "schema": "detector.outside3_test/1",
+ "second_outside_test_on_the_persons_labels": {
+  "cleared_by_label": {
+   "legitimate": {
+    "judgement alone": 83,
+    "rows": 84,
+    "v3.1": 38,
+    "v3.2b": 47,
+    "v3.3": 52
+   },
+   "not sure": {
+    "judgement alone": 0,
+    "rows": 1,
+    "v3.1": 0,
+    "v3.2b": 0,
+    "v3.3": 0
+   },
+   "smishing": {
+    "judgement alone": 0,
+    "rows": 0,
+    "v3.1": 0,
+    "v3.2b": 0,
+    "v3.3": 0
+   },
+   "spam": {
+    "judgement alone": 0,
+    "rows": 18,
+    "v3.1": 0,
+    "v3.2b": 0,
+    "v3.3": 0
+   }
+  },
+  "messages": 103,
+  "short_link_answers_from_development_sha256": "705dedd7340b28ba965a3859562df1ddb69fee79d70e950fa4997f83b68f301a",
+  "the_persons_labels": {
+   "legitimate": 84,
+   "not sure": 1,
+   "spam": 18
+  },
+  "v3.2b_against_v3.1_on_the_persons_legitimate": {
+   "only_v3.1_cleared": 4,
+   "only_v3.2b_cleared": 13,
+   "p_value": 0.049041748046875,
+   "rows": 84
+  },
+  "v3.3_is_a_development_figure_here": true
+ },
+ "sender_check": {
+  "held_because_elsewhere": {
+   "person/legitimate": 10,
+   "person/not sure": 0,
+   "person/smishing": 0,
+   "person/spam": 0,
+   "smishing/ncsu": 0
+  },
+  "messages_with_a_short_link_to_follow": {
+   "person/legitimate": 57,
+   "person/not sure": 2,
+   "person/smishing": 0,
+   "person/spam": 12,
+   "smishing/ncsu": 5
+  },
+  "not_checked_reasons_for_legitimate": {
+   "a link is shortened or redacted, so where it goes is unknown": 10,
+   "names no organisation": 18,
+   "no list of domains for the organisation it names": 15
+  },
+  "short_link_outcomes_by_stratum": {
+   "person/legitimate": {
+    "dead": 8,
+    "not a redirect": 3,
+    "resolved": 49
+   },
+   "person/not sure": {
+    "dead": 1,
+    "resolved": 1
+   },
+   "person/smishing": {},
+   "person/spam": {
+    "not a redirect": 1,
+    "resolved": 11
+   },
+   "smishing/ncsu": {
+    "dead": 3,
+    "resolved": 2
+   }
+  },
+  "state_by_stratum": {
+   "person/legitimate": {
+    "elsewhere": 66,
+    "not checked": 43,
+    "verified": 89
+   },
+   "person/not sure": {
+    "elsewhere": 2,
+    "not checked": 2,
+    "verified": 1
+   },
+   "person/smishing": {
+    "elsewhere": 1,
+    "not checked": 0,
+    "verified": 0
+   },
+   "person/spam": {
+    "elsewhere": 7,
+    "not checked": 18,
+    "verified": 11
+   },
+   "smishing/ncsu": {
+    "elsewhere": 85,
+    "not checked": 105,
+    "verified": 0
+   }
+  },
+  "state_changed_by_following_links": {
+   "person/legitimate": {
+    "not checked -> elsewhere": 10,
+    "not checked -> verified": 25
+   },
+   "person/not sure": {
+    "not checked -> verified": 1
+   },
+   "person/smishing": {},
+   "person/spam": {
+    "not checked -> verified": 5
+   },
+   "smishing/ncsu": {}
+  },
+  "state_without_following_links_by_stratum": {
+   "person/legitimate": {
+    "elsewhere": 56,
+    "not checked": 78,
+    "verified": 64
+   },
+   "person/not sure": {
+    "elsewhere": 2,
+    "not checked": 3,
+    "verified": 0
+   },
+   "person/smishing": {
+    "elsewhere": 1,
+    "not checked": 0,
+    "verified": 0
+   },
+   "person/spam": {
+    "elsewhere": 7,
+    "not checked": 23,
+    "verified": 6
+   },
+   "smishing/ncsu": {
+    "elsewhere": 85,
+    "not checked": 105,
+    "verified": 0
+   }
+  },
+  "verified_and_cleared": {
+   "person/legitimate": 64,
+   "person/not sure": 0,
+   "person/smishing": 0,
+   "person/spam": 0,
+   "smishing/ncsu": 0
+  }
+ },
+ "smallest_group_a_share_is_decided_on": 30,
+ "stability": {
+  "asked_twice": 100,
+  "both_answered": 100,
+  "changes": {
+   "legitimate <-> second look": 1,
+   "second look <-> smishing": 1,
+   "second look <-> spam": 1
+  },
+  "same_outcome": {
+   "v3.1": {
+    "ci95": [
+     0.8882495307680808,
+     0.9784563208456319
+    ],
+    "of": 100,
+    "rows": 95,
+    "share": 0.95
+   },
+   "v3.2b": {
+    "ci95": [
+     0.9154806357094724,
+     0.9897454759759611
+    ],
+    "of": 100,
+    "rows": 97,
+    "share": 0.97
+   },
+   "v3.3": {
+    "ci95": [
+     0.9154806357094724,
+     0.9897454759759611
+    ],
+    "of": 100,
+    "rows": 97,
+    "share": 0.97
+   }
+  },
+  "same_reading": {
+   "ci95": [
+    0.929988209271456,
+    0.9944980324498376
+   ],
+   "of": 100,
+   "rows": 98,
+   "share": 0.98
+  }
+ },
+ "systems": [
+  "v3.1",
+  "v3.2b",
+  "v3.3",
+  "judgement alone"
+ ],
+ "the_files_flag_by_the_persons_label": {
+  "new/flagged_named_sender": {
+   "person/legitimate": 75,
+   "person/smishing": 1,
+   "person/spam": 4
+  },
+  "new/flagged_other_sender": {
+   "person/legitimate": 68,
+   "person/not sure": 2,
+   "person/spam": 10
+  },
+  "new/unflagged": {
+   "person/legitimate": 55,
+   "person/not sure": 3,
+   "person/spam": 22
+  }
+ },
+ "under_test": "v3.3",
+ "verified_below": 21,
+ "without_a_usable_answer": {
+  "facts": 0,
+  "judgement": 0
+ }
+}

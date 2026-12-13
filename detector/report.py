@@ -40,6 +40,7 @@ OUTSIDE3_MANIFEST = MANIFESTS / "outside3_manifest.json"
 OUTSIDE3_LABELLING = MANIFESTS / "outside3_labelling_manifest.json"
 OUTSIDE3_RESULTS = PACKAGE_ROOT / "reports" / "outside3_test.json"
 OUTSIDE3_FREEZE = PACKAGE_ROOT / "outside3" / "FREEZE_OUTSIDE3.json"
+OUTSIDE3_FINDINGS = PACKAGE_ROOT / "reports" / "outside3_findings.md"
 
 
 def _load(path):
@@ -987,6 +988,158 @@ def _outside3_prepared(manifest: dict, labelling: dict | None) -> list[str]:
     return lines + [""]
 
 
+OUTSIDE3_GROUPS = (("person/legitimate", "Legitimate (a person's label)"), ("person/spam", "Spam (a person's label)"),
+                   ("person/smishing", "Smishing (a person's label)"), ("person/not sure", "The person was not sure"),
+                   ("smishing/ncsu", "Smishing, gateways (families no test had drawn)"))
+OUTSIDE3_SYSTEMS = (("v3.1", "v3.1"), ("v3.2b", "v3.2b"), ("v3.3", "v3.3 (under test)"), ("judgement alone", "Judgement alone, no bar"))
+OUTSIDE3_FLAGS = (("new/unflagged", "Not flagged as phishing"), ("new/flagged_named_sender", "Flagged, named sender ID"),
+                  ("new/flagged_other_sender", "Flagged, other sender or none"))
+OUTSIDE3_SHARES = {"G2": "points", "G3": "share", "G4": "points", "G5": "share", "G6": "points", "G7": "points", "G8": "share",
+                   "G9": "share"}
+PERSON_LABELS = ("legitimate", "spam", "smishing", "not sure")
+
+
+def _observed(claim: dict) -> str:
+    value = claim["observed"]
+    if value is None:
+        return "n/a"
+    kind = OUTSIDE3_SHARES.get(claim["id"])
+    if kind == "points":
+        return f"{100 * value:+.1f} points"
+    return f"{100 * value:.1f}%" if kind == "share" else f"p = {_p(value)}"
+
+
+def _outside3_section(out: dict, manifest: dict | None, labelling: dict | None) -> list[str]:
+    """v3.3 on messages nothing had been run on, with a person's labels: plan and code frozen first, one paid pass."""
+
+    run, labels, sizes = out.get("run") or {}, out["labels"], out["group_sizes"]
+    under_test, minimum = out["under_test"], out["smallest_group_a_share_is_decided_on"]
+    new = sum(block["sampled"] for group, block in manifest["strata"].items() if group.startswith("new/")) if manifest else None
+    lines = ["## Third outside test: short links followed, scored on a person's labels", "",
+             f"{under_test} is v3.2b with a public short link followed through its shortener (the live check above). It was scored "
+             f"against v3.1 on {out['messages']} messages nothing had been run on"
+             + (f": {new} messages from the full Hugging Face file, labelled by a person, and "
+                f"{manifest['strata']['smishing/ncsu']['sampled']} gateway smishing messages, one from every template family that "
+                "neither earlier outside test drew" if manifest else "")
+             + ". The plan, the nine pass marks, the code, the messages and the sheet's key were frozen before any label existed "
+             "(`outside3/PLAN.md`, `outside3/FREEZE_OUTSIDE3.json`), and the paid pass could not start before the labels were stored."
+             + (f" It ran on {run['started_utc'][:10]}." if run.get("started_utc") else ""), ""]
+    counted = ", ".join(f"{name}: {labels['labels'].get(name, 0)}" for name in PERSON_LABELS)
+    lines += [f"**The labels.** One person labelled {labels['messages']} messages on {labels['rows']} rows without seeing any flag, "
+              f"group or output of the detector ({counted}; {labels['rows_left_empty']} rows left empty). Of the "
+              f"{labels['shown_twice']} messages shown twice, {labels['same_label_both_times']} got the same label both times."
+              + (f" The sheet also held the {labelling['review']['review/second_test_legit']} legitimate messages of the second "
+                 "outside test, which are scored again further down." if labelling else ""), ""]
+    flags = out.get("the_files_flag_by_the_persons_label") or {}
+    if flags:
+        lines += ["The file's own flag was set by a model. Against the person's label, on the new messages:", ""]
+        lines += _table(["The file says", "Messages", *(name.capitalize() for name in PERSON_LABELS)],
+                        [[title, sum(flags[key].values()), *(flags[key].get(f"person/{name}", 0) for name in PERSON_LABELS)]
+                         for key, title in OUTSIDE3_FLAGS if key in flags])
+    if not out.get("complete", True):
+        missing, looked = out["without_a_usable_answer"], out.get("lookups") or {}
+        lines += [f"**The run is incomplete.** Without a usable answer: facts {missing['facts']}, judgement {missing['judgement']}, "
+                  f"organisation lookups {looked.get('lookups_without_an_answer', 0)}, pair lookups "
+                  f"{looked.get('pairs_without_an_answer', 0)}; short links that could not be asked: "
+                  f"{(looked.get('short_links') or {}).get('could_not_be_asked', 0)}.", ""]
+    headline = out.get("more_cleared_at_no_cost_in_safety")
+    undecided = out.get("safety_marks_not_decided") or []
+    lines += [f"**Pass marks met: {out['claims_met']} of {out['claims_total']}; not decided: {out['claims_not_decided']}.** The headline "
+              f"claim (more legitimate messages cleared at no cost in safety) needs {', '.join(out['gain_marks'])} met and none of "
+              f"{', '.join(out['safety_marks'])} failed: "
+              + ("not decidable" if headline is None else ("**met**" if headline else "**not met**")) + "."
+              + (f" A mark on a share is not decided for a group smaller than {minimum} messages; that leaves "
+                 f"{', '.join(undecided)} undecided here." if undecided else ""), ""]
+    lines += _table(["", "Claim", "Pass mark", "Observed", "Met"],
+                    [[c["id"], c["name"], c["pass_mark"], _observed(c),
+                      "not decided" if c["met"] is None else ("yes" if c["met"] else "**no**")] for c in out["claims"]])
+    lines += ["Where each group ends up (count, share and Wilson 95% interval for \"cleared\"):", ""]
+    rows = []
+    for key, title in OUTSIDE3_GROUPS:
+        block = out["by_stratum"].get(key)
+        for system, name in OUTSIDE3_SYSTEMS if block else ():
+            m = block["systems"][system]
+            rows.append([title, block["rows"], name, _count_ci(m["cleared"]), m["second_look"]["rows"], m["labelled_spam"]["rows"],
+                         m["labelled_smishing"]["rows"]])
+    lines += _table(["Group", "Messages", "System", "Cleared", "Second look", "Labelled spam", "Labelled smishing"], rows)
+    lines += ["One version against another on the same messages. \"Right\" means cleared for a legitimate message and not cleared "
+              "for a malicious one (exact McNemar):", ""]
+    lines += _table(["Group", "Comparison", "Messages", "Only the first right", "Only the second right", "p"],
+                    [[title, pair, row["rows"], row["only_the_first_right"], row["only_the_second_right"], _p(row["p_value"])]
+                     for key, title in OUTSIDE3_GROUPS for pair, row in (out["paired"].get(key) or {}).items()])
+    lines += ["As a two-way sorter of smishing against legitimate (flagged means not cleared; spam and \"not sure\" left out). The "
+              "mix of groups was chosen, not observed, so precision here says nothing about a real inbox:", ""]
+    lines += _table(["System", "Smishing flagged (recall)", "Legitimate cleared (specificity)", "Precision", "F1", "Smishing cleared"],
+                    [[name, _f(b["recall"]), _f(b["specificity"]), _f(b["precision"]), _f(b["f1"]), b["fn"]]
+                     for system, name in OUTSIDE3_SYSTEMS for b in [out["binary_smishing_against_legitimate"].get(system)] if b])
+    check = out["sender_check"]
+    states = lambda block: " / ".join(str(block.get(state, 0)) for state in SENDER_STATES)
+    lines += ["What the sender check found, by group, before and after the short links were followed (verified / elsewhere / not "
+              "checked):", ""]
+    lines += _table(["Group", "Messages", "With a short link", "Before", "After", "Changed by following", "Verified and cleared",
+                     "Cleared by v3.1, held because the link is elsewhere"],
+                    [[title, out["by_stratum"][key]["rows"], check["messages_with_a_short_link_to_follow"][key],
+                      states(check["state_without_following_links_by_stratum"][key]), states(check["state_by_stratum"][key]),
+                      "; ".join(f"{change}: {n}" for change, n in check["state_changed_by_following_links"][key].items()) or "none",
+                      check["verified_and_cleared"][key], check["held_because_elsewhere"][key]]
+                     for key, title in OUTSIDE3_GROUPS if key in out["by_stratum"]])
+    reasons = check.get("not_checked_reasons_for_legitimate") or {}
+    if reasons:
+        lines += ["- **Why legitimate messages were not checked.** " + "; ".join(f"{reason}: {n}" for reason, n in
+                                                                                sorted(reasons.items(), key=lambda item: -item[1])) + "."]
+    bands = ("0-5", "6-10", "11-20", "21+")
+    for key, title in OUTSIDE3_GROUPS:
+        doubt = out["doubt_of_messages_read_as_legitimate"].get(key)
+        if doubt and any(n for by_band in doubt.values() for n in by_band.values()):
+            lines += [f"- **The model's doubt on the messages it read as legitimate: {title.lower()}** (by what the sender check "
+                      "found; doubt in percent: messages). "
+                      + "; ".join(f"{state}: " + ", ".join(f"{band}: {doubt[state].get(band, 0)}" for band in bands)
+                                  for state in SENDER_STATES if state in doubt) + "."]
+    looked = out.get("lookups") or {}
+    links = looked.get("short_links") or {}
+    if links:
+        asked = links.get("asked_between_utc") or [None, None]
+        lines += [f"- **Short links.** {links['different_links']} different short links"
+                  + (f", asked between {asked[0]} and {asked[1]}" if asked[0] else "") + ": "
+                  + "; ".join(f"{title.lower()}: {links['outcomes'][key]}" for key, title in LIVE_OUTCOMES if links["outcomes"].get(key))
+                  + f". Could not be asked: {links.get('could_not_be_asked', 0)}. Only the shorteners were contacted."]
+    if looked:
+        answers = ", ".join(f"{answer}: {n}" for answer, n in sorted(looked.get("pair_answers", {}).items())) or "none"
+        cost = sum(value or 0 for value in looked.get("cost_usd", {}).values())
+        lines += [f"- **Lookups.** {looked['organisation_names']:,} organisation names: {looked['from_the_frozen_registry']:,} already in "
+                  f"the frozen registry, {looked['looked_up']:,} looked up ({looked['with_a_list']:,} have a list of domains). "
+                  f"{looked['pairs_looked_up']:,} organisation and domain pairs asked ({answers}), "
+                  f"{looked.get('pairs_from_short_links', 0)} of them because of where a short link pointed. Lookups cost ${cost:.2f}; "
+                  f"without an answer: {looked['lookups_without_an_answer']} names, {looked['pairs_without_an_answer']} pairs."]
+    stability = out["stability"]
+    if stability.get("both_answered"):
+        changes = ", ".join(f"{pair}: {n}" for pair, n in stability["changes"].items()) or "none"
+        lines += [f"- **Asked twice.** Of {stability['both_answered']} messages whose judgement was requested a second time, the label "
+                  f"was the same for {_count_ci(stability['same_reading'])}; the outcome was the same for "
+                  f"{_count_ci(stability['same_outcome'][under_test])} under {under_test} and "
+                  f"{_count_ci(stability['same_outcome']['v3.1'])} under v3.1. Changes under {under_test}: {changes}."]
+    spent = sum((block.get("cost_usd") or 0) for block in (out.get("cost") or {}).values())
+    lines += [f"- **Answers and cost.** Messages without a usable answer: facts {out['without_a_usable_answer']['facts']}, judgement "
+              f"{out['without_a_usable_answer']['judgement']}. The detector's calls cost ${spent:.2f}"
+              + (f"; the whole pass, with the lookups, ${run['spend_usd']:.2f} in {run['paid_calls']:,} paid calls (limit "
+                 f"${run['approved_usd']:.2f})" if run.get("spend_usd") is not None else "") + ".", ""]
+    again = out.get("second_outside_test_on_the_persons_labels")
+    if again:
+        by_label = again["cleared_by_label"]
+        pair = again["v3.2b_against_v3.1_on_the_persons_legitimate"]
+        lines += [f"**The second outside test's legitimate messages, on the person's labels.** That test called {again['messages']} "
+                  "messages legitimate on a model's flag. The same person labelled them on the same sheet. v3.1 and v3.2b below are that "
+                  "test's own outcomes; v3.3 is a development figure there, because it was designed while looking at those messages.", ""]
+        lines += _table(["The person's label", "Messages", "Cleared by v3.1", "Cleared by v3.2b", "Cleared by v3.3 (development)"],
+                        [[name.capitalize(), by_label[name]["rows"], by_label[name]["v3.1"], by_label[name]["v3.2b"], by_label[name]["v3.3"]]
+                         for name in PERSON_LABELS if name in by_label and by_label[name]["rows"]])
+        lines += [f"On the {pair['rows']} the person called legitimate, v3.2b cleared {pair['only_v3.2b_cleared']} that v3.1 did not and "
+                  f"v3.1 cleared {pair['only_v3.1_cleared']} that v3.2b did not (exact McNemar p = {_p(pair['p_value'])}).", ""]
+    if OUTSIDE3_FINDINGS.exists():
+        lines += [OUTSIDE3_FINDINGS.read_text(encoding="utf-8").strip(), ""]
+    return lines
+
+
 def render() -> str:
     corpus, leak = _load(MANIFESTS / "corpus_manifest.json"), _load(MANIFESTS / "leakage_report.json")
     folds, subset = _load(MANIFESTS / "folds_manifest.json"), _load(MANIFESTS / "subset_manifest.json")
@@ -1038,7 +1191,10 @@ def render() -> str:
         if live:
             lines += _live_section(live)
         outside3 = _load(OUTSIDE3_MANIFEST)
-        if outside3 and not OUTSIDE3_RESULTS.exists():
+        outside3_results = _load(OUTSIDE3_RESULTS)
+        if outside3_results:
+            lines += _outside3_section(outside3_results, outside3, _load(OUTSIDE3_LABELLING))
+        elif outside3:
             lines += _outside3_prepared(outside3, _load(OUTSIDE3_LABELLING))
 
     lines += ["## What was built", "",

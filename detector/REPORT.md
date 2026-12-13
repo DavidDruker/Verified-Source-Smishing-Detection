@@ -845,6 +845,125 @@ Written by hand from the tables above. All of it is development work on messages
 
 512 organisation lookups, $0.61. 399 organisation-and-domain lookups, $0.42. 1,992 calls to gpt-4o-2024-08-06 for the three text-only arms, $10.46. 664 calls for the same-model control, $3.61. $15.09 in all; total spend $49.43 of the $55 cap. The bar check cost nothing.
 
+## Second outside test: v3.2b on messages it had not seen
+
+The version from the development work (`v3.2b, verified under 21% doubt`) was scored against v3.1 on 403 messages neither had been run on. The legitimate messages come from the full Hugging Face file behind the 10,000-row preview used in the first outside test: real messages from a named sender ID that the file's author did not flag as phishing. The smishing and the spam come from the first outside test's own files, from template families that test did not draw. Every message is in English, shows a readable link, is the only one drawn from its family, and shares no family with anything used before, the first outside test's other candidates included. The selection rules, the systems and the pass marks were committed in `outside2/PLAN.md` before the file was downloaded, and hashed in `outside2/FREEZE_OUTSIDE2.json` before the first call. One paid pass: 1,152 calls, $2.95 of the $5.20 set as its limit (total $52.37 of the $55 cap).
+
+**What this is and is not.** It is a held-out check of one change, the sender check, on the kind of message the change was built for. The legitimate messages come from the same collection as 35 of the first outside test's messages, so they are new messages and new templates but not a new kind of source. Their label is the file author's flag, set by a model, and was not reviewed here. The smishing and spam families are the ones left after the first test's draw, so they are the rarer, smaller families of the same files. No message link was opened.
+
+How the legitimate messages were chosen (counts only; no message was read to choose it). Of 73,470 rows: 22,659 flagged as phishing, 1,695 generated, 43,134 without a named sender; 5,982 pass the source rule; 5,851 in English; 604 with a readable link; 289 distinct texts; 156 left after the overlap screen, in 103 families; 103 drawn, one per family.
+
+The smishing and spam: smishing, 543 messages in families the first test did not draw, 536 after the stricter screen, in 390 families, 200 drawn; spam, 188 messages in families the first test did not draw, 185 after the stricter screen, in 158 families, 100 drawn.
+
+**Pass marks met: 8 of 8.** The headline claim (more legitimate messages cleared at no cost in safety) needs F1, F3, F4, F5, F6 together: **met**.
+
+|  | Claim | Pass mark | Observed | Met |
+| --- | --- | --- | --- | --- |
+| F1 | Clears more legitimate notices than v3.1 | on the new legitimate messages, v3.2b clears more that v3.1 does not than the reverse (exact McNemar, p < 0.05) | 0.0490 | yes |
+| F2 | The gain is not trivial | v3.2b's cleared share of the new legitimate messages is at least 5 points above v3.1's | 0.087 | yes |
+| F3 | Safe on smishing with readable links | v3.2b clears at most 3% of the gateway smishing | 0.000 | yes |
+| F4 | No less safe than v3.1 on smishing | v3.2b's cleared share of the gateway smishing is at most 1 point above v3.1's | 0.000 | yes |
+| F5 | Spam with links is not cleared | v3.2b clears at most 10% of the spam with links | 0.010 | yes |
+| F6 | No less safe than v3.1 on spam | v3.2b's cleared share of the spam is at most 2 points above v3.1's | 0.010 | yes |
+| F7 | The check does not vouch for smishing | the sender check calls at most 1% of the gateway smishing verified | 0.000 | yes |
+| F8 | The outcome is stable | asked twice, v3.2b gives the same outcome for at least 90% of the repeated messages | 1.000 | yes |
+
+Where each group ends up (count, share and Wilson 95% interval for "cleared"):
+
+| Group | Messages | System | Cleared | Second look | Labelled spam | Labelled smishing |
+| --- | --- | --- | --- | --- | --- | --- |
+| New legitimate, India (named sender) | 103 | v3.1 | 38 of 103 (0.369 [0.282, 0.465]) | 45 | 20 | 0 |
+| New legitimate, India (named sender) | 103 | v3.2b, verified under 21% doubt (under test) | 47 of 103 (0.456 [0.363, 0.552]) | 36 | 20 | 0 |
+| New legitimate, India (named sender) | 103 | v3.2b | 47 of 103 (0.456 [0.363, 0.552]) | 36 | 20 | 0 |
+| New legitimate, India (named sender) | 103 | v3.2 | 39 of 103 (0.379 [0.291, 0.475]) | 44 | 20 | 0 |
+| New legitimate, India (named sender) | 103 | Judgement alone, no bar | 83 of 103 (0.806 [0.719, 0.871]) | 0 | 20 | 0 |
+| Smishing, gateways (families not drawn before) | 200 | v3.1 | 0 of 200 (0.000 [0.000, 0.019]) | 9 | 34 | 157 |
+| Smishing, gateways (families not drawn before) | 200 | v3.2b, verified under 21% doubt (under test) | 0 of 200 (0.000 [0.000, 0.019]) | 9 | 34 | 157 |
+| Smishing, gateways (families not drawn before) | 200 | v3.2b | 0 of 200 (0.000 [0.000, 0.019]) | 9 | 34 | 157 |
+| Smishing, gateways (families not drawn before) | 200 | v3.2 | 0 of 200 (0.000 [0.000, 0.019]) | 9 | 34 | 157 |
+| Smishing, gateways (families not drawn before) | 200 | Judgement alone, no bar | 9 of 200 (0.045 [0.024, 0.083]) | 0 | 34 | 157 |
+| Spam, India (families not drawn before) | 100 | v3.1 | 0 of 100 (0.000 [0.000, 0.037]) | 10 | 89 | 1 |
+| Spam, India (families not drawn before) | 100 | v3.2b, verified under 21% doubt (under test) | 1 of 100 (0.010 [0.002, 0.054]) | 9 | 89 | 1 |
+| Spam, India (families not drawn before) | 100 | v3.2b | 1 of 100 (0.010 [0.002, 0.054]) | 9 | 89 | 1 |
+| Spam, India (families not drawn before) | 100 | v3.2 | 1 of 100 (0.010 [0.002, 0.054]) | 9 | 89 | 1 |
+| Spam, India (families not drawn before) | 100 | Judgement alone, no bar | 10 of 100 (0.100 [0.055, 0.174]) | 0 | 89 | 1 |
+
+Each version against v3.1 on the same messages. "Right" means cleared for a legitimate message and not cleared for a malicious one (exact McNemar):
+
+| Group | Version | Messages | Only this version right | Only v3.1 right | p |
+| --- | --- | --- | --- | --- | --- |
+| New legitimate, India (named sender) | v3.2b, verified under 21% doubt (under test) | 103 | 13 | 4 | 0.0490 |
+| New legitimate, India (named sender) | v3.2b | 103 | 13 | 4 | 0.0490 |
+| New legitimate, India (named sender) | v3.2 | 103 | 5 | 4 | 1.0000 |
+| Smishing, gateways (families not drawn before) | v3.2b, verified under 21% doubt (under test) | 200 | 0 | 0 | 1.0000 |
+| Smishing, gateways (families not drawn before) | v3.2b | 200 | 0 | 0 | 1.0000 |
+| Smishing, gateways (families not drawn before) | v3.2 | 200 | 0 | 0 | 1.0000 |
+| Spam, India (families not drawn before) | v3.2b, verified under 21% doubt (under test) | 100 | 0 | 1 | 1.0000 |
+| Spam, India (families not drawn before) | v3.2b | 100 | 0 | 1 | 1.0000 |
+| Spam, India (families not drawn before) | v3.2 | 100 | 0 | 1 | 1.0000 |
+
+As a two-way sorter (flagged means not cleared; malicious means smishing or spam). The mix of groups was chosen, not observed, so precision here says nothing about a real inbox:
+
+| System | Malicious flagged (recall) | Legitimate cleared (specificity) | Precision | F1 | Malicious cleared |
+| --- | --- | --- | --- | --- | --- |
+| v3.1 | 1.000 | 0.369 | 0.822 | 0.902 | 0 |
+| v3.2b, verified under 21% doubt (under test) | 0.997 | 0.456 | 0.842 | 0.913 | 1 |
+| v3.2b | 0.997 | 0.456 | 0.842 | 0.913 | 1 |
+| v3.2 | 0.997 | 0.379 | 0.824 | 0.902 | 1 |
+| Judgement alone, no bar | 0.937 | 0.806 | 0.934 | 0.935 | 19 |
+
+What the sender check found (with the pair lookups), by group:
+
+| Group | Messages | Verified | Elsewhere | Not checked | Verified only through a pair lookup | Verified and cleared | Cleared by v3.1, held because the link is elsewhere |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| New legitimate, India (named sender) | 103 | 38 | 34 | 31 | 14 | 37 | 4 |
+| Smishing, gateways (families not drawn before) | 200 | 0 | 62 | 138 | 0 | 0 | 0 |
+| Spam, India (families not drawn before) | 100 | 15 | 4 | 81 | 1 | 1 | 0 |
+
+- **Why legitimate messages were not checked.** a link is shortened or redacted, so where it goes is unknown: 16; names no organisation: 12; no list of domains for the organisation it names: 3.
+- **The model's doubt on the messages it read as legitimate: new legitimate** (by what the sender check found; doubt in percent: messages). verified: 0-5: 24, 6-10: 12, 11-20: 1, 21+: 0; elsewhere: 0-5: 4, 6-10: 8, 11-20: 6, 21+: 4; not checked: 0-5: 10, 6-10: 10, 11-20: 3, 21+: 1.
+- **The model's doubt on the messages it read as legitimate: smishing** (by what the sender check found; doubt in percent: messages). verified: 0-5: 0, 6-10: 0, 11-20: 0, 21+: 0; elsewhere: 0-5: 0, 6-10: 1, 11-20: 0, 21+: 2; not checked: 0-5: 0, 6-10: 0, 11-20: 1, 21+: 6.
+- **The model's doubt on the messages it read as legitimate: spam** (by what the sender check found; doubt in percent: messages). verified: 0-5: 0, 6-10: 0, 11-20: 1, 21+: 0; elsewhere: 0-5: 0, 6-10: 0, 11-20: 0, 21+: 1; not checked: 0-5: 0, 6-10: 2, 11-20: 0, 21+: 6.
+- **Lookups.** 176 organisation names: 10 already in the frozen registry, 166 looked up (117 have a list of domains). 157 organisation and domain pairs asked (no: 23, unknown: 121, yes: 13). Lookups cost $0.37; without an answer: 0 names, 0 pairs.
+- **Asked twice.** Of 100 messages whose judgement was requested a second time, the label was the same for 100 of 100 (1.000 [0.963, 1.000]); the outcome was the same for 100 of 100 (1.000 [0.963, 1.000]) under the version under test and 99 of 100 (0.990 [0.946, 0.998]) under v3.1. Changes under the version under test: none.
+- **Answers.** Messages without a usable answer: facts 0, judgement 0.
+
+### What the second outside test shows
+
+Written by hand from the tables above. The selection rules, the systems and the pass marks were fixed before the file was downloaded. Every figure below is in those tables or follows from them; nothing was computed outside the plan.
+
+**Confirmed (8 of 8 pass marks)**
+
+1. *The sender check clears more legitimate messages than v3.1, on messages neither had been run on.* 47 of 103 against 38 of 103 (46% against 37%). On the same messages it cleared 13 that v3.1 did not, and held 4 that v3.1 cleared (exact McNemar, p = 0.049).
+2. *No smishing was cleared.* 0 of 200 by either version (95% interval 0% to 1.9%). The model read 10 of the 200 as legitimate, all with a doubt of 6% or more, and none was cleared. The sender check called none of the 200 verified: 62 link somewhere other than the named organisation's domains and 138 could not be checked.
+3. *One spam message was cleared that v3.1 held.* 1 of 100 against 0 of 100, inside the 2 points the plan allowed. The source calls it spam; the model read it as legitimate with a doubt between 11% and 20%; its link is on a domain on the named organisation's own list.
+4. *Stable.* Asked a second time, v3.2b gave the same outcome for 100 of 100 messages (v3.1: 99 of 100).
+
+By the reading fixed in the plan, the headline claim holds: more legitimate messages cleared, and no less safe within the stated limits.
+
+**How strong this is**
+
+5. *The main mark was met by the smallest margin.* The mark was p < 0.05 and the result is 0.049. Had one more message gone v3.1's way, or one fewer gone v3.2b's, it would not have been met. This is evidence that the check helps, not a measurement of how much.
+6. *The gain is 9 messages, 8.7 points.* The two intervals overlap (v3.1: 28% to 47%; v3.2b: 36% to 55%). On the already-seen messages of the first outside test the development figure was larger (48 to 76 of 214); on the 35 messages there that come from this same collection it was 15 to 18.
+
+**Where the gain comes from**
+
+7. All 13 gains are messages the model read as legitimate with a doubt of 6% or more, whose link the check verified: 12 with a doubt of 6% to 10% and 1 with 11% to 20%. The 4 losses are messages under the 6% bar whose link goes somewhere other than the organisation's known domains. v3.2b holds those by design.
+8. *The pair lookup does the work.* With the lists of domains alone (v3.2), 39 are cleared against v3.1's 38: 5 gained, 4 lost. 14 of the 38 verified legitimate messages were verified only because the model, asked about one organisation and one domain, answered "yes". For the organisation and domain pairs in the smishing messages it never answered "yes": 97 "unknown" and 10 "no".
+9. *The 21% limit changed nothing here.* No verified message had a doubt of 21% or more, so v3.2b with and without the limit gave the same outcome for every message.
+
+**What still limits it**
+
+10. *More than half the legitimate messages are still not cleared:* 56 of 103. 36 went to second look and 20 got the spam label. The model read those 20 as spam. The source's flag says "not phishing", which is not the same as "not promotional"; the messages were not read to settle it.
+11. *The check could verify 38 of the 103.* 34 link somewhere other than the organisation's known domains. 31 could not be checked: 16 have a shortened or redacted link, 12 name no organisation, and for 3 there is no list of domains.
+12. *The check says whose link it is, not whether the message is wanted.* It called 15 of the 100 spam messages verified. The model itself read 14 of those as spam, so they kept the spam label; the fifteenth is the one that was cleared.
+13. *The judgement alone clears far more legitimate messages (83 of 103) and also 9 smishing and 10 spam.* That is the trade the doubt bar and the sender check exist to avoid.
+
+**How far this goes**
+
+14. One collection: messages received in India, from the same author's file as 35 messages of the first outside test. The legitimate label is a model's flag. 103 legitimate messages. No North American message. The smishing and spam come from the same files as the first test, from families it did not draw.
+15. The check rests on what the model remembers about organisations and their domains. Of 157 pairs asked, it answered "yes" for 13, "no" for 23 and "unknown" for 121. No link was opened and no outside list of domains was used, so a wrong memory would not be caught here.
+
 ## What was built
 
 A detector in which the language model reports facts and gives a judgement, and code decides.

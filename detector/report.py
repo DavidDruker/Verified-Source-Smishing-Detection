@@ -31,6 +31,9 @@ DEV_BARS = PACKAGE_ROOT / "reports" / "dev_bars.json"
 DEV_V32 = PACKAGE_ROOT / "reports" / "dev_v32.json"
 DEV_PRIOR = PACKAGE_ROOT / "reports" / "dev_prior_external.json"
 DEV_FINDINGS = PACKAGE_ROOT / "reports" / "dev_findings.md"
+OUTSIDE2_RESULTS = PACKAGE_ROOT / "reports" / "outside2_test.json"
+OUTSIDE2_FINDINGS = PACKAGE_ROOT / "reports" / "outside2_findings.md"
+OUTSIDE2_MANIFEST = MANIFESTS / "outside2_manifest.json"
 
 
 def _load(path):
@@ -686,6 +689,125 @@ def _dev_section(dev_bars: dict | None, dev_v32: dict | None, dev_prior: dict | 
     return lines
 
 
+OUTSIDE2_GROUPS = (("legit/hf_full", "New legitimate, India (named sender)"), ("smishing/ncsu", "Smishing, gateways (families not drawn before)"),
+                   ("spam/revised_indian", "Spam, India (families not drawn before)"))
+OUTSIDE2_SYSTEMS = (("v3.1", "v3.1"), ("v3.2b, verified under 21% doubt", "v3.2b, verified under 21% doubt (under test)"),
+                    ("v3.2b", "v3.2b"), ("v3.2", "v3.2"), ("judgement alone", "Judgement alone, no bar"))
+SENDER_STATES = ("verified", "elsewhere", "not checked")
+
+
+def _outside2_section(out: dict, manifest: dict | None) -> list[str]:
+    """v3.2b on messages it had not seen: plan fixed before the file was downloaded, one paid pass."""
+
+    run = out.get("run") or {}
+    strata = (manifest or {}).get("strata", {})
+    under_test = out["under_test"]
+    lines = ["## Second outside test: v3.2b on messages it had not seen", "",
+             f"The version from the development work (`{under_test}`) was scored against v3.1 on {out['messages']:,} messages "
+             "neither had been run on. The legitimate messages come from the full Hugging Face file behind the 10,000-row preview "
+             "used in the first outside test: real messages from a named sender ID that the file's author did not flag as phishing. "
+             "The smishing and the spam come from the first outside test's own files, from template families that test did not "
+             "draw. Every message is in English, shows a readable link, is the only one drawn from its family, and shares no family "
+             "with anything used before, the first outside test's other candidates included. The selection rules, the systems and "
+             "the pass marks were committed in `outside2/PLAN.md` before the file was downloaded, and hashed in "
+             "`outside2/FREEZE_OUTSIDE2.json` before the first call."
+             + (f" One paid pass: {run['paid_calls']:,} calls, ${run['spend_usd']:.2f} of the ${run['approved_usd']:.2f} set as its "
+                f"limit (total ${run['spend_total_usd']:.2f} of the ${run['cap_usd']:.0f} cap)." if run else ""), "",
+             "**What this is and is not.** It is a held-out check of one change, the sender check, on the kind of message the "
+             "change was built for. The legitimate messages come from the same collection as 35 of the first outside test's "
+             "messages, so they are new messages and new templates but not a new kind of source. Their label is the file "
+             "author's flag, set by a model, and was not reviewed here. The smishing and spam families are the ones left after "
+             "the first test's draw, so they are the rarer, smaller families of the same files. No message link was opened.", ""]
+    if strata:
+        legit = strata.get("legit/hf_full", {})
+        rule = legit.get("source_rule", {})
+        if legit:
+            lines += [f"How the legitimate messages were chosen (counts only; no message was read to choose it). Of {legit['rows']:,} rows: "
+                      f"{rule.get('flagged_phishing', 0):,} flagged as phishing, {rule.get('generated', 0):,} generated, "
+                      f"{rule.get('no_named_sender', 0):,} without a named sender; {legit['by_source_rule']:,} pass the source rule; "
+                      f"{legit['in_english']:,} in English; {legit['with_readable_link']:,} with a readable link; "
+                      f"{legit['distinct_texts']:,} distinct texts; {legit['eligible_messages']:,} left after the overlap screen, in "
+                      f"{legit['eligible_families']:,} families; {legit['sampled']:,} drawn, one per family.", ""]
+        carried = [(title, strata[key]) for key, title in OUTSIDE2_GROUPS[1:] if key in strata]
+        if carried:
+            lines += ["The smishing and spam: " + "; ".join(
+                f"{title.split(',')[0].lower()}, {block['carried_from_undrawn_families']:,} messages in families the first test did not draw, "
+                f"{block['eligible_messages']:,} after the stricter screen, in {block['eligible_families']:,} families, {block['sampled']:,} drawn"
+                for title, block in carried) + ".", ""]
+    if not out.get("complete", True):
+        missing, looked = out["without_a_usable_answer"], out.get("lookups") or {}
+        lines += [f"**The run is incomplete.** Without a usable answer: facts {missing['facts']}, judgement {missing['judgement']}, "
+                  f"organisation lookups {looked.get('lookups_without_an_answer', 0)}, pair lookups "
+                  f"{looked.get('pairs_without_an_answer', 0)}.", ""]
+    headline = out.get("more_cleared_at_no_cost_in_safety")
+    lines += [f"**Pass marks met: {out['claims_met']} of {out['claims_total']}.** The headline claim (more legitimate messages cleared "
+              f"at no cost in safety) needs {', '.join(out['headline_marks'])} together: "
+              + ("not decidable" if headline is None else ("**met**" if headline else "**not met**")) + ".", ""]
+    lines += _table(["", "Claim", "Pass mark", "Observed", "Met"],
+                    [[c["id"], c["name"], c["pass_mark"],
+                      "n/a" if c["observed"] is None else (_p(c["observed"]) if c["id"] == "F1" else _f(c["observed"])),
+                      "n/a" if c["met"] is None else ("yes" if c["met"] else "**no**")] for c in out["claims"]])
+    lines += ["Where each group ends up (count, share and Wilson 95% interval for \"cleared\"):", ""]
+    rows = []
+    for key, title in OUTSIDE2_GROUPS:
+        block = out["by_stratum"].get(key)
+        for system, name in OUTSIDE2_SYSTEMS if block else ():
+            m = block["systems"][system]
+            rows.append([title, block["rows"], name, _count_ci(m["cleared"]), m["second_look"]["rows"], m["labelled_spam"]["rows"],
+                         m["labelled_smishing"]["rows"]])
+    lines += _table(["Group", "Messages", "System", "Cleared", "Second look", "Labelled spam", "Labelled smishing"], rows)
+    lines += ["Each version against v3.1 on the same messages. \"Right\" means cleared for a legitimate message and not cleared for "
+              "a malicious one (exact McNemar):", ""]
+    lines += _table(["Group", "Version", "Messages", "Only this version right", "Only v3.1 right", "p"],
+                    [[title, name, row["rows"], row["only_this_right"], row["only_v3.1_right"], _p(row["p_value"])]
+                     for key, title in OUTSIDE2_GROUPS for system, name in OUTSIDE2_SYSTEMS[1:4]
+                     for row in [out["against_v3.1"].get(key, {}).get(system)] if row])
+    lines += ["As a two-way sorter (flagged means not cleared; malicious means smishing or spam). The mix of groups was chosen, "
+              "not observed, so precision here says nothing about a real inbox:", ""]
+    lines += _table(["System", "Malicious flagged (recall)", "Legitimate cleared (specificity)", "Precision", "F1", "Malicious cleared"],
+                    [[name, _f(b["recall"]), _f(b["specificity"]), _f(b["precision"]), _f(b["f1"]), b["fn"]]
+                     for system, name in OUTSIDE2_SYSTEMS for b in [out["binary"].get(system)] if b])
+    check = out["sender_check"]
+    lines += ["What the sender check found (with the pair lookups), by group:", ""]
+    lines += _table(["Group", "Messages", *(state.capitalize() for state in SENDER_STATES), "Verified only through a pair lookup",
+                     "Verified and cleared", "Cleared by v3.1, held because the link is elsewhere"],
+                    [[title, out["by_stratum"][key]["rows"], *(check["state_by_stratum"][key].get(state, 0) for state in SENDER_STATES),
+                      check["verified_by_a_pair"][key], check["verified_and_cleared"][key], check["held_because_elsewhere"][key]]
+                     for key, title in OUTSIDE2_GROUPS if key in out["by_stratum"]])
+    reasons = check.get("not_checked_reasons_for_legitimate") or {}
+    if reasons:
+        lines += ["- **Why legitimate messages were not checked.** " + "; ".join(f"{reason}: {n}" for reason, n in
+                                                                                sorted(reasons.items(), key=lambda item: -item[1])) + "."]
+    bands = ("0-5", "6-10", "11-20", "21+")
+    for key, title in OUTSIDE2_GROUPS:
+        doubt = out["doubt_of_messages_read_as_legitimate"].get(key)
+        if doubt and any(n for by_band in doubt.values() for n in by_band.values()):
+            lines += [f"- **The model's doubt on the messages it read as legitimate: {title.split(',')[0].lower()}** (by what the sender "
+                      "check found; doubt in percent: messages). "
+                      + "; ".join(f"{state}: " + ", ".join(f"{band}: {doubt[state].get(band, 0)}" for band in bands)
+                                  for state in SENDER_STATES if state in doubt) + "."]
+    looked = out.get("lookups") or {}
+    if looked:
+        answers = ", ".join(f"{answer}: {n}" for answer, n in sorted(looked.get("pair_answers", {}).items())) or "none"
+        cost = sum(value or 0 for value in looked.get("cost_usd", {}).values())
+        lines += [f"- **Lookups.** {looked['organisation_names']:,} organisation names: {looked['from_the_frozen_registry']:,} already in "
+                  f"the frozen registry, {looked['looked_up']:,} looked up ({looked['with_a_list']:,} have a list of domains). "
+                  f"{looked['pairs_looked_up']:,} organisation and domain pairs asked ({answers}). Lookups cost ${cost:.2f}; "
+                  f"without an answer: {looked['lookups_without_an_answer']} names, {looked['pairs_without_an_answer']} pairs."]
+    stability = out["stability"]
+    if stability.get("both_answered"):
+        changes = ", ".join(f"{pair}: {n}" for pair, n in stability["changes"].items()) or "none"
+        lines += [f"- **Asked twice.** Of {stability['both_answered']} messages whose judgement was requested a second time, the label "
+                  f"was the same for {_count_ci(stability['same_reading'])}; the outcome was the same for "
+                  f"{_count_ci(stability['same_outcome'][under_test])} under the version under test and "
+                  f"{_count_ci(stability['same_outcome']['v3.1'])} under v3.1. Changes under the version under test: {changes}."]
+    lines += [f"- **Answers.** Messages without a usable answer: facts {out['without_a_usable_answer']['facts']}, judgement "
+              f"{out['without_a_usable_answer']['judgement']}.", ""]
+    if OUTSIDE2_FINDINGS.exists():
+        lines += [OUTSIDE2_FINDINGS.read_text(encoding="utf-8").strip(), ""]
+    return lines
+
+
 def _results_sections(results: dict) -> list[str]:
     lines: list[str] = []
     titles = {"test_283": "The 283 (development set, contaminated)", "transfer_209": "Transfer 209 (clean test)"}
@@ -833,6 +955,9 @@ def render() -> str:
         dev = [_load(DEV_BARS), _load(DEV_V32), _load(DEV_PRIOR)]
         if any(dev):
             lines += _dev_section(*dev)
+        outside2 = _load(OUTSIDE2_RESULTS)
+        if outside2:
+            lines += _outside2_section(outside2, _load(OUTSIDE2_MANIFEST))
 
     lines += ["## What was built", "",
               "A detector in which the language model reports facts and gives a judgement, and code decides.", "",

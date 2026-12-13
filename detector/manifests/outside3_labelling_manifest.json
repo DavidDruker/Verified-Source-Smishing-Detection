@@ -1,0 +1,121 @@
+{
+ "file": {
+  "bytes": 14790787,
+  "file": "classification_results_with_phishing_llm_balanced_with_sender.csv",
+  "licence": "MIT",
+  "origin": "https://huggingface.co/datasets/gandharvbakshi/SMS-dataset-OTP-OTP_INTENT_Phishing",
+  "rows": 73470,
+  "sha256": "fe597cd2a314f80193e31a6bedc8d86aab49e3767597426b858599cc20bcce4d"
+ },
+ "messages": 343,
+ "model_calls": 0,
+ "new": {
+  "dropped_as_used_before": {
+   "new/flagged_named_sender": {
+    "resembled": {
+     "first_outside_test": 42,
+     "second_outside_test": 179,
+     "test_283": 1,
+     "train:imc25": 127,
+     "train:smishx": 1
+    },
+    "same_family": 281,
+    "same_message": 1,
+    "same_template": 43
+   },
+   "new/flagged_other_sender": {
+    "resembled": {
+     "first_outside_test": 1068,
+     "second_outside_test": 173,
+     "test_283": 214,
+     "train:imc25": 277,
+     "train:mendeley": 18,
+     "train:munoz_islam": 15,
+     "train:smishx": 234,
+     "train:uci": 19
+    },
+    "same_family": 515,
+    "same_message": 439,
+    "same_template": 803
+   },
+   "new/unflagged": {
+    "resembled": {
+     "first_outside_test": 208,
+     "second_outside_test": 341,
+     "test_283": 247,
+     "train:imc25": 213,
+     "train:mendeley": 4,
+     "train:munoz_islam": 3,
+     "train:smishx": 248,
+     "train:uci": 4
+    },
+    "same_family": 485,
+    "same_message": 316,
+    "same_template": 138
+   }
+  },
+  "eligible_families": 1390,
+  "eligible_messages": 6493,
+  "funnel": {
+   "distinct_texts": 9514,
+   "distinct_texts_by_group": {
+    "new/flagged_named_sender": 2595,
+    "new/flagged_other_sender": 5157,
+    "new/unflagged": 1762
+   },
+   "in_english": 41283,
+   "not_a_real_message_or_flag_unrecognised": 1695,
+   "real_messages": 71775,
+   "rows": 73470,
+   "with_readable_link": 11831
+  },
+  "groups": {
+   "new/flagged_named_sender": {
+    "eligible_messages": 2270,
+    "families_with_a_member": 787,
+    "sampled": 80
+   },
+   "new/flagged_other_sender": {
+    "eligible_messages": 3400,
+    "families_with_a_member": 561,
+    "sampled": 80
+   },
+   "new/unflagged": {
+    "eligible_messages": 823,
+    "families_with_a_member": 102,
+    "sampled": 80
+   }
+  }
+ },
+ "review": {
+  "review/second_test_legit": 103
+ },
+ "rules": {
+  "english": "at least 97% ASCII characters and two different common English function words",
+  "exclusion": "same message, same template, or Jaccard >= 0.4 on 5-grams of the template, against every training-source row, the 283, the transfer 209, the reviewer-dropped candidates and every candidate of the first and the second outside tests",
+  "family": "single linkage at Jaccard >= 0.4; one message per family across the three groups",
+  "groups": "by the file's phishing flag and whether the sender is a named sender ID; the person labelling sees neither the flag nor the group",
+  "order": "one seeded random order for all messages; a repeated message is shown first in the first 40% of the sheet and again in the last 40%",
+  "readable_link": "the detector's link finder reports a link it is confident about",
+  "real": "status is one of auto_not_otp, success"
+ },
+ "sample_sha256": "cdcf33fda8924fdaca9bd0f87feeeb5354b3b373f6c3a80f15639dc8197ae2f9",
+ "schema": "detector.outside3_labelling_sample/1",
+ "seed": 20261213,
+ "sheet_rows": 363,
+ "shown_twice": 20,
+ "used_before_texts": {
+  "first_outside_test": 9513,
+  "reviewer_dropped": 91,
+  "second_outside_test": 1020,
+  "test_283": 283,
+  "train:hard_ham": 145,
+  "train:imc25": 22078,
+  "train:mendeley": 5971,
+  "train:munoz_islam": 10191,
+  "train:smishtank": 1062,
+  "train:smishx": 1200,
+  "train:uci": 5574,
+  "transfer_209": 209
+ }
+}

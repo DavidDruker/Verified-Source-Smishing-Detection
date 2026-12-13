@@ -53,6 +53,7 @@ message
 | `external/` | A test of v3.1 on messages from outside every source used so far: three public files found online and the gateway smishing file (`ingest.py`, `xls.py`, `build.py`), with its own plan, freeze and paid pass (`PLAN.md`, `freeze.py`, `FREEZE_EXTERNAL.json`, `run.py`). Covered by neither earlier freeze |
 | `dev/` | Development after the external test, on sets already seen: other bars for the model's doubt (`bars.py`), a check of a message's link against the named organisation's own domains (`sender.py`, `v32.py`, `V32_DESIGN.md`), and the earlier study's P0 and P1 run on the outside messages from the text alone (`prior.py`). Covered by no freeze; nothing here is a held-out result |
 | `outside2/` | A second outside test, run once: v3.2b (with the 21% limit) against v3.1 on legitimate messages from the full Hugging Face file, which its author releases on request, plus smishing and spam families the first outside test did not draw (`ingest.py`, `build.py`), with its own plan, freeze and paid pass (`PLAN.md`, `freeze.py`, `run.py`). The plan and its pass marks were committed before the file was downloaded |
+| `outside3/` | Messages for a person to label, for the next outside test: the 103 legitimate messages of the second outside test and 240 unused messages from the same file, chosen by rule (`sample.py`), on a sheet that shows only a number, the sender and the text (`sheet.py` writes it and reads the labels back). No model call |
 | `DEVIATIONS.md` | Every departure from the brief and every look at held-out data |
 | `artifacts/` | **Gitignored.** Data, text, caches, model files, per-message outputs |
 
@@ -168,6 +169,17 @@ py -m detector.outside2.run --analyse               no model call; recomputes th
 The file goes by hand into `artifacts/external_full/hf_full/` (its name and origin are in `outside2/ingest.py`).
 The systems and the eight pass marks are fixed in `outside2/PLAN.md`. The result is `reports/outside2_test.json`;
 `--run` refuses to start again once it exists, and `--analyse` rebuilds it from the cache without a model call.
+
+The labelling sheet (`outside3/`). No model call.
+
+```
+py -m detector.outside3.sample                      chooses the messages by rule (about 8 minutes)
+py -m detector.outside3.sheet write                 writes artifacts/labelling/labelling_sheet.xlsx and its private key
+py -m detector.outside3.sheet read <filled file>    checks a filled-in sheet and stores the labels
+```
+
+The sheet and the key hold message text and stay in `artifacts/labelling/`. The person labelling must not see the key,
+the source's flag or any output of the detector; the sheet's first tab tells them how to decide.
 
 A model run stops by itself after 12 failed calls in a row (a bad key, a rejected request, a model
 the account cannot use), so a broken setup cannot work through thousands of requests.

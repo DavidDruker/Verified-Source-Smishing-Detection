@@ -1,0 +1,482 @@
+{
+ "clear_below": 6,
+ "development_only": true,
+ "pairs": {
+  "answers": {
+   "no": 106,
+   "unknown": 371,
+   "yes": 49
+  },
+  "asked": 526
+ },
+ "schema": "detector.dev_live/1",
+ "sets": {
+  "confirmation run, fresh": {
+   "ham/link": {
+    "cleared": {
+     "v3.1": 28,
+     "v3.2b, verified under 21% doubt": 30,
+     "v3.3 (v3.2b with short links followed)": 31
+    },
+    "label": "ham",
+    "messages": 41,
+    "state_moves": {
+     "not checked -> verified": 3
+    },
+    "state_v3.2b": {
+     "elsewhere": 1,
+     "not checked": 34,
+     "verified": 6
+    },
+    "state_v3.3": {
+     "elsewhere": 1,
+     "not checked": 31,
+     "verified": 9
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 1,
+     "p_value": 1.0
+    },
+    "with_a_short_link_to_follow": 5
+   },
+   "ham/other": {
+    "cleared": {
+     "v3.1": 387,
+     "v3.2b, verified under 21% doubt": 387,
+     "v3.3 (v3.2b with short links followed)": 387
+    },
+    "label": "ham",
+    "messages": 400,
+    "state_moves": {},
+    "state_v3.2b": {
+     "elsewhere": 0,
+     "not checked": 400,
+     "verified": 0
+    },
+    "state_v3.3": {
+     "elsewhere": 0,
+     "not checked": 400,
+     "verified": 0
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 0,
+     "p_value": 1.0
+    },
+    "with_a_short_link_to_follow": 0
+   },
+   "ham/smishx": {
+    "cleared": {
+     "v3.1": 195,
+     "v3.2b, verified under 21% doubt": 195,
+     "v3.3 (v3.2b with short links followed)": 195
+    },
+    "label": "ham",
+    "messages": 200,
+    "state_moves": {},
+    "state_v3.2b": {
+     "elsewhere": 0,
+     "not checked": 200,
+     "verified": 0
+    },
+    "state_v3.3": {
+     "elsewhere": 0,
+     "not checked": 200,
+     "verified": 0
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 0,
+     "p_value": 1.0
+    },
+    "with_a_short_link_to_follow": 0
+   },
+   "smishing/core": {
+    "cleared": {
+     "v3.1": 5,
+     "v3.2b, verified under 21% doubt": 9,
+     "v3.3 (v3.2b with short links followed)": 9
+    },
+    "label": "smishing",
+    "messages": 354,
+    "state_moves": {
+     "not checked -> elsewhere": 8
+    },
+    "state_v3.2b": {
+     "elsewhere": 81,
+     "not checked": 269,
+     "verified": 4
+    },
+    "state_v3.3": {
+     "elsewhere": 89,
+     "not checked": 261,
+     "verified": 4
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 0,
+     "p_value": 1.0
+    },
+    "with_a_short_link_to_follow": 32
+   },
+   "smishing/imc25": {
+    "cleared": {
+     "v3.1": 64,
+     "v3.2b, verified under 21% doubt": 64,
+     "v3.3 (v3.2b with short links followed)": 64
+    },
+    "label": "smishing",
+    "messages": 400,
+    "state_moves": {},
+    "state_v3.2b": {
+     "elsewhere": 0,
+     "not checked": 400,
+     "verified": 0
+    },
+    "state_v3.3": {
+     "elsewhere": 0,
+     "not checked": 400,
+     "verified": 0
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 0,
+     "p_value": 1.0
+    },
+    "with_a_short_link_to_follow": 0
+   },
+   "spam/imc25": {
+    "cleared": {
+     "v3.1": 1,
+     "v3.2b, verified under 21% doubt": 1,
+     "v3.3 (v3.2b with short links followed)": 1
+    },
+    "label": "spam",
+    "messages": 200,
+    "state_moves": {},
+    "state_v3.2b": {
+     "elsewhere": 0,
+     "not checked": 199,
+     "verified": 1
+    },
+    "state_v3.3": {
+     "elsewhere": 0,
+     "not checked": 199,
+     "verified": 1
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 0,
+     "p_value": 1.0
+    },
+    "with_a_short_link_to_follow": 0
+   }
+  },
+  "first outside test": {
+   "legit/exais": {
+    "cleared": {
+     "v3.1": 1,
+     "v3.2b, verified under 21% doubt": 2,
+     "v3.3 (v3.2b with short links followed)": 2
+    },
+    "label": "ham",
+    "messages": 19,
+    "state_moves": {
+     "not checked -> verified": 3
+    },
+    "state_v3.2b": {
+     "elsewhere": 0,
+     "not checked": 17,
+     "verified": 2
+    },
+    "state_v3.3": {
+     "elsewhere": 0,
+     "not checked": 14,
+     "verified": 5
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 0,
+     "p_value": 1.0
+    },
+    "with_a_short_link_to_follow": 10
+   },
+   "legit/hf_registered_sender": {
+    "cleared": {
+     "v3.1": 15,
+     "v3.2b, verified under 21% doubt": 18,
+     "v3.3 (v3.2b with short links followed)": 19
+    },
+    "label": "ham",
+    "messages": 35,
+    "state_moves": {
+     "not checked -> verified": 1
+    },
+    "state_v3.2b": {
+     "elsewhere": 13,
+     "not checked": 5,
+     "verified": 17
+    },
+    "state_v3.3": {
+     "elsewhere": 13,
+     "not checked": 4,
+     "verified": 18
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 1,
+     "p_value": 1.0
+    },
+    "with_a_short_link_to_follow": 1
+   },
+   "legit/revised_indian": {
+    "cleared": {
+     "v3.1": 32,
+     "v3.2b, verified under 21% doubt": 56,
+     "v3.3 (v3.2b with short links followed)": 56
+    },
+    "label": "ham",
+    "messages": 160,
+    "state_moves": {
+     "not checked -> elsewhere": 7,
+     "not checked -> verified": 2
+    },
+    "state_v3.2b": {
+     "elsewhere": 19,
+     "not checked": 85,
+     "verified": 56
+    },
+    "state_v3.3": {
+     "elsewhere": 26,
+     "not checked": 76,
+     "verified": 58
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 0,
+     "p_value": 1.0
+    },
+    "with_a_short_link_to_follow": 39
+   },
+   "smishing/ncsu": {
+    "cleared": {
+     "v3.1": 2,
+     "v3.2b, verified under 21% doubt": 1,
+     "v3.3 (v3.2b with short links followed)": 1
+    },
+    "label": "smishing",
+    "messages": 300,
+    "state_moves": {
+     "not checked -> elsewhere": 3
+    },
+    "state_v3.2b": {
+     "elsewhere": 92,
+     "not checked": 208,
+     "verified": 0
+    },
+    "state_v3.3": {
+     "elsewhere": 95,
+     "not checked": 205,
+     "verified": 0
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 0,
+     "p_value": 1.0
+    },
+    "with_a_short_link_to_follow": 17
+   },
+   "spam/revised_indian": {
+    "cleared": {
+     "v3.1": 0,
+     "v3.2b, verified under 21% doubt": 0,
+     "v3.3 (v3.2b with short links followed)": 0
+    },
+    "label": "spam",
+    "messages": 150,
+    "state_moves": {
+     "not checked -> elsewhere": 5,
+     "not checked -> verified": 19
+    },
+    "state_v3.2b": {
+     "elsewhere": 10,
+     "not checked": 104,
+     "verified": 36
+    },
+    "state_v3.3": {
+     "elsewhere": 15,
+     "not checked": 80,
+     "verified": 55
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 0,
+     "p_value": 1.0
+    },
+    "with_a_short_link_to_follow": 72
+   }
+  },
+  "second outside test": {
+   "legit/hf_full": {
+    "cleared": {
+     "v3.1": 38,
+     "v3.2b, verified under 21% doubt": 47,
+     "v3.3 (v3.2b with short links followed)": 52
+    },
+    "label": "ham",
+    "messages": 103,
+    "state_moves": {
+     "not checked -> elsewhere": 5,
+     "not checked -> verified": 7
+    },
+    "state_v3.2b": {
+     "elsewhere": 34,
+     "not checked": 31,
+     "verified": 38
+    },
+    "state_v3.3": {
+     "elsewhere": 39,
+     "not checked": 19,
+     "verified": 45
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 5,
+     "p_value": 0.0625
+    },
+    "with_a_short_link_to_follow": 19
+   },
+   "smishing/ncsu": {
+    "cleared": {
+     "v3.1": 0,
+     "v3.2b, verified under 21% doubt": 0,
+     "v3.3 (v3.2b with short links followed)": 0
+    },
+    "label": "smishing",
+    "messages": 200,
+    "state_moves": {},
+    "state_v3.2b": {
+     "elsewhere": 62,
+     "not checked": 138,
+     "verified": 0
+    },
+    "state_v3.3": {
+     "elsewhere": 62,
+     "not checked": 138,
+     "verified": 0
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 0,
+     "p_value": 1.0
+    },
+    "with_a_short_link_to_follow": 7
+   },
+   "spam/revised_indian": {
+    "cleared": {
+     "v3.1": 0,
+     "v3.2b, verified under 21% doubt": 1,
+     "v3.3 (v3.2b with short links followed)": 1
+    },
+    "label": "spam",
+    "messages": 100,
+    "state_moves": {
+     "not checked -> elsewhere": 2,
+     "not checked -> verified": 16
+    },
+    "state_v3.2b": {
+     "elsewhere": 4,
+     "not checked": 81,
+     "verified": 15
+    },
+    "state_v3.3": {
+     "elsewhere": 6,
+     "not checked": 63,
+     "verified": 31
+    },
+    "v3.3_against_v3.2b": {
+     "only_v3.2b_right": 0,
+     "only_v3.3_right": 0,
+     "p_value": 1.0
+    },
+    "with_a_short_link_to_follow": 57
+   }
+  }
+ },
+ "short_links": {
+  "asked_between_utc": [
+   "2026-12-13T02:59:24Z",
+   "2026-12-13T03:05:14Z"
+  ],
+  "by_group": {
+   "confirmation run, fresh": {
+    "ham/link": {
+     "not a redirect": 1,
+     "resolved": 4
+    },
+    "smishing/core": {
+     "dead": 9,
+     "not a redirect": 4,
+     "refused": 2,
+     "resolved": 17
+    }
+   },
+   "first outside test": {
+    "legit/exais": {
+     "dead": 4,
+     "resolved": 6
+    },
+    "legit/hf_registered_sender": {
+     "resolved": 2
+    },
+    "legit/revised_indian": {
+     "dead": 13,
+     "not a redirect": 1,
+     "resolved": 26
+    },
+    "smishing/ncsu": {
+     "dead": 6,
+     "not a redirect": 1,
+     "resolved": 10
+    },
+    "spam/revised_indian": {
+     "dead": 28,
+     "not a redirect": 4,
+     "resolved": 43
+    }
+   },
+   "second outside test": {
+    "legit/hf_full": {
+     "dead": 1,
+     "resolved": 23
+    },
+    "smishing/ncsu": {
+     "dead": 4,
+     "not a redirect": 1,
+     "resolved": 3
+    },
+    "spam/revised_indian": {
+     "dead": 25,
+     "error": 1,
+     "not a redirect": 2,
+     "resolved": 32
+    }
+   }
+  },
+  "different_links": 249,
+  "outcomes": {
+   "dead": 83,
+   "error": 1,
+   "not a redirect": 11,
+   "refused": 2,
+   "resolved": 152
+  }
+ },
+ "systems": [
+  "v3.1",
+  "v3.2b, verified under 21% doubt",
+  "v3.3 (v3.2b with short links followed)"
+ ],
+ "verified_below": 21
+}

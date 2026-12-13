@@ -46,7 +46,8 @@ def sha256(path: Path) -> str:
 
 def read(path: Path) -> list[dict]:
     csv.field_size_limit(10**9)
-    with open(path, encoding="utf-8", errors="replace", newline="") as handle:
+    # "utf-8-sig" drops a byte-order mark at the start of the file, if there is one; otherwise it reads as UTF-8.
+    with open(path, encoding="utf-8-sig", errors="replace", newline="") as handle:
         reader = csv.DictReader(handle)
         found = tuple(name.strip() for name in (reader.fieldnames or ()))
         if set(found) != set(COLUMNS):

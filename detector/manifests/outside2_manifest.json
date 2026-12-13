@@ -1,0 +1,133 @@
+{
+ "files": {
+  "hf_full": {
+   "by_source_label": {
+    "not_phishing": 50811,
+    "phishing": 22659
+   },
+   "by_status": {
+    "auto_not_otp": 65778,
+    "success": 5997,
+    "synthetic": 1695
+   },
+   "bytes": 14790787,
+   "file": "classification_results_with_phishing_llm_balanced_with_sender.csv",
+   "licence": "MIT",
+   "origin": "https://huggingface.co/datasets/gandharvbakshi/SMS-dataset-OTP-OTP_INTENT_Phishing",
+   "rows": 73470,
+   "rows_on_the_card": 73470,
+   "sha256": "fe597cd2a314f80193e31a6bedc8d86aab49e3767597426b858599cc20bcce4d",
+   "with_a_sender": 18995
+  },
+  "ncsu": {
+   "file": "phishing_messages.csv",
+   "licence": "MIT",
+   "origin": "https://github.com/wspr-ncsu/sms-phishing (already on disk)",
+   "sha256": "099723d386d6a7ba7355354bc9fea5a6e5ad9345bdf7b40dff1efb71044f31fb"
+  },
+  "revised_indian": {
+   "file": "revisedindiandataset.xls",
+   "licence": "none stated",
+   "origin": "https://github.com/shshnk158/Multilingual-SMS-spam-detection-using-RNN (Resources/)",
+   "sha256": "a376aa19325035b77929b63f2acc551a825b12b061f814dfefd531ac8f061b63"
+  }
+ },
+ "first_outside_test_pool": {
+  "other_candidates": 9513,
+  "undrawn": {
+   "smishing/ncsu": {
+    "families": 394,
+    "messages": 543
+   },
+   "spam/revised_indian": {
+    "families": 159,
+    "messages": 188
+   }
+  }
+ },
+ "messages": 403,
+ "model_calls_planned": {
+  "facts": 403,
+  "judgement": 403,
+  "judgement_repeat": 100,
+  "organisation_and_pair_lookups": "not known before the facts are read"
+ },
+ "repeat_judgement_messages": 100,
+ "rules": {
+  "english": "at least 97% ASCII characters and two different common English function words",
+  "exclusion": "same message, same template, or Jaccard >= 0.4 on 5-grams of the template, against every training-source row, the 283, the transfer 209, the reviewer-dropped candidates, and every candidate of the first outside test except the members of its undrawn smishing and spam families",
+  "family": "single linkage at Jaccard >= 0.4; one message per family; a family with two labels is dropped",
+  "legitimate": "status is one of auto_not_otp, success; not flagged as phishing; arrived from a named sender ID",
+  "readable_link": "the detector's link finder reports a link it is confident about"
+ },
+ "sample_sha256": "580068b66f7a8a76e24b68b77501b9fbf70f3a37efbdc64b013931b85ead452f",
+ "schema": "detector.outside2_sample/1",
+ "seed": 20261212,
+ "strata": {
+  "legit/hf_full": {
+   "by_source_rule": 5982,
+   "distinct_texts": 289,
+   "dropped_as_used_before": {
+    "resembled": {
+     "first_outside_test": 125,
+     "train:imc25": 8
+    },
+    "same_family": 60,
+    "same_message": 54,
+    "same_template": 19
+   },
+   "eligible_families": 103,
+   "eligible_messages": 156,
+   "gold": "ham",
+   "in_english": 5851,
+   "rows": 73470,
+   "sampled": 103,
+   "source_rule": {
+    "flagged_phishing": 22659,
+    "generated": 1695,
+    "no_named_sender": 43134,
+    "passes": 5982
+   },
+   "with_readable_link": 604
+  },
+  "smishing/ncsu": {
+   "carried_from_undrawn_families": 543,
+   "dropped_as_used_before": {
+    "resembled": {
+     "first_outside_test": 7
+    },
+    "same_family": 7
+   },
+   "eligible_families": 390,
+   "eligible_messages": 536,
+   "gold": "smishing",
+   "sampled": 200
+  },
+  "spam/revised_indian": {
+   "carried_from_undrawn_families": 188,
+   "dropped_as_used_before": {
+    "resembled": {
+     "first_outside_test": 3
+    },
+    "same_family": 3
+   },
+   "eligible_families": 158,
+   "eligible_messages": 185,
+   "gold": "spam",
+   "sampled": 100
+  }
+ },
+ "used_before_texts": {
+  "first_outside_test": 9513,
+  "reviewer_dropped": 91,
+  "test_283": 283,
+  "train:hard_ham": 145,
+  "train:imc25": 22078,
+  "train:mendeley": 5971,
+  "train:munoz_islam": 10191,
+  "train:smishtank": 1062,
+  "train:smishx": 1200,
+  "train:uci": 5574,
+  "transfer_209": 209
+ }
+}

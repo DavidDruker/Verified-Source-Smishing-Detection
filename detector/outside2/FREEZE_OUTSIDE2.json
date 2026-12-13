@@ -1,0 +1,22 @@
+{
+ "code": {
+  "dev/sender.py": "8758876b7d556c764866395c328e21fe718c1881765bd05ec4db514ce2864ba4",
+  "outside2/__init__.py": "65e2416560de7bcdfe396a90d8afc5ca2e19d6b6b4a06b62eb5d193833213067",
+  "outside2/build.py": "03f0d6378201ef34011f10d705e82965a087437dce6579c9e8c445bf582f8aa8",
+  "outside2/freeze.py": "0ae25a7f80e3da643584ea969abd82b8410a5712f524336e9039d76c0eda08ec",
+  "outside2/ingest.py": "a73ccf332b1f69a8cee78a787d7544b0c664560f40b65e9490379fa7afa9cdda",
+  "outside2/run.py": "1aed15bc992b80e01b5cfa5c063c08642dfa3188b2efd42abe03023258ec9779"
+ },
+ "external_freeze_intact": true,
+ "files": {
+  "dev/V32_DESIGN.md": "0c4df9c29630f5c0bea95f7190f459b1e48268ffc0733bf6e122de7c18ad0dd6",
+  "manifests/outside2_manifest.json": "142eb952e8d2c778818224ffedd715a175f6f2a62e892da98ce7bfd05c1e9e51",
+  "outside2/PLAN.md": "2ba788455b35b0625652412ea011878f313e75e53f7a17ceb37b5c5990a6cb0a"
+ },
+ "frozen_at_utc": "2026-12-13T02:04:51Z",
+ "git_commit_before_freeze": "9f14d427681be7a53d89029c771953ce6be971bc",
+ "sample_sha256": "580068b66f7a8a76e24b68b77501b9fbf70f3a37efbdc64b013931b85ead452f",
+ "schema": "detector.freeze_outside2/1",
+ "v31_freeze_intact": true,
+ "v31_freeze_sha256": "728c3a056edbe5b01be7668f9785760ee6becc9a603773dcd15733b7d479add2"
+}

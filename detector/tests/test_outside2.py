@@ -24,9 +24,9 @@ ROW = {"original_index": "7", "sms_text": OWN, "predicted_is_otp": "False", "pre
        "classification_status": "success", "batch_number": "1", "is_phishing_original": "False", "sender": "AD-ACMEBK"}
 
 
-def write_csv(folder: str, rows: list[dict], columns=ingest.COLUMNS) -> Path:
+def write_csv(folder: str, rows: list[dict], columns=ingest.COLUMNS, encoding: str = "utf-8") -> Path:
     path = Path(folder) / "file.csv"
-    with open(path, "w", encoding="utf-8", newline="") as handle:
+    with open(path, "w", encoding=encoding, newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(columns))
         writer.writeheader()
         writer.writerows(rows)
@@ -47,6 +47,13 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(rows[0]["meta"]["sender"], "AD-ACMEBK")
         self.assertEqual(rows[0]["meta"]["status"], "success")
         self.assertEqual([r["row"] for r in rows], [0, 1])
+
+    def test_a_file_that_starts_with_a_byte_order_mark_reads_the_same(self):
+        with tempfile.TemporaryDirectory() as folder:
+            plain = ingest.read(write_csv(folder, [ROW]))
+            marked_path = write_csv(folder, [ROW], encoding="utf-8-sig")
+            self.assertEqual(marked_path.read_bytes()[:3], b"\xef\xbb\xbf")
+            self.assertEqual(ingest.read(marked_path), plain)
 
     def test_a_flag_that_is_not_true_or_false_is_not_read_as_legitimate(self):
         with tempfile.TemporaryDirectory() as folder:

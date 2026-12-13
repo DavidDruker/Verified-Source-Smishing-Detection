@@ -964,6 +964,62 @@ By the reading fixed in the plan, the headline claim holds: more legitimate mess
 14. One collection: messages received in India, from the same author's file as 35 messages of the first outside test. The legitimate label is a model's flag. 103 legitimate messages. No North American message. The smishing and spam come from the same files as the first test, from families it did not draw.
 15. The check rests on what the model remembers about organisations and their domains. Of 157 pairs asked, it answered "yes" for 13, "no" for 23 and "unknown" for 121. No link was opened and no outside list of domains was used, so a wrong memory would not be caught here.
 
+## After the second outside test: live checks (development)
+
+v3.2b cannot check a message whose link is a public short link, because the link does not show where it goes. v3.3 asks the shortening service where the link points and then treats that destination as if it had been written in the message (`live/resolve.py`, `live/check.py`). A host is contacted only if it, or the registered domain it belongs to, is on the detector's list of public shorteners, and only for the status and the address pointed to. The site a link leads to is never contacted, and an ordinary link is never opened. An address that a browser could read differently from the check is not used. Everything in this section is a development figure: v3.3 was built while looking at these messages.
+
+The 249 different short links in the three sets, asked between 2026-12-13T04:18:38Z and 2026-12-13T04:22:03Z:
+
+| What the shortener answered | Links |
+| --- | --- |
+| Points to another site | 153 |
+| Dead | 83 |
+| A page of the shortener itself | 11 |
+| An address programs could read in different ways; nothing concluded | 2 |
+
+Cleared messages by system, and how many messages the sender check called "verified" before and after the short links were followed (and from Wikidata's lists alone):
+
+| Set | Group | Label | Messages | With a short link | Cleared by v3.1 | Cleared by v3.2b | Cleared by v3.3 | Cleared by v3.3W | Cleared by v3.3U | Verified |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| confirmation run, fresh | ham/link | legitimate | 41 | 5 | 28 | 30 | 31 | 29 | 31 | 6 / 9 / 4 |
+| confirmation run, fresh | ham/other | legitimate | 400 | 0 | 387 | 387 | 387 | 387 | 387 | 0 / 0 / 0 |
+| confirmation run, fresh | ham/smishx | legitimate | 200 | 0 | 195 | 195 | 195 | 195 | 195 | 0 / 0 / 0 |
+| confirmation run, fresh | smishing/core | smishing | 354 | 32 | 5 | 9 | 9 | 7 | 9 | 4 / 4 / 2 |
+| confirmation run, fresh | smishing/imc25 | smishing | 400 | 0 | 64 | 64 | 64 | 64 | 64 | 0 / 0 / 0 |
+| confirmation run, fresh | spam/imc25 | spam | 200 | 0 | 1 | 1 | 1 | 1 | 1 | 1 / 1 / 0 |
+| first outside test | legit/exais | legitimate | 19 | 10 | 1 | 2 | 2 | 1 | 2 | 2 / 5 / 4 |
+| first outside test | legit/hf_registered_sender | legitimate | 35 | 1 | 15 | 18 | 19 | 12 | 19 | 17 / 18 / 8 |
+| first outside test | legit/revised_indian | legitimate | 160 | 39 | 32 | 56 | 56 | 38 | 57 | 56 / 58 / 26 |
+| first outside test | smishing/ncsu | smishing | 300 | 17 | 2 | 1 | 1 | 2 | 1 | 0 / 0 / 0 |
+| first outside test | spam/revised_indian | spam | 150 | 72 | 0 | 0 | 0 | 0 | 0 | 36 / 55 / 34 |
+| second outside test | legit/hf_full | legitimate | 103 | 19 | 38 | 47 | 52 | 31 | 51 | 38 / 45 / 15 |
+| second outside test | smishing/ncsu | smishing | 200 | 7 | 0 | 0 | 0 | 0 | 0 | 0 / 0 / 0 |
+| second outside test | spam/revised_indian | spam | 100 | 57 | 0 | 1 | 1 | 0 | 1 | 15 / 31 / 17 |
+
+v3.3W uses no model memory for who operates a domain: an organisation's list is the frozen registry's or the official websites that Wikidata holds for an item of exactly that name, and no pair lookup counts. Of the 559 organisation names in the three sets, Wikidata has an item for 354, and 286 get a list that way; the model's memory gives 330 a list. v3.3U is v3.3 with Wikidata's websites added to each list.
+
+### What following short links shows so far
+
+Written by hand from the tables above. These are development figures: v3.3 was built while looking at these messages. They say what is worth testing, not what holds on new messages. The third outside test is the test.
+
+1. *Most short links still answer; a third are dead.* Of the 249 different short links, 153 point to another site, 83 are dead and 11 lead to a page of the shortener itself. 2 are written with a login part in front of the shortener's name, a known trick; they are "unreadable", nothing is concluded from them and no request is sent. The messages come from collections that are years old, so more links are dead here than would be on the day a message arrives.
+2. *Legitimate messages: a small gain and no loss.* Cleared by v3.1 / v3.2b / v3.3: 38 / 47 / 52 of 103 in the second outside test, 48 / 76 / 77 of 214 in the first, 28 / 30 / 31 of 41 fresh legitimate messages with a link in the confirmation run. No message that v3.2b cleared is held by v3.3. In the second outside test, 19 legitimate messages have a short link; following it moved 7 to "verified" and 5 to "elsewhere", and 5 more were cleared (exact McNemar against v3.2b, p = 0.0625: not significant on its own).
+3. *No further smishing was cleared.* 56 smishing messages in the three sets have a short link. After following, none became "verified" and 11 became "elsewhere", which is evidence against them. Smishing cleared is unchanged in every group: 2 / 1 / 1 of 300, 0 / 0 / 0 of 200, 5 / 9 / 9 of 354 and 64 / 64 / 64 of 400.
+4. *Spam: many more "verified", none more cleared.* The sender check calls 55 of 150 spam messages verified after following (36 before) and 31 of 100 (15 before): an advert sent through a short link does lead to the advertiser's own site. Cleared is unchanged (0 / 0 / 0 of 150 and 0 / 1 / 1 of 100), because the model does not read these as legitimate with little doubt. This is where v3.3 could cost something on other data: the check establishes who sent a message, not whether it was wanted.
+5. *The gain is bounded by what the model knows.* A destination off an organisation's list is put to the pair lookup. Of the 526 pairs asked, 49 came back "yes", 106 "no" and 371 "unknown".
+6. *A public source in place of the model's memory does not carry the check yet.* Wikidata has an item of exactly the organisation's name for 354 of the 559 names in the three sets, and an official website for 264. With only those websites and the frozen registry (v3.3W: no model memory, no pair lookup), the check calls 15 of the 103 legitimate messages of the second outside test verified, against 45 with the model's memory. It clears 31, fewer than v3.1's 38, because a message whose link is off a short list is held even when the model has little doubt. Adding Wikidata's websites to the model's lists (v3.3U) changes almost nothing: 51 of 103 cleared against 52, 78 of 214 against 77, and the same smishing counts as v3.3 in every group. So the check's reach still comes from the model's memory of who operates which domain. That remains its main limit, and Wikidata is not part of the third outside test.
+
+**Limits**
+
+- A shortener's answer is today's, not the one on the day the message was sent. The owner of some kinds of short link can point it elsewhere later, and some services send visitors to different places by device or country. The check sees where a plain request is sent.
+- The destination site is never contacted, so nothing is known about what it serves. "Verified" means the link leads to a domain the organisation operates, by the model's memory or the frozen registry.
+- An address that programs could read in different ways is not used. This is strict on purpose, and a legitimate link in an unusual form is left "not checked".
+- Wikidata can be edited by anyone. It lists an organisation's official website, which need not be the domain its text messages link to. It was asked by name only, at ten requests a minute, with no contact details in the request.
+
+## Third outside test: prepared, waiting for a person's labels
+
+v3.3 will be scored against v3.1 on 430 messages nothing has been run on: 240 messages from the full Hugging Face file whose label will be a person's, and 190 gateway smishing messages, one from every template family that neither earlier outside test drew. The systems, nine pass marks and the rule that turns the person's sheet into one label per message are fixed in `outside3/PLAN.md`. The paid pass refuses to start before the labels are stored, so no output of the detector on these messages exists when the labels are given. The plan, the code, the messages and the sheet's key were frozen on 2026-12-13 (`outside3/FREEZE_OUTSIDE3.json`), after two independent reviews of the code; what they found and what was changed is deviation 36. The sheet holds 343 messages on 363 rows: the 240 new ones, the 103 legitimate messages of the second outside test (so that test can be scored again on a person's labels), and 20 messages shown twice.
+
 ## What was built
 
 A detector in which the language model reports facts and gives a judgement, and code decides.

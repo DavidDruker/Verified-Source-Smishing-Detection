@@ -1,0 +1,33 @@
+{
+ "code": {
+  "dev/sender.py": "8758876b7d556c764866395c328e21fe718c1881765bd05ec4db514ce2864ba4",
+  "live/__init__.py": "97a93cf3b49bba8b81ac57083a6ec52dbccf14fba11b564f102d6be7afcb8329",
+  "live/check.py": "a6eb756c42a41cafff347d3ba5ed2bc8ae868a4084b69bc70d93bb2c8fbe0085",
+  "live/resolve.py": "c21c183c71bdeabf32c54d85d0e221c61870bcfe4d7b929b8046906fa8609844",
+  "outside3/__init__.py": "3e7aefdc6829f4715cfc5f227cea8540d0b87b54538ed976b2d04ba1903db67c",
+  "outside3/build.py": "dbac186b3c918fef90ba23e36a511b5bd81371095008d5318a9eceaf736ec72b",
+  "outside3/freeze.py": "1abf44185be8a2e63b88b42b99d986980886322c634561970b0b8700d96030b0",
+  "outside3/labels.py": "8cc7a31623b581bce2da5bffe9d9e178ede97584c47b683d507d38a3d65f5414",
+  "outside3/run.py": "026cdf6478e99ad7e2ed2c0aee7054840494c4c5f4a2c366c9ea2c851e4c3a48",
+  "outside3/sample.py": "f9322de438aa43e386d3371736672079f07eefcca7516ad55d55cc175ab9652b",
+  "outside3/sheet.py": "5704ec68b1aedcfbf87501e32cf0f0fa72427a0e4089fc58802f012487258dbb"
+ },
+ "data": {
+  "labelling_sample": "cdcf33fda8924fdaca9bd0f87feeeb5354b3b373f6c3a80f15639dc8197ae2f9",
+  "sample": "9b9240a876533aded099594b54c6259cc54a2eb4ce56236aed51f20a3c788844",
+  "sheet_key": "554c74152597347c7f351daa14d140401833ecc49da5dd449224e1bcb52b9049"
+ },
+ "external_freeze_intact": true,
+ "files": {
+  "manifests/outside3_labelling_manifest.json": "42d49700c92a87cb0e74862a0b627ad98834e9607dce7118e8ccd354632be141",
+  "manifests/outside3_manifest.json": "868f0128004e1b38aa1aee68fdf5f0b7ef000d6782aea0e8f4455ce45fb9b4f4",
+  "outside3/PLAN.md": "433efbb4b9f8113cbac9b52e54ff147ce68889e320a477cdf0c801740373ecb5"
+ },
+ "frozen_at_utc": "2026-12-13T04:25:34Z",
+ "git_commit_before_freeze": "16bc59fe16b9d76821071b8cc7187f79533acb94",
+ "schema": "detector.freeze_outside3/1",
+ "second_freeze_intact": true,
+ "second_freeze_sha256": "589f87aa01e76d98f06063bc6986b710c8634352a4ba6ab75c718cafce7df698",
+ "v31_freeze_intact": true,
+ "v31_freeze_sha256": "728c3a056edbe5b01be7668f9785760ee6becc9a603773dcd15733b7d479add2"
+}

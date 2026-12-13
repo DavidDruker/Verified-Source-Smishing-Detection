@@ -12,8 +12,8 @@ from pathlib import Path
 from unittest import mock
 
 from detector.dev import sender
-from detector.live import check, resolve
-from detector.tests.test_detector import SUFFIXES
+from detector.live import check, resolve, wikidata
+from detector.tests.test_detector import REGISTRY, SUFFIXES
 from detector.tests.test_dev import ACME, BOTH, LISTS, NO_LINK, OTHER, OWN, OWN_SHORT, SHORT
 from detector.tests.test_v31 import processed_for
 
@@ -191,6 +191,161 @@ class CheckTests(unittest.TestCase):
                          {(sender.org_key("Acme Bank"), "acme-rewards.example"): "Acme Bank"})
         self.assertEqual(check.pairs_in([p], LISTS, resolved_to("acmebank.com")), {})
         self.assertEqual(check.pairs_in([p], LISTS, resolved_to(None)), {})
+
+
+def claim(site, rank: str = "normal") -> dict:
+    return {"rank": rank, "mainsnak": {"datavalue": {"value": site}}}
+
+
+class Wikidata:
+    """Stands in for Wikidata: search hits by matched text, and each item's official-website claims."""
+
+    def __init__(self, hits: list[tuple[str, str]], claims: dict[str, list[dict]]):
+        self.hits, self.claims, self.asked = hits, claims, []
+
+    def __call__(self, params: dict[str, str]) -> dict:
+        self.asked.append(params)
+        if params["action"] == "wbsearchentities":
+            return {"search": [{"id": item, "match": {"text": text}} for item, text in self.hits]}
+        return {"entities": {item: {"claims": {wikidata.WEBSITE: self.claims.get(item, [])}} for item in params["ids"].split("|")}}
+
+
+class WikidataTests(unittest.TestCase):
+    def test_only_an_item_whose_label_or_alias_is_the_name_counts(self):
+        source = Wikidata([("Q1", "Acme Bank"), ("Q2", "Acme Bank of Commerce"), ("Q3", "ACME bank.")],
+                          {"Q1": [claim("https://www.acmebank.com/")], "Q2": [claim("https://acmecommerce.example/")],
+                           "Q3": [claim("http://acme.co.uk/en")]})
+        answer = wikidata.lookup("Acme Bank", get=source)
+        self.assertEqual([item["id"] for item in answer["items"]], ["Q1", "Q3"])
+        self.assertEqual(wikidata.domains(answer, SUFFIXES), frozenset({"acmebank.com", "acme.co.uk"}))
+        self.assertEqual(source.asked[1]["ids"], "Q1|Q3")
+
+    def test_the_search_is_sent_the_name_and_nothing_else_from_the_message(self):
+        source = Wikidata([], {})
+        wikidata.lookup("  Acme Bank ", get=source)
+        self.assertEqual(len(source.asked), 1)  # no item counted, so no second request
+        self.assertEqual(source.asked[0]["search"], "Acme Bank")
+
+    def test_a_name_with_no_counted_item_gets_no_list(self):
+        answer = wikidata.lookup("Acme Bank", get=Wikidata([("Q2", "Acme Bank of Commerce")], {"Q2": [claim("https://x.example/")]}))
+        self.assertEqual(answer["items"], [])
+        self.assertEqual(wikidata.domains(answer, SUFFIXES), frozenset())
+        self.assertEqual(wikidata.domains(None, SUFFIXES), frozenset())
+        self.assertEqual(wikidata.domains({"error": "TimeoutError"}, SUFFIXES), frozenset())
+
+    def test_a_withdrawn_website_and_a_value_that_is_not_text_are_left_out(self):
+        source = Wikidata([("Q1", "Acme Bank")], {"Q1": [claim("https://old-acme.example/", rank="deprecated"), claim({"id": "Q9"}),
+                                                        claim("https://www.acmebank.com/")]})
+        self.assertEqual(wikidata.lookup("Acme Bank", get=source)["items"], [{"id": "Q1", "websites": ["https://www.acmebank.com/"]}])
+
+    def test_the_reviewed_registry_comes_first_and_no_model_answer_is_used(self):
+        org = REGISTRY.organizations[0]
+        names = {sender.org_key(org.canonical_name): org.canonical_name, sender.org_key("Acme Bank"): "Acme Bank",
+                 sender.org_key("Unlisted Shop"): "Unlisted Shop"}
+        answers = {sender.org_key(org.canonical_name): {"items": [{"id": "Q7", "websites": ["https://not-the-registry.example/"]}]},
+                   sender.org_key("Acme Bank"): {"items": [{"id": "Q1", "websites": ["https://www.acmebank.com/"]}]}}
+        lists = wikidata.lists_from(names, answers, REGISTRY, SUFFIXES)
+        self.assertEqual(lists[sender.org_key(org.canonical_name)].source, "registry")
+        self.assertEqual(lists[sender.org_key(org.canonical_name)].domains, frozenset(org.official_domains))
+        self.assertEqual((lists[sender.org_key("Acme Bank")].source, lists[sender.org_key("Acme Bank")].domains),
+                         (wikidata.SOURCE, frozenset({"acmebank.com"})))
+        self.assertFalse(lists[sender.org_key("Unlisted Shop")].known)
+
+    def test_a_name_is_searched_once_and_a_failed_search_is_made_again(self):
+        searched, fetched = [], []
+
+        def search(name):
+            searched.append(name)
+            if len(searched) == 1:
+                raise TimeoutError("timed out")
+            return {"searched": 1, "ids": ["Q1"]}
+
+        def websites(ids):
+            fetched.append(list(ids))
+            return {item: ["https://www.acmebank.com/"] for item in ids}
+
+        names = {"acme bank": "Acme Bank"}
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(wikidata, "artifact", lambda *parts: Path(folder) / parts[-1]):
+                quiet = {"log": lambda _: None, "search": search, "websites": websites, "pause": 0, "sleep": lambda _: None}
+                first = wikidata.lookup_many(names, **quiet)["acme bank"]
+                self.assertEqual(first["error"], "TimeoutError")
+                self.assertFalse(wikidata.complete(first))
+                for _ in range(2):
+                    answer = wikidata.lookup_many(names, **quiet)["acme bank"]
+                    self.assertEqual(answer["items"], [{"id": "Q1", "websites": ["https://www.acmebank.com/"]}])
+        self.assertEqual(searched, ["Acme Bank", "Acme Bank"])
+        self.assertEqual(fetched, [["Q1"]])
+
+    def test_websites_are_read_many_items_to_a_request_and_a_failed_batch_is_read_on_the_next_run(self):
+        fetched, fail = [], [True]
+
+        def websites(ids):
+            fetched.append(len(ids))
+            if fail[0]:
+                raise TimeoutError("timed out")
+            return {item: [] for item in ids}
+
+        names = {f"org {n}": f"Org {n}" for n in range(wikidata.BATCH + 5)}
+        search = lambda name: {"searched": 1, "ids": ["Q" + name.split()[1]]}
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(wikidata, "artifact", lambda *parts: Path(folder) / parts[-1]):
+                quiet = {"log": lambda _: None, "search": search, "websites": websites, "pause": 0, "sleep": lambda _: None}
+                self.assertFalse(any(wikidata.complete(a) for a in wikidata.lookup_many(names, **quiet).values()))
+                fail[0] = False
+                self.assertTrue(all(wikidata.complete(a) for a in wikidata.lookup_many(names, **quiet).values()))
+        self.assertEqual(fetched, [wikidata.BATCH, 5, wikidata.BATCH, 5])
+
+    def test_a_slow_down_answer_is_waited_out_and_a_lasting_one_stops_the_run(self):
+        class Response:
+            def __init__(self, status, body=b"", retry=None):
+                self.status, self.body, self.retry = status, body, retry
+
+            def read(self, limit):
+                return self.body
+
+            def getheader(self, name):
+                return self.retry
+
+        class Connection:
+            queue: list = []
+            made = 0
+
+            def __init__(self, host, timeout, context):
+                type(self).made += 1
+                self.host, self.context = host, context
+
+            def request(self, method, target, headers):
+                self.sent = (method, target, headers)
+
+            def getresponse(self):
+                return type(self).queue.pop(0)
+
+            def close(self):
+                pass
+
+        waits = []
+        with mock.patch.object(wikidata.http.client, "HTTPSConnection", Connection):
+            Connection.queue = [Response(429, retry="3"), Response(200, b'{"search": []}')]
+            self.assertEqual(wikidata.get({"action": "wbsearchentities"}, sleep=waits.append), {"search": []})
+            self.assertEqual(waits, [5])  # never less than five seconds
+            Connection.queue = [Response(429, retry="30") for _ in range(wikidata.RETRIES + 1)]
+            Connection.made = 0
+            with self.assertRaises(wikidata.Busy):
+                wikidata.get({"action": "wbsearchentities"}, sleep=waits.append)
+            self.assertEqual(Connection.made, wikidata.RETRIES + 1)
+            self.assertTrue(all(wait <= wikidata.MAX_WAIT_S for wait in waits))
+
+
+class UnionTests(unittest.TestCase):
+    def test_two_sources_together_hold_every_domain_of_either(self):
+        from detector.live import dev
+
+        key = sender.org_key("Acme Bank")
+        other = {key: sender.OrgDomains("Acme Bank", wikidata.SOURCE, frozenset({"acme.co.uk"}))}
+        both = dev.union(LISTS, other)
+        self.assertEqual(both[key].domains, frozenset({"acmebank.com", "acme.ly", "acme.co.uk"}))
+        self.assertEqual(dev.union(LISTS, {})[key].domains, LISTS[key].domains)
 
 
 if __name__ == "__main__":

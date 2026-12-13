@@ -53,7 +53,8 @@ message
 | `external/` | A test of v3.1 on messages from outside every source used so far: three public files found online and the gateway smishing file (`ingest.py`, `xls.py`, `build.py`), with its own plan, freeze and paid pass (`PLAN.md`, `freeze.py`, `FREEZE_EXTERNAL.json`, `run.py`). Covered by neither earlier freeze |
 | `dev/` | Development after the external test, on sets already seen: other bars for the model's doubt (`bars.py`), a check of a message's link against the named organisation's own domains (`sender.py`, `v32.py`, `V32_DESIGN.md`), and the earlier study's P0 and P1 run on the outside messages from the text alone (`prior.py`). Covered by no freeze; nothing here is a held-out result |
 | `outside2/` | A second outside test, run once: v3.2b (with the 21% limit) against v3.1 on legitimate messages from the full Hugging Face file, which its author releases on request, plus smishing and spam families the first outside test did not draw (`ingest.py`, `build.py`), with its own plan, freeze and paid pass (`PLAN.md`, `freeze.py`, `run.py`). The plan and its pass marks were committed before the file was downloaded |
-| `outside3/` | Messages for a person to label, for the next outside test: the 103 legitimate messages of the second outside test and 240 unused messages from the same file, chosen by rule (`sample.py`), on a sheet that shows only a number, the sender and the text (`sheet.py` writes it and reads the labels back). No model call |
+| `outside3/` | A third outside test, prepared and waiting for a person's labels: v3.3 (v3.2b with short links followed) against v3.1. The messages for the person to label are the 103 legitimate messages of the second outside test and 240 unused messages from the same file, chosen by rule (`sample.py`), on a sheet that shows only a number, the sender and the text (`sheet.py` writes it and reads the labels back; `labels.py` turns the rows into one label per message). The test's messages are the 240 and one gateway smishing message from each family no test has drawn (`build.py`), with its own plan, freeze and paid pass (`PLAN.md`, `freeze.py`, `run.py`) |
+| `live/` | Live checks (development, on sets already seen): where a public short link points, asked of the shortening service and of nobody else (`resolve.py`); v3.3, which is v3.2b with that answer used as the link's destination (`check.py`); an organisation's official websites from Wikidata in place of a model's memory (`wikidata.py`); and the scoring of both on messages already run (`dev.py`). Covered by no freeze; nothing here is a held-out result |
 | `DEVIATIONS.md` | Every departure from the brief and every look at held-out data |
 | `artifacts/` | **Gitignored.** Data, text, caches, model files, per-message outputs |
 
@@ -170,23 +171,52 @@ The file goes by hand into `artifacts/external_full/hf_full/` (its name and orig
 The systems and the eight pass marks are fixed in `outside2/PLAN.md`. The result is `reports/outside2_test.json`;
 `--run` refuses to start again once it exists, and `--analyse` rebuilds it from the cache without a model call.
 
-The labelling sheet (`outside3/`). No model call.
+The labelling sheet and the third outside test (`outside3/`).
 
 ```
-py -m detector.outside3.sample                      chooses the messages by rule (about 8 minutes)
+py -m detector.outside3.sample                      no model call; chooses the messages to label by rule (about 8 minutes)
 py -m detector.outside3.sheet write                 writes artifacts/labelling/labelling_sheet.xlsx and its private key
+py -m detector.outside3.build                       no model call; the test's messages: the 240 new ones and the gateway smishing
+py -m detector.outside3.run --dry                   no model call; counts the calls and estimates the cost
+py -m detector.outside3.run --rehearse              free; the whole path with the stand-in model, made-up labels, no network
+py -m detector.outside3.freeze write                hashes the plan, the code, v3.3, the manifests, the messages and the sheet's key
 py -m detector.outside3.sheet read <filled file>    checks a filled-in sheet and stores the labels
+py -m detector.outside3.run --run                   the paid pass and the link requests; runs once, after the labels are stored
+py -m detector.outside3.run --analyse               no model call, no network; recomputes the result from stored answers
 ```
 
 The sheet and the key hold message text and stay in `artifacts/labelling/`. The person labelling must not see the key,
-the source's flag or any output of the detector; the sheet's first tab tells them how to decide.
+the source's flag or any output of the detector; the sheet's first tab tells them how to decide. The systems and the
+nine pass marks are fixed in `outside3/PLAN.md`. `--run` refuses to start before the labels are stored, so no output of
+the detector on these messages exists when the labels are given.
+
+The live checks (`live/`), on messages already run. Development figures only.
+
+```
+py -m detector.live.dev --links                     no network, no model call; counts the short links
+py -m detector.live.dev --resolve                   network; asks the public shorteners where those links point
+py -m detector.live.dev --pairs --dry               no model call; counts the new pair lookups and estimates the cost
+py -m detector.live.dev --pairs                     paid; the pair lookups for the destinations found
+py -m detector.live.dev --wikidata                  network; asks Wikidata for each named organisation's websites (about an hour)
+py -m detector.live.dev --score                     no network, no model call; writes reports/dev_live.json
+py -m detector.live.resolve <short link>            one link, printed
+py -m detector.live.wikidata "<organisation>"       one name, printed
+```
+
+`--resolve` contacts a host only if it is on the detector's list of public link shorteners. It reads the status and
+the address the shortener points to, never the page, and it never contacts the site a link leads to. A message's
+ordinary links are never opened. Answers are stored with the time they were obtained and replayed from there.
 
 A model run stops by itself after 12 failed calls in a row (a bad key, a rejected request, a model
 the account cannot use), so a broken setup cannot work through thousands of requests.
 
 ## Boundaries
 
-No message text and no dataset is committed to git. Nothing in this package fetches a message URL:
-link outcomes are read from evidence collected once, earlier, and exist only for the 283. The only
-network calls are the model API, the one-time downloads (public suffix list, pretrained weights) and
-the policy re-check of three official pages (`py -m detector.registry`).
+No message text and no dataset is committed to git. No frozen system fetches a message URL: link
+outcomes are read from evidence collected once, earlier, and exist only for the 283. The network calls
+of the frozen systems are the model API, the one-time downloads (public suffix list, pretrained
+weights) and the policy re-check of three official pages (`py -m detector.registry`).
+
+The development package `live/` adds two kinds of request, allowed by the user on 2026-12-12: to a
+public link shortener, for the address a short link points to, and to Wikidata, with an organisation's
+name. It never contacts the site a link leads to, and it never opens a link that is not a public short link.

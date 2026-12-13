@@ -1,0 +1,56 @@
+{
+ "files": {
+  "hf_full": {
+   "bytes": 14790787,
+   "file": "classification_results_with_phishing_llm_balanced_with_sender.csv",
+   "licence": "MIT",
+   "origin": "https://huggingface.co/datasets/gandharvbakshi/SMS-dataset-OTP-OTP_INTENT_Phishing",
+   "rows": 73470,
+   "sha256": "fe597cd2a314f80193e31a6bedc8d86aab49e3767597426b858599cc20bcce4d"
+  },
+  "ncsu": {
+   "file": "phishing_messages.csv",
+   "licence": "MIT",
+   "origin": "https://github.com/wspr-ncsu/sms-phishing (already on disk)",
+   "sha256": "099723d386d6a7ba7355354bc9fea5a6e5ad9345bdf7b40dff1efb71044f31fb"
+  }
+ },
+ "labelling_sample_sha256": "cdcf33fda8924fdaca9bd0f87feeeb5354b3b373f6c3a80f15639dc8197ae2f9",
+ "messages": 430,
+ "model_calls_planned": {
+  "facts": 430,
+  "judgement": 430,
+  "judgement_repeat": 100,
+  "organisation_and_pair_lookups": "not known before the facts are read"
+ },
+ "repeat_judgement_messages": 100,
+ "rules": {
+  "check": "no new message is the same message, the same template or within Jaccard 0.4 of a smishing message of this test",
+  "new": "the messages on the labelling sheet that nothing has used (manifests/outside3_labelling_manifest.json); their label is the person's",
+  "smishing": "one message from every template family of the second outside test's smishing candidates that it did not draw, in a seeded random order, at most 200 families"
+ },
+ "sample_sha256": "9b9240a876533aded099594b54c6259cc54a2eb4ce56236aed51f20a3c788844",
+ "schema": "detector.outside3_sample/1",
+ "second_outside_test_smishing_pool": {
+  "candidates": 536,
+  "families": 390,
+  "families_drawn_by_the_second_test": 200,
+  "left_families": 190,
+  "left_messages": 212
+ },
+ "seed": 20261214,
+ "strata": {
+  "new/flagged_named_sender": {
+   "sampled": 80
+  },
+  "new/flagged_other_sender": {
+   "sampled": 80
+  },
+  "new/unflagged": {
+   "sampled": 80
+  },
+  "smishing/ncsu": {
+   "sampled": 190
+  }
+ }
+}
